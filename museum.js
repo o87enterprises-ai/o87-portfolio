@@ -59,7 +59,7 @@
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function tex(c) { var t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
   function mkrnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
-  var HUES = [175, 300, 150, 265, 330];
+  var HUES = [190, 205, 175, 160, 55];   // cyan, blue, teal, sea-green, firefly yellow
   function veins(g, W, H, n, rnd, alpha, reach) {      // glowing, branching bioluminescent filaments
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (var i = 0; i < n; i++) {
@@ -80,69 +80,106 @@
       g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
   }
-  function fronds(g, W, H, n, rnd) {                    // glowing ferns rising from the floor line
-    g.lineCap = 'round';
-    for (var i = 0; i < n; i++) {
-      var h = HUES[i % 5] + rnd() * 20 - 10, x = rnd() * W, y = H * (.86 + rnd() * .14), len = 90 + rnd() * 190, lean = (rnd() - .5) * 120;
-      g.strokeStyle = 'hsla(' + h + ',100%,68%,.8)'; g.shadowColor = 'hsl(' + h + ',100%,60%)'; g.shadowBlur = 12; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean * .3, y - len * .5, x + lean, y - len); g.stroke();
-      for (var t = .12; t < 1; t += .09) {
-        var bx = x + lean * t * t * 1.6 + lean * .3 * t * (1 - t), by = y - len * t, bl = (1 - t) * 34 + 6;
-        g.lineWidth = 1.4; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - bl, by - bl * .5); g.moveTo(bx, by); g.lineTo(bx + bl, by - bl * .5); g.stroke();
+  function at(x, span, W, fn) { fn(x); if (x < span) fn(x + W); if (x > W - span) fn(x - W); }   // wrap across the 360° seam
+  function tree(g, W, x, base, h, tw, o) {              // a giant glowing umbrella tree: dark trunk, rim-lit, with a bioluminescent canopy
+    var cy = base - h * .86, cw = o.cw, hz = o.haze;
+    at(x, cw, W, function (x) {
+      g.fillStyle = 'rgb(' + o.rgb + ')'; g.beginPath();
+      g.moveTo(x - tw * .8, base); g.quadraticCurveTo(x - tw * .45, base - h * .45, x - tw * .22, cy + h * .08); g.lineTo(x + tw * .22, cy + h * .08);
+      g.quadraticCurveTo(x + tw * .45, base - h * .45, x + tw * .8, base); g.closePath(); g.fill();
+      if (!hz) { g.strokeStyle = 'rgba(90,210,255,.4)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + tw * .8, base); g.quadraticCurveTo(x + tw * .45, base - h * .45, x + tw * .22, cy + h * .08); g.stroke(); }
+      var gr = g.createRadialGradient(x, cy, 4, x, cy, cw); gr.addColorStop(0, 'rgba(110,210,255,' + o.glow * .5 + ')'); gr.addColorStop(.6, 'rgba(40,120,230,' + o.glow * .22 + ')'); gr.addColorStop(1, 'rgba(20,80,200,0)');
+      g.save(); g.translate(x, cy); g.scale(1, .42); g.translate(-x, -cy); g.fillStyle = gr; g.fillRect(x - cw, cy - cw, cw * 2, cw * 2); g.restore();
+      g.strokeStyle = 'rgba(' + o.rgb + ',1)'; g.lineWidth = Math.max(1.5, tw * .12);
+      for (var b = 0; b < 5; b++) { var bx = x + (b - 2) * cw * .38; g.beginPath(); g.moveTo(x, cy + h * .1); g.quadraticCurveTo(x + (b - 2) * cw * .15, cy + h * .02, bx, cy - 6 + Math.abs(b - 2) * 6); g.stroke(); }
+      g.shadowColor = 'rgba(110,220,255,.9)'; g.shadowBlur = 7;
+      for (var d = 0; d < o.dots; d++) {
+        var an = o.rnd() * TAU, rr = Math.sqrt(o.rnd()), px = x + Math.cos(an) * rr * cw, py = cy + Math.sin(an) * rr * cw * .3 - Math.abs(Math.cos(an)) * 4 * (1 - rr);
+        g.fillStyle = 'hsla(' + (195 + o.rnd() * 25) + ',100%,' + (62 + o.rnd() * 28) + '%,' + (o.glow * (.5 + o.rnd() * .5)) + ')'; g.beginPath(); g.arc(px, py, .8 + o.rnd() * 2.2, 0, TAU); g.fill();
       }
-    }
-    g.shadowBlur = 0;
+      g.shadowBlur = 0;
+    });
   }
-  function vines(g, W, n, rnd, maxLen) {                 // glowing vines hanging from the canopy
-    for (var i = 0; i < n; i++) {
-      var h = HUES[(rnd() * 5) | 0], x = rnd() * W, len = 40 + rnd() * maxLen, sway = (rnd() - .5) * 40;
-      g.strokeStyle = 'hsla(' + h + ',100%,70%,.55)'; g.shadowColor = 'hsl(' + h + ',100%,60%)'; g.shadowBlur = 10; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + sway, len * .5, x + sway * .4, len); g.stroke();
-      var gr = g.createRadialGradient(x + sway * .4, len, 0, x + sway * .4, len, 9); gr.addColorStop(0, 'hsla(' + h + ',100%,85%,.95)'); gr.addColorStop(1, 'hsla(' + h + ',100%,60%,0)');
-      g.fillStyle = gr; g.fillRect(x + sway * .4 - 9, len - 9, 18, 18);
-    }
-    g.shadowBlur = 0;
+  function mushroom(g, W, x, base, size, h) {            // glowing mushroom
+    at(x, size * 2, W, function (x) {
+      var sh = size * (.9 + .8 * h % 1), sw = Math.max(2, size * .16);
+      g.fillStyle = 'rgba(30,70,100,.9)'; g.fillRect(x - sw / 2, base - sh, sw, sh);
+      var gr = g.createRadialGradient(x, base - sh, 1, x, base - sh, size * 1.8); gr.addColorStop(0, 'hsla(' + h + ',100%,70%,.55)'); gr.addColorStop(1, 'hsla(' + h + ',100%,60%,0)');
+      g.fillStyle = gr; g.fillRect(x - size * 1.8, base - sh - size * 1.8, size * 3.6, size * 3.6);
+      var cg = g.createLinearGradient(0, base - sh - size * .6, 0, base - sh); cg.addColorStop(0, 'hsla(' + h + ',100%,86%,.98)'); cg.addColorStop(1, 'hsla(' + h + ',100%,58%,.9)');
+      g.shadowColor = 'hsl(' + h + ',100%,65%)'; g.shadowBlur = 10; g.fillStyle = cg; g.beginPath(); g.ellipse(x, base - sh, size, size * .55, 0, Math.PI, 0); g.fill(); g.shadowBlur = 0;
+    });
   }
-  function wallTexture() {                               // living wall: base, vines, ferns, veins, spores, and a glowing arch behind every painting
-    var W = 4096, H = 512, c = cv(W, H), g = c.getContext('2d'), rnd = mkrnd(23);
-    var base = g.createLinearGradient(0, 0, 0, H); base.addColorStop(0, '#12073a'); base.addColorStop(.55, '#07163a'); base.addColorStop(1, '#021014');
-    g.fillStyle = base; g.fillRect(0, 0, W, H);
-    veins(g, W, H, 110, rnd, .55, 46); vines(g, W, 70, rnd, 150); fronds(g, W, H, 110, rnd); glows(g, W, H, 220, rnd, 26, .85);
+  function bud(g, W, x, base, hgt) {                     // yellow glowing bud on a stalk
+    at(x, 20, W, function (x) {
+      g.strokeStyle = 'rgba(150,220,90,.7)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + hgt * .15, base - hgt * .5, x + hgt * .05, base - hgt); g.stroke();
+      g.shadowColor = '#ffe85c'; g.shadowBlur = 12; g.fillStyle = 'rgba(255,235,110,.95)'; g.beginPath(); g.ellipse(x + hgt * .05, base - hgt - 5, 3.4, 7.5, 0, 0, TAU); g.fill(); g.shadowBlur = 0;
+    });
+  }
+  function wallTexture() {                               // a 360° night forest: star sky, layered glowing trees, mushrooms, buds, mist
+    var W = 4096, H = 640, c = cv(W, H), g = c.getContext('2d'), rnd = mkrnd(23);
+    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#020716'); sky.addColorStop(.35, '#05204a'); sky.addColorStop(.65, '#0a4160'); sky.addColorStop(.82, '#082a3c'); sky.addColorStop(1, '#020a12');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for (var i = 0; i < 420; i++) { g.fillStyle = 'rgba(210,235,255,' + (.25 + rnd() * .6) + ')'; g.fillRect(rnd() * W, rnd() * H * .5, 1 + (rnd() > .9), 1 + (rnd() > .9)); }
+    function haze(a, y0) { var m = g.createLinearGradient(0, y0, 0, H); m.addColorStop(0, 'rgba(10,80,120,0)'); m.addColorStop(.5, 'rgba(14,95,135,' + a + ')'); m.addColorStop(1, 'rgba(8,50,80,' + a * .6 + ')'); g.fillStyle = m; g.fillRect(0, y0, W, H - y0); }
+    var o = { rnd: rnd };
+    for (i = 0; i < 34; i++) { o.rgb = '8,34,66'; o.haze = 1; o.glow = .3; o.dots = 70; o.cw = 50 + rnd() * 50; tree(g, W, rnd() * W, H * .66, 90 + rnd() * 90, 7 + rnd() * 5, o); }     // far
+    haze(.55, H * .3);
+    for (i = 0; i < 20; i++) { o.rgb = '5,22,48'; o.haze = 1; o.glow = .55; o.dots = 110; o.cw = 80 + rnd() * 70; tree(g, W, rnd() * W, H * .76, 170 + rnd() * 130, 12 + rnd() * 8, o); }  // middle
+    haze(.4, H * .3);
+    for (i = 0; i < N; i++) {                              // near giants stand in the gaps between paintings
+      var gap = mod((Math.PI - (phi(i) + STEP / 2)) / TAU, 1) * W + (rnd() - .5) * 16;
+      o.rgb = '2,9,22'; o.haze = 0; o.glow = 1; o.dots = 260; o.cw = 120 + rnd() * 60; tree(g, W, gap, H * .94, 430 + rnd() * 120, 24 + rnd() * 10, o);
+    }
     var pcy = H * (1 - PY / HH);
-    WORKS.forEach(function (_, i) {
-      var cx = mod((Math.PI - phi(i)) / TAU, 1) * W, aw = 150, ah = 215;
-      g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 60; g.fillStyle = 'rgba(255,255,255,.1)';
+    WORKS.forEach(function (_, k) {                        // soft pale arch of light behind every painting
+      var cx = mod((Math.PI - phi(k)) / TAU, 1) * W, aw = 140, ah = 200;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(160,230,255,.9)'; g.shadowBlur = 55; g.fillStyle = 'rgba(120,200,255,.08)';
       g.beginPath(); g.moveTo(cx - aw, pcy + ah); g.lineTo(cx - aw, pcy - ah + aw); g.arc(cx, pcy - ah + aw, aw, Math.PI, 0); g.lineTo(cx + aw, pcy + ah); g.closePath(); g.fill(); g.restore();
     });
-    var bb = H * 70 / HH, dado = g.createLinearGradient(0, H - bb, 0, H); dado.addColorStop(0, 'rgba(2,8,14,0)'); dado.addColorStop(1, 'rgba(1,4,8,.9)');
-    g.fillStyle = dado; g.fillRect(0, H - bb, W, bb);
+    haze(.5, H * .72);
+    for (i = 0; i < 150; i++) mushroom(g, W, rnd() * W, H * (.9 + rnd() * .09), 7 + rnd() * rnd() * 34, rnd() < .8 ? 170 + rnd() * 30 : 55);
+    for (i = 0; i < 90; i++) bud(g, W, rnd() * W, H * (.93 + rnd() * .06), 30 + rnd() * 70);
+    glows(g, W, H, 260, rnd, 20, .9);
     return tex(c);
   }
-  function floorTexture() {                              // dark glossy floor: living hex mesh, ripples radiating from the centre
+  function river(g, x, y, a, len, w, depth, rnd) {         // glowing vein-river that branches like the creek in the photos
+    var segs = Math.max(3, (len / 26) | 0), px = x, py = y, pa = a, forks = [];
+    g.beginPath(); g.moveTo(x, y);
+    for (var i = 0; i < segs; i++) {
+      pa += (rnd() - .5) * .55; px += Math.cos(pa) * len / segs; py += Math.sin(pa) * len / segs; g.lineTo(px, py);
+      if (depth > 0 && rnd() < .4) forks.push([px, py, pa + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .6), len * .55, w * .66, depth - 1]);
+    }
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(40,120,255,.28)'; g.lineWidth = w * 3.2; g.shadowColor = '#3a8bff'; g.shadowBlur = 20; g.stroke();
+    g.strokeStyle = 'rgba(150,225,255,.95)'; g.lineWidth = Math.max(.8, w * .7); g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    forks.forEach(function (f) { river(g, f[0], f[1], f[2], f[3], f[4], f[5], rnd); });
+  }
+  function floorTexture() {                              // dark wet ground with a glowing, branching creek and fireflies
     var S = 1024, c = cv(S, S), g = c.getContext('2d'), rnd = mkrnd(7);
-    g.fillStyle = '#05071a'; g.fillRect(0, 0, S, S);
-    var r = 26; g.strokeStyle = 'rgba(90,255,235,.16)'; g.lineWidth = 1;
-    for (var row = -1; row * r * 1.5 < S + r; row++) for (var col = -1; col * r * 1.732 < S + r; col++) {
-      var cx = col * r * 1.732 + (row & 1 ? r * .866 : 0), cy = row * r * 1.5; g.beginPath();
-      for (var q = 0; q < 6; q++) { var an = Math.PI / 3 * q + Math.PI / 6; g[q ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * r, cy + Math.sin(an) * r); }
-      g.closePath(); g.stroke();
-    }
-    glows(g, S, S, 120, rnd, 44, .5);
-    for (var n = 1; n <= 7; n++) { g.beginPath(); g.arc(S / 2, S / 2, n * 62, 0, TAU); g.strokeStyle = 'hsla(' + HUES[n % 5] + ',100%,65%,' + (.55 - n * .06) + ')'; g.lineWidth = 2; g.shadowColor = g.strokeStyle; g.shadowBlur = 14; g.stroke(); }
-    g.shadowBlur = 0; veins(g, S, S, 40, rnd, .5, 70);
+    var base = g.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, S / 2); base.addColorStop(0, '#07254f'); base.addColorStop(.5, '#04142e'); base.addColorStop(1, '#020712');
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    for (var k = 0; k < 9; k++) river(g, S / 2, S / 2, k / 9 * TAU + rnd() * .3, 150 + rnd() * 120, 4.5 + rnd() * 2, 4, rnd);
+    glows(g, S, S, 220, rnd, 16, .9);
+    var edge = g.createRadialGradient(S / 2, S / 2, S * .36, S / 2, S / 2, S / 2); edge.addColorStop(0, 'rgba(8,60,90,0)'); edge.addColorStop(1, 'rgba(6,40,60,.85)');
+    g.fillStyle = edge; g.fillRect(0, 0, S, S);
     return tex(c);
   }
-  function ceilTexture() {                               // deep canopy: jellyfish lamps, ribs, hanging glow
-    var S = 1024, c = cv(S, S), g = c.getContext('2d'), rnd = mkrnd(19);
-    g.fillStyle = '#04030f'; g.fillRect(0, 0, S, S);
-    veins(g, S, S, 60, rnd, .45, 80); glows(g, S, S, 160, rnd, 34, .8);
-    for (var k = 0; k < 7; k++) {
-      var an = k / 7 * TAU, rr = k ? 300 : 0, x = S / 2 + Math.cos(an) * rr, y = S / 2 + Math.sin(an) * rr, h = HUES[k % 5];
-      var gr = g.createRadialGradient(x, y, 4, x, y, k ? 120 : 190); gr.addColorStop(0, 'hsla(' + h + ',100%,88%,.95)'); gr.addColorStop(.3, 'hsla(' + h + ',100%,62%,.55)'); gr.addColorStop(1, 'hsla(' + h + ',100%,50%,0)');
-      g.fillStyle = gr; g.fillRect(x - 200, y - 200, 400, 400);
+  function ceilTexture() {                               // open night sky: star trails wheeling round the pole, tree canopies fringing the edge
+    var S = 1024, c = cv(S, S), g = c.getContext('2d'), rnd = mkrnd(19), m = S / 2;
+    var bg = g.createRadialGradient(m, m, 10, m, m, m); bg.addColorStop(0, '#0a2d62'); bg.addColorStop(.6, '#051a40'); bg.addColorStop(1, '#020716');
+    g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    g.lineCap = 'round';
+    for (var i = 0; i < 300; i++) {
+      var rr = 30 + rnd() * 450, a0 = rnd() * TAU, len = .04 + rnd() * .3;
+      g.strokeStyle = 'rgba(' + (190 + rnd() * 60 | 0) + ',' + (220 + rnd() * 35 | 0) + ',255,' + (.25 + rnd() * .6) + ')'; g.lineWidth = .8 + rnd() * 1.8;
+      g.beginPath(); g.arc(m, m, rr, a0, a0 + len); g.stroke();
     }
-    g.strokeStyle = 'hsla(190,100%,75%,.4)'; g.lineWidth = 2; g.shadowColor = '#5ff'; g.shadowBlur = 10;
-    for (var i = 0; i < 26; i++) { var a2 = i / 26 * TAU; g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(S / 2 + Math.cos(a2) * 520, S / 2 + Math.sin(a2) * 520); g.stroke(); }
+    for (i = 0; i < 500; i++) { g.fillStyle = 'rgba(220,240,255,' + (.2 + rnd() * .6) + ')'; g.fillRect(rnd() * S, rnd() * S, 1.4, 1.4); }
+    var fr = g.createRadialGradient(m, m, S * .36, m, m, m); fr.addColorStop(0, 'rgba(2,6,16,0)'); fr.addColorStop(1, 'rgba(2,6,16,.96)');
+    g.fillStyle = fr; g.fillRect(0, 0, S, S);
+    g.shadowColor = 'rgba(110,220,255,.9)'; g.shadowBlur = 8;
+    for (i = 0; i < 700; i++) { var an = rnd() * TAU, r2 = S * (.37 + rnd() * .13); g.fillStyle = 'hsla(' + (190 + rnd() * 30) + ',100%,' + (62 + rnd() * 26) + '%,' + (.4 + rnd() * .55) + ')'; g.beginPath(); g.arc(m + Math.cos(an) * r2, m + Math.sin(an) * r2, .8 + rnd() * 2, 0, TAU); g.fill(); }
     g.shadowBlur = 0;
     return tex(c);
   }
@@ -205,7 +242,7 @@
 
   /* floating glow spores + big drifting wood-sprite orbs */
   var spores = [], orbs = [], rr0 = mkrnd(99);
-  [[0x5ffcff, 6, 360], [0xff5fe0, 5, 320], [0xa6ff5f, 4, 280]].forEach(function (c) {
+  [[0x7fe9ff, 6, 380], [0x7aa8ff, 5, 320], [0xf4ff7a, 4, 220]].forEach(function (c) {
     var pos = new Float32Array(c[2] * 3);
     for (var d = 0; d < c[2]; d++) {
       var an = Math.random() * TAU, rad = Math.sqrt(Math.random()) * (R - 60);
@@ -217,7 +254,7 @@
   });
   var haloTex = haloTexture();
   for (var oi = 0; oi < 18; oi++) {
-    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .55, fog: false }));
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: [0x4fd0ff, 0x3a7bff, 0xe8ff6a][oi % 3], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5, fog: false }));
     var oa = rr0() * TAU, orad = 300 + rr0() * (R - 500);
     sp.position.set(Math.cos(oa) * orad, 60 + rr0() * (HH - 120), Math.sin(oa) * orad); sp.scale.setScalar(90 + rr0() * 200);
     sp.userData = { y0: sp.position.y, ph: rr0() * 6.28, h: oi * .055 }; scene.add(sp); orbs.push(sp);
@@ -469,12 +506,12 @@
 
     if (cur && (cur.fill !== cur.fillT)) { cur.fill += (cur.fillT - cur.fill) * (1 - Math.exp(-dt * 7)); if (Math.abs(cur.fillT - cur.fill) < .003) cur.fill = cur.fillT; cur.hole.scale.set(1 + (cur.sx - 1) * cur.fill, 1 + (cur.sy - 1) * cur.fill, 1); }
 
-    var hue = (now / 1000 * .025) % 1;                 // the whole rainforest slowly shifts through the spectrum
-    wallMat.color.setHSL(hue, .7, .66); floorMat.color.setHSL((hue + .33) % 1, .65, .72); ceilMat.color.setHSL((hue + .66) % 1, .7, .7);
-    for (var fi = 0; fi < frameMats.length; fi++) frameMats[fi].color.setHSL((hue * 2 + fi * .083) % 1, 1, hover === fi ? .88 : .6);
+    var pul = .94 + Math.sin(now / 2200) * .06;          // the forest breathes
+    wallMat.color.setRGB(pul, pul, pul); floorMat.color.setRGB(pul, pul, pul); ceilMat.color.setRGB(1, 1, 1);
+    for (var fi = 0; fi < frameMats.length; fi++) frameMats[fi].color.setHSL(.52 + Math.sin(now / 3200 + fi * .7) * .05, 1, hover === fi ? .88 : .62);
     for (var si = 0; si < spores.length; si++) { spores[si].position.y = Math.sin(now / (5200 + si * 1300)) * 16; spores[si].rotation.y = now / (60000 + si * 9000); }
-    for (var oi2 = 0; oi2 < orbs.length; oi2++) { var o = orbs[oi2]; o.position.y = o.userData.y0 + Math.sin(now / 2600 + o.userData.ph) * 30; o.material.color.setHSL((hue * 3 + o.userData.h) % 1, 1, .6); o.material.opacity = .4 + Math.sin(now / 1700 + o.userData.ph) * .15; }
-    if (halo) { halo.material.color.setHSL((hue * 3) % 1, 1, .6); halo.scale.setScalar(1 + Math.sin(now / 900) * .05); }
+    for (var oi2 = 0; oi2 < orbs.length; oi2++) { var o = orbs[oi2]; o.position.y = o.userData.y0 + Math.sin(now / 2600 + o.userData.ph) * 30; o.material.opacity = .35 + Math.sin(now / 1700 + o.userData.ph) * .15; }
+    if (halo) { halo.material.color.setHSL(.55 + Math.sin(now / 2500) * .06, 1, .6); halo.scale.setScalar(1 + Math.sin(now / 900) * .05); }
 
     cd.style.transform = 'translate(' + mouse.px + 'px,' + mouse.py + 'px) translate(-50%,-50%)';
     rx += (mouse.px - rx) * .18; ry2 += (mouse.py - ry2) * .18;
