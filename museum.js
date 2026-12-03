@@ -11,7 +11,6 @@
     { n: '001', tag: 'Surf Engine',      title: 'Truegle',        url: 'https://truegle.info',                                  img: 'previews/truegle.jpg',      st: 'live', embed: false, note: 'Truegle blocks being framed (X-Frame-Options: SAMEORIGIN), so it hangs as a poster.' },
     { n: '002', tag: 'AI Security',      title: 'MonkeyITM-VM',   url: 'https://monkeyitm-vm.o87enterprises.workers.dev',       img: 'previews/monkeyitm.jpg',    st: 'live', code: 'https://github.com/o87enterprises-ai/MonkeyITM-VM' },
     { n: '004', tag: 'Circuits',         title: 'OpenCircuitry',  url: 'https://virtual-electronics-lab.pages.dev',             img: 'previews/opencircuitry.jpg',st: 'live' },
-    { n: '005', tag: 'Creator Economy',  title: 'OnlyBands',      url: 'https://onlybands-preview.o87enterprises.workers.dev',  img: 'previews/onlybands.jpg',    st: 'dev',  off: true },
     { n: '007', tag: 'Agent Economy',    title: 'MetClawPolis',   url: 'https://metclawpolis.pages.dev',                        img: 'previews/metclawpolis.jpg', st: 'dev',  code: 'https://github.com/o87enterprises-ai/MetClawPolis' },
     { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live' },
     { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev' },
