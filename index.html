@@ -5,14 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>o87 — Gallery</title>
 <meta name="description" content="A walk-through gallery of everything o87 has built. Every site hangs on the wall as a live exhibit; click one to step inside.">
-<meta name="theme-color" content="#0a0806">
+<meta name="theme-color" content="#05020d">
 <link rel="icon" href="logo.png">
-<link rel="preload" href="assets/fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="museum.css">
 </head>
 <body>
-
-<a class="skip" href="#guide-btn">Skip to the gallery guide</a>
 
 <main class="stage" id="stage" aria-label="o87 gallery">
   <div id="css3d" aria-hidden="true"></div>
@@ -21,51 +18,16 @@
   <div id="cursor" aria-hidden="true"></div><div id="cursor-ring" aria-hidden="true"></div>
 
   <h1 class="sr">o87 Gallery</h1>
-  <div class="cue" id="cue" aria-hidden="true"><span>Scroll to enter</span><i></i></div>
+  <a class="sr" href="classic.html">Classic list view</a>
+  <div class="cue" id="cue" aria-hidden="true"><i></i></div>
 
-  <!-- Top bar -->
-  <header class="hud hud-top" id="hud-top" hidden>
-    <span class="hud-brand">o87 <em>Gallery</em></span>
-    <nav class="hud-actions" aria-label="Gallery controls">
-      <button type="button" id="guide-btn" aria-expanded="false" aria-controls="guide">Guide</button>
-      <a href="#o87-footer-anchor" id="book-link">Booking</a>
-      <a href="classic.html">Classic</a>
-      <button type="button" id="fs-btn" aria-label="Toggle full screen">&#x26F6;</button>
-    </nav>
-  </header>
+  <!-- face the site on the left / right (swipe, arrow keys, or tap) -->
+  <button type="button" class="look look-l" id="look-l" hidden aria-label="Face the site on the left"><span>&#x2039;</span></button>
+  <button type="button" class="look look-r" id="look-r" hidden aria-label="Face the site on the right"><span>&#x203A;</span></button>
 
-  <!-- Guide / index -->
-  <nav class="guide glass" id="guide" aria-label="Works" hidden>
-    <h2>Works</h2>
-    <ol id="guide-list"></ol>
-  </nav>
-
-  <!-- Walking controls -->
-  <button type="button" class="look look-l" id="look-l" hidden aria-label="Face the site on the left"><span class="chev">&#x2039;</span><span class="lt"></span></button>
-  <button type="button" class="look look-r" id="look-r" hidden aria-label="Face the site on the right"><span class="chev">&#x203A;</span><span class="lt"></span></button>
-  <div class="hud hud-bottom" id="hud-bottom" hidden>
-    <div class="hud-mid">
-      <span id="station-label" aria-live="polite"></span>
-      <small id="hint">Scroll to walk &middot; &larr; &rarr; to face a site &middot; click a painting</small>
-    </div>
-  </div>
-
-  <!-- Inside-a-work: title chip (left) + a single X (top right) -->
-  <div class="bar" id="bar" hidden>
-    <div class="bar-id glass">
-      <div class="bar-title"><strong id="bar-title"></strong><small id="bar-tag"></small></div>
-      <span class="chip" id="bar-chip"></span>
-      <a id="bar-open" target="_blank" rel="noopener">New tab</a>
-      <a id="bar-code" target="_blank" rel="noopener" hidden>Code</a>
-    </div>
-  </div>
+  <!-- inside a work: open-in-new-tab icon + a single X (top right) -->
+  <a class="open" id="bar-open" target="_blank" rel="noopener" aria-label="Open this site in a new tab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
   <button type="button" class="x" id="bar-leave" aria-label="Close and return to the hall" hidden><span></span><span></span></button>
-  <div class="noembed glass" id="noembed" hidden>
-    <p id="noembed-msg"></p>
-    <a id="noembed-open" target="_blank" rel="noopener">Open the site &#x2197;</a>
-  </div>
-
-  <div class="tip" id="tip" hidden></div>
 </main>
 
 <noscript><p style="padding:2rem;text-align:center;color:#c9a84c;background:#0a0806">This gallery needs JavaScript. <a href="classic.html" style="color:#e8d08a">Open the classic list view</a>.</p></noscript>
