@@ -251,12 +251,6 @@
     if (textBuilt) return; textBuilt = true;
     WORKS.forEach(function (w) { w.plMat.map = plaqueTexture(w); w.plMat.needsUpdate = true; });
     addLetters([{ t: '87', size: 300, ring: true }], 250, 235, 1.5, 150);
-    addLetters([{ t: 'THE GALLERY', size: 190 }], 20, 225, 1.1, 120);
-    for (var k = 1; k < PAIRS; k++) {
-      var a = WORKS[k * 2].title.toUpperCase(), b = WORKS[k * 2 + 1] ? ' \u00b7 ' + WORKS[k * 2 + 1].title.toUpperCase() : '';
-      addLetters([{ t: 'ROOM 0' + (k + 1), size: 250 }, { t: a + b, size: 62 }], stationZ(k) + 400, 235, 1.3, 100);
-    }
-    addLetters([{ t: 'WORK WITH', size: 150 }, { t: '87', size: 210, ring: true }, { t: '541-623-0460', size: 120 }], Z1 + 650, 235, 1.2, 130);
   }
   (function () {
     var f = function () { buildText(); };
@@ -289,8 +283,29 @@
 
   /* ---------------- camera state ---------------- */
   function stationZ(k) { return FIRST - k * PAIR; }
+  var look = 0, lookK = 0, LOOK_D = 350, LOOK_YAW = Math.atan2(HW - 3, LOOK_D);
+  function lookStation() { return Math.max(0, Math.min(PAIRS - 1, Math.round((FIRST - (cz - LOOK_D)) / PAIR))); }
+  function lookIdx(dir, k) { return k * 2 + (dir > 0 ? 1 : 0); }
+  var lookBtns = [$('look-l'), $('look-r')], lastLk = -9;
+  function updateLook() {
+    var k = look ? lookK : lookStation();
+    [-1, 1].forEach(function (dir, n) {
+      var w = WORKS[lookIdx(dir, k)], b = lookBtns[n];
+      b.style.visibility = w ? 'visible' : 'hidden';
+      if (w) b.querySelector('.lt').textContent = look === dir ? 'Enter ' + w.title : w.title;
+      b.classList.toggle('on', look === dir);
+    });
+  }
+  function setLook(dir) {
+    if (state !== 'walk') return;
+    engage();
+    if (dir !== 0) { var k = lookStation(); if (!WORKS[lookIdx(dir, k)]) return; lookK = k; tz = clampZ(stationZ(k) + LOOK_D); }
+    look = dir; lastLk = -9; updateLook();
+  }
+  function unlook() { if (look) { look = 0; lastLk = -9; updateLook(); } }
+  function showLook(v) { lookBtns.forEach(function (b) { b.hidden = !v; }); }
   var state = 'walk';                    // walk | zoom | inside | leave
-  var tz = MAXZ, cz = MAXZ, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, touchYaw = 0;
+  var tz = MAXZ, cz = MAXZ, yaw = 0, pitch = 0, yawT = 0, pitchT = 0;
   var cur = null, saved = null;
   var mouse = { x: 0, y: 0, px: 0, py: 0, in: false };
 
@@ -347,9 +362,9 @@
   var bar = $('bar'), noembed = $('noembed'), xbtn = $('bar-leave');
   function openWork(i) {
     if (state !== 'walk') return;
-    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false;
+    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false; look = 0;
     saved = { z: cz, yaw: yaw, pitch: pitch };
-    beams.forEach(function (b) { b.visible = false; }); setHover(-1); $('hud-top').hidden = true; $('hud-bottom').hidden = true; $('guide').hidden = true; $('guide-btn').setAttribute('aria-expanded', 'false'); $('tip').hidden = true;
+    beams.forEach(function (b) { b.visible = false; }); setHover(-1); $('hud-top').hidden = true; $('hud-bottom').hidden = true; showLook(false); $('guide').hidden = true; $('guide-btn').setAttribute('aria-expanded', 'false'); $('tip').hidden = true;
     manage(0); mountIframe(a);
     var pose = poseFor(a);
     tweenTo(pose.pos, pose.quat, 2800, function () {
@@ -371,7 +386,7 @@
     lettersGroup.visible = true;
     tweenTo(new THREE.Vector3(0, EYE, saved.z), q, ms, function () {
       cz = tz = saved.z; yaw = yawT = saved.yaw; pitch = pitchT = saved.pitch; cur = null; state = 'walk';
-      beams.forEach(function (b) { b.visible = true; }); $('hud-top').hidden = false; $('hud-bottom').hidden = false;
+      beams.forEach(function (b) { b.visible = true; }); $('hud-top').hidden = false; $('hud-bottom').hidden = false; showLook(true); look = 0; updateLook();
     });
   }
   function leave() {
@@ -429,14 +444,15 @@
     if (!drag || e.pointerId !== drag.id) return;
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
     if (drag.touch && drag.moved) {
-      tz = clampZ(tz + (e.clientY - drag.ly) * 2.2);
-      touchYaw = Math.max(-1.15, Math.min(1.15, touchYaw + (e.clientX - drag.lx) * 0.005));
+      if (!drag.axis) drag.axis = Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y) ? 'x' : 'y';
+      if (drag.axis === 'y') { unlook(); tz = clampZ(tz + (e.clientY - drag.ly) * 2.2); }   // swipe up = walk forward
     }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
   function endDrag(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var d = drag; drag = null;
+    if (d.touch && d.axis === 'x' && state === 'walk') { var dx = e.clientX - d.x; if (Math.abs(dx) > 40) setLook(Math.max(-1, Math.min(1, look + (dx > 0 ? -1 : 1)))); return; }   // swipe sideways = face a site
     if (!d.moved && state === 'walk') { var i = d.hit >= 0 ? d.hit : pick(e.clientX, e.clientY); if (i >= 0) openWork(i); }
   }
   glCanvas.addEventListener('pointerup', endDrag);
@@ -447,7 +463,7 @@
     if (state !== 'walk') { if (state !== 'inside') e.preventDefault(); return; }
     if (window.scrollY > 4 && e.deltaY < 0) return;               // page is scrolled: let it scroll back up
     if (tz <= MINZ + 1 && e.deltaY > 0) return;                   // end of hall: let the page scroll to the footer
-    e.preventDefault(); tz = clampZ(tz - e.deltaY * 1.1);
+    e.preventDefault(); unlook(); tz = clampZ(tz - e.deltaY * 1.1);
   }, { passive: false });
 
   document.addEventListener('keydown', function (e) {
@@ -455,14 +471,15 @@
     engage();
     if (state !== 'walk' || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
     var k = e.key;
-    if (k === 'ArrowUp' || k === 'w' || k === 'W') { tz = clampZ(tz - 180); e.preventDefault(); }
-    else if (k === 'ArrowDown' || k === 's' || k === 'S') { tz = clampZ(tz + 180); e.preventDefault(); }
-    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { goStation(nearestStation() + 1); e.preventDefault(); }
-    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { goStation(nearestStation() - 1); e.preventDefault(); }
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { unlook(); tz = clampZ(tz - 180); e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') { unlook(); tz = clampZ(tz + 180); e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { setLook(Math.min(1, look + 1)); e.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { setLook(Math.max(-1, look - 1)); e.preventDefault(); }
   });
   function goStation(k) { tz = clampZ(stationZ(Math.max(0, Math.min(PAIRS - 1, k)))); }
-  $('next').addEventListener('click', function () { goStation(nearestStation() + 1); });
-  $('prev').addEventListener('click', function () { goStation(nearestStation() - 1); });
+  [-1, 1].forEach(function (dir, n) {
+    lookBtns[n].addEventListener('click', function () { if (look === dir) openWork(lookIdx(dir, lookK)); else setLook(dir); });
+  });
   $('bar-leave').addEventListener('click', leave);
 
   /* guide */
@@ -483,10 +500,11 @@
   });
 
   /* no gate: the hall is open on load */
-  $('hud-top').hidden = false; $('hud-bottom').hidden = false;
+  $('hud-top').hidden = false; $('hud-bottom').hidden = false; showLook(true); updateLook();
   stage.addEventListener('touchmove', engage, { passive: true });
 
-  if (coarse) $('hint').textContent = 'Drag up/down to walk \u00b7 sideways to look \u00b7 tap a painting';
+  if (coarse) $('cue').firstChild.textContent = 'Swipe up to enter';
+  if (coarse) $('hint').textContent = 'Swipe up to walk \u00b7 swipe left or right to face a site \u00b7 tap to enter';
 
   /* cursor */
   var cd = $('cursor'), cr = $('cursor-ring'), rx = 0, ry2 = 0;
@@ -511,8 +529,9 @@
 
     if (state === 'walk') {
       cz += (tz - cz) * (1 - Math.exp(-dt * 4));
-      if (mouse.in && !coarse) { yawT = -Math.sign(mouse.x) * Math.max(0, Math.abs(mouse.x) - .14) / .86 * 1.25; pitchT = -mouse.y * .12; }
-      else if (coarse) { yawT = touchYaw; pitchT = 0; }
+      if (look) { yawT = -look * LOOK_YAW; pitchT = 0; }
+      else if (mouse.in && !coarse) { yawT = -Math.sign(mouse.x) * Math.max(0, Math.abs(mouse.x) - .14) / .86 * 1.25; pitchT = -mouse.y * .12; }
+      else if (coarse) { yawT = 0; pitchT = 0; }
       else { yawT = Math.sin(now / 4000) * .06; pitchT = 0; }
       var k = 1 - Math.exp(-dt * 3);
       yaw += (yawT - yaw) * k; pitch += (pitchT - pitch) * k;
@@ -529,6 +548,7 @@
     var lbl = $('station-label'), txt = 'Room ' + (st + 1) + ' / ' + PAIRS + ' — ' + WORKS[st * 2].title + (WORKS[st * 2 + 1] ? ' · ' + WORKS[st * 2 + 1].title : '');
     if (lbl.textContent !== txt && state === 'walk') lbl.textContent = txt;
 
+    if (state === 'walk' && !look) { var lk = lookStation(); if (lk !== lastLk) { lastLk = lk; updateLook(); } }
     if (state === 'walk' && mouse.in && !coarse && now - lastHover > 90) { lastHover = now; var rr = stage.getBoundingClientRect(); setHover(pick(mouse.px, mouse.py), mouse.px - rr.left, mouse.py - rr.top); }
     manage(now);
     renderer.render(scene, camera);

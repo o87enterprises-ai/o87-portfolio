@@ -41,13 +41,13 @@
   </nav>
 
   <!-- Walking controls -->
+  <button type="button" class="look look-l" id="look-l" hidden aria-label="Face the site on the left"><span class="chev">&#x2039;</span><span class="lt"></span></button>
+  <button type="button" class="look look-r" id="look-r" hidden aria-label="Face the site on the right"><span class="chev">&#x203A;</span><span class="lt"></span></button>
   <div class="hud hud-bottom" id="hud-bottom" hidden>
-    <button type="button" class="step" id="prev" aria-label="Previous room">&#x2039;</button>
     <div class="hud-mid">
       <span id="station-label" aria-live="polite"></span>
-      <small id="hint">Scroll to walk &middot; move to look left and right &middot; click a painting</small>
+      <small id="hint">Scroll to walk &middot; &larr; &rarr; to face a site &middot; click a painting</small>
     </div>
-    <button type="button" class="step" id="next" aria-label="Next room">&#x203A;</button>
   </div>
 
   <!-- Inside-a-work: title chip (left) + a single X (top right) -->

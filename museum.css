@@ -112,3 +112,17 @@ body.coarse #hint{font-size:15px;max-width:30ch}
   .x{width:54px;height:54px}
   .x span{left:12px;right:12px}
 }
+
+/* swipe / look indicators */
+.look{position:absolute;z-index:5;top:46%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;padding:10px 14px 8px;background:var(--chip);border:2px solid var(--chip-line);color:var(--cream);font:400 22px var(--display);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;max-width:42vw;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s,color .2s}
+.look[hidden]{display:none}
+.look-l{left:10px}.look-r{right:10px;flex-direction:row-reverse}
+.look .lt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.look .chev{font-size:44px;line-height:.5;animation:nudgeL 1.4s ease-in-out infinite}
+.look-r .chev{animation-name:nudgeR}
+@keyframes nudgeL{0%,100%{transform:translateX(0)}50%{transform:translateX(-7px)}}
+@keyframes nudgeR{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+.look.on{background:var(--cream);color:#17110a;border-color:var(--cream)}
+.look.on .chev{animation:none}
+@media (prefers-reduced-motion:reduce){.look .chev{animation:none}}
+@media (max-width:700px){.look{font-size:17px;padding:8px 10px 6px;gap:4px}.look .lt{max-width:19vw}.look .chev{font-size:36px}}
