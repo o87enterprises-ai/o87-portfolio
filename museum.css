@@ -86,3 +86,9 @@ body.ui-off .secs{opacity:0;pointer-events:none}
 .secs button:hover,.secs button:focus-visible{color:#fff;outline:none}
 .secs button.on{background:rgba(125,249,255,.18);color:#fff;box-shadow:0 0 14px rgba(125,249,255,.45)}
 @media (max-width:700px){.secs{top:calc(78px + env(safe-area-inset-top));gap:2px}.secs button{padding:8px 9px;font-size:9px;letter-spacing:.12em}}
+
+/* tagline under the intro logo */
+.tag{position:absolute;z-index:5;left:50%;top:73%;transform:translateX(-50%);width:max-content;max-width:92vw;margin:0;text-align:center;pointer-events:none;transition:opacity .8s;font:400 15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:#eaffff;text-shadow:0 1px 3px rgba(2,6,20,.95),0 0 12px rgba(125,249,255,.85),0 0 28px rgba(80,140,255,.6)}
+.tag span{display:inline-block}
+.tag.gone{opacity:0}
+@media (max-width:700px){.tag{font-size:12px;letter-spacing:.22em;top:63%}.tag span{display:block}}
