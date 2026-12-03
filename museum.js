@@ -20,8 +20,8 @@
     { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',      img: 'previews/bowimbley.jpg', st: 'live' },
     { n: '016', tag: 'Real Estate',    title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live' },
     { n: '017', tag: 'Home Services',  title: 'NW Siding',       url: 'https://nw-siding-demo.pages.dev',  img: 'previews/nwsiding.jpg',  st: 'live' },
-    { n: '018', tag: 'Barbershop',     title: 'Golden State Barbershop', url: 'https://github.com/o87enterprises-ai/golden-state-barbershop', img: 'previews/goldenstate.jpg', st: 'dev', off: true, note: 'Golden State Barbershop has no live deployment yet \u2014 the source is on GitHub.', code: 'https://github.com/o87enterprises-ai/golden-state-barbershop' },
-    { n: '019', tag: 'AI Security',    title: 'GenieITB-VM',     url: 'https://github.com/o87enterprises-ai/GenieITB-VM', img: 'previews/genieitb.jpg', st: 'dev', off: true, note: 'GenieITB-VM is a microVM containment demo with no web page \u2014 the source is on GitHub.', code: 'https://github.com/o87enterprises-ai/GenieITB-VM' },
+    { n: '018', tag: 'Barbershop',     title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', demo: true, code: 'https://github.com/o87enterprises-ai/golden-state-barbershop' },
+    { n: '019', tag: 'AI Security',    title: 'GenieITB-VM',     url: 'apps/genieitb-vm/index.html', img: 'previews/genieitb.jpg', st: 'dev', code: 'https://github.com/o87enterprises-ai/GenieITB-VM' },
     { n: '014', tag: 'Campaign',         title: 'LeAna Powell',   url: 'https://leanaforoaklandschools.com/',                   img: 'previews/leana.jpg',        st: 'live' }
   ];
 
@@ -112,7 +112,7 @@
     g.fillText((w.n + '  ·  ' + w.tag).toUpperCase().split('').join(' '), 256, 42);
     g.fillStyle = '#e8d08a'; g.font = '40px Georgia, serif'; g.fillText(w.title, 256, 92);
     g.fillStyle = w.off ? '#d49a9a' : (w.st === 'live' ? '#9fd49a' : '#c9a84c'); g.font = '17px Georgia, serif';
-    g.fillText((w.off ? 'preview offline' : (w.st === 'live' ? 'live' : 'in development')).toUpperCase().split('').join(' '), 256, 124);
+    g.fillText((w.off ? 'preview offline' : (w.demo ? 'demo mode' : (w.st === 'live' ? 'live' : 'in development'))).toUpperCase().split('').join(' '), 256, 124);
     return tex(c);
   }
 
@@ -271,7 +271,7 @@
       a.el.classList.add('active'); stage.classList.add('inside'); document.body.classList.add('inside-mode');
       $('bar-title').textContent = a.w.title; $('bar-tag').textContent = a.w.n + ' · ' + a.w.tag;
       var chip = $('bar-chip'); chip.className = 'chip ' + (a.w.off ? 'off' : (a.w.st === 'live' ? 'live' : ''));
-      chip.textContent = a.w.off ? 'offline' : (a.w.st === 'live' ? 'live' : 'in development');
+      chip.textContent = a.w.off ? 'offline' : (a.w.demo ? 'demo mode' : (a.w.st === 'live' ? 'live' : 'in development'));
       var open = $('bar-open'); open.href = a.w.url;
       var code = $('bar-code'); if (a.w.code) { code.href = a.w.code; code.hidden = false; } else code.hidden = true;
       bar.hidden = false;
@@ -377,7 +377,7 @@
     var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
     b.innerHTML = '<span class="n"></span><span class="t"></span><span class="s"></span>';
     b.children[0].textContent = w.n; b.children[1].textContent = w.title;
-    var s = b.children[2]; s.textContent = w.off ? 'offline' : (w.st === 'live' ? 'live' : 'dev'); s.className = 's ' + (w.off ? 'off' : (w.st === 'live' ? 'live' : 'dev'));
+    var s = b.children[2]; s.textContent = w.off ? 'offline' : (w.demo ? 'demo' : (w.st === 'live' ? 'live' : 'dev')); s.className = 's ' + (w.off ? 'off' : (w.st === 'live' ? 'live' : 'dev'));
     b.addEventListener('click', function () { openWork(i); });
     li.appendChild(b); gl.appendChild(li);
   });
@@ -395,6 +395,8 @@
     tz = stationZ(0); document.body.classList.add('cur-on');
     try { stage.focus(); } catch (_) {}
   });
+
+  if (coarse) $('hint').textContent = 'Drag up/down to walk \u00b7 drag sideways to look \u00b7 tap a painting to step inside';
 
   /* cursor */
   var cd = $('cursor'), cr = $('cursor-ring'), rx = 0, ry2 = 0;

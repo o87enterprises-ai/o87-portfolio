@@ -64,7 +64,7 @@ body.inside-mode #cursor,body.inside-mode #cursor-ring{opacity:0!important}
 #station-label{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-light)}
 #hint{font-size:11px;color:rgba(245,240,232,.5);letter-spacing:.06em;max-width:60ch}
 .step{font-size:24px!important;line-height:1;padding:8px 16px!important;letter-spacing:0!important}
-body.coarse #hint{display:none}
+body.coarse #hint{font-size:10px;max-width:28ch}
 
 /* guide */
 .guide{position:absolute;z-index:7;top:64px;right:clamp(14px,3vw,34px);width:min(340px,calc(100% - 28px));max-height:calc(100% - 150px);overflow:auto;padding:18px 18px 10px}
