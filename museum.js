@@ -16,7 +16,6 @@
     { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live' },
     { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev' },
     { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev' },
-    { n: '012', tag: 'Custom Sheds',     title: 'ShedHappens',    url: 'https://shedhappens-preview.o87enterprises.workers.dev',img: 'previews/shedhappens.jpg',  st: 'dev',  off: true },
     { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',      img: 'previews/bowimbley.jpg', st: 'live' },
     { n: '016', tag: 'Real Estate',    title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live' },
     { n: '017', tag: 'Home Services',  title: 'NW Siding',       url: 'https://nw-siding-demo.pages.dev',  img: 'previews/nwsiding.jpg',  st: 'live' },
@@ -68,79 +67,117 @@
   function wallTexture(side) {
     var W = 2048, H = 256, c = cv(W, H), g = c.getContext('2d');
     var base = g.createLinearGradient(0, 0, 0, H);
-    base.addColorStop(0, '#0f0b08'); base.addColorStop(.5, '#1b1510'); base.addColorStop(1, '#120d09');
+    base.addColorStop(0, '#f7f0df'); base.addColorStop(.55, '#eadfc6'); base.addColorStop(1, '#dccfb2');
     g.fillStyle = base; g.fillRect(0, 0, W, H);
-    var bb = H * 90 / HH;
-    g.fillStyle = '#0a0705'; g.fillRect(0, H - bb, W, bb);
-    g.fillStyle = 'rgba(201,168,76,.55)'; g.fillRect(0, H - bb - 2, W, 2);
+    g.strokeStyle = 'rgba(120,100,60,.07)'; g.lineWidth = 1;                      // ashlar joints
+    for (var x = 0; x < W; x += 64) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
+    for (var y = 20; y < H; y += 42) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
+    var cor = g.createLinearGradient(0, 0, 0, 22); cor.addColorStop(0, 'rgba(120,100,60,.35)'); cor.addColorStop(1, 'rgba(120,100,60,0)');
+    g.fillStyle = cor; g.fillRect(0, 0, W, 22);
+    var bb = H * 90 / HH;                                                          // marble dado
+    var dado = g.createLinearGradient(0, H - bb, 0, H); dado.addColorStop(0, '#b8aa8c'); dado.addColorStop(1, '#8f8266');
+    g.fillStyle = dado; g.fillRect(0, H - bb, W, bb);
+    g.fillStyle = '#c9a84c'; g.fillRect(0, H - bb - 3, W, 3);
     WORKS.forEach(function (_, i) {
       if (workSide(i) !== side) return;
-      var z = workZ(i);
-      var u = side < 0 ? (Z0 - z) / LEN : (z - Z1) / LEN;
+      var z = workZ(i), u = side < 0 ? (Z0 - z) / LEN : (z - Z1) / LEN;
       var cx = u * W, cy = H * (1 - PY / HH);
-      g.save(); g.translate(cx, cy); g.scale(1, .55);
-      var r = g.createRadialGradient(0, 0, 4, 0, 0, 150);
-      r.addColorStop(0, 'rgba(255,226,160,.42)'); r.addColorStop(.5, 'rgba(201,168,76,.14)'); r.addColorStop(1, 'rgba(201,168,76,0)');
-      g.fillStyle = r; g.fillRect(-160, -160, 320, 320); g.restore();
+      g.save(); g.translate(cx, cy); g.scale(1, .6);
+      var r = g.createRadialGradient(0, 0, 4, 0, 0, 170);
+      r.addColorStop(0, 'rgba(255,255,255,.7)'); r.addColorStop(.6, 'rgba(255,250,235,.25)'); r.addColorStop(1, 'rgba(255,250,235,0)');
+      g.fillStyle = r; g.fillRect(-180, -180, 360, 360); g.restore();
     });
     return tex(c);
   }
-  function floorTexture() {
-    var W = 512, H = 2048, c = cv(W, H), g = c.getContext('2d');
-    g.fillStyle = '#0b0806'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1;
-    for (var x = 0; x < W; x += 16) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, H); g.stroke(); }
-    g.fillStyle = '#220d0d'; g.fillRect(150, 0, 212, H);
-    g.fillStyle = 'rgba(201,168,76,.7)'; g.fillRect(150, 0, 3, H); g.fillRect(359, 0, 3, H);
-    g.fillStyle = 'rgba(201,168,76,.3)'; g.fillRect(160, 0, 1, H); g.fillRect(351, 0, 1, H);
-    for (var k = 0; k < PAIRS; k++) {
-      var y = (FIRST - k * PAIR - Z1) / LEN * H;
-      [60, W - 60].forEach(function (cx) {
-        g.save(); g.translate(cx, y); g.scale(.7, 1.6);
-        var r = g.createRadialGradient(0, 0, 2, 0, 0, 90);
-        r.addColorStop(0, 'rgba(255,226,160,.32)'); r.addColorStop(1, 'rgba(201,168,76,0)');
-        g.fillStyle = r; g.fillRect(-100, -100, 200, 200); g.restore();
-      });
+  function floorTexture() {                       // herringbone oak parquet, lit by skylight pools
+    var W = 512, H = 2048, c = cv(W, H), g = c.getContext('2d'), seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    g.fillStyle = '#b98f58'; g.fillRect(0, 0, W, H);
+    var cell = 26;
+    for (var y = -cell; y < H + cell; y += cell) for (var x = -cell; x < W + cell; x += cell) {
+      var flip = ((x / cell + y / cell) & 1) ? 1 : -1, v = 150 + rnd() * 44 | 0;
+      g.save(); g.translate(x + cell / 2, y + cell / 2); g.rotate(flip * Math.PI / 4);
+      g.fillStyle = 'rgb(' + (v + 28) + ',' + (v - 4) + ',' + (v - 70) + ')'; g.fillRect(-cell / 1.4, -3.6, cell * 1.4, 7.2);
+      g.strokeStyle = 'rgba(60,35,10,.35)'; g.lineWidth = 1; g.strokeRect(-cell / 1.4, -3.6, cell * 1.4, 7.2); g.restore();
     }
+    for (var k = 0; k < PAIRS; k++) {            // sun pools under each skylight
+      var yy = (FIRST - k * PAIR - Z1) / LEN * H;
+      g.save(); g.translate(W / 2, yy); g.scale(.9, 2.4);
+      var r = g.createRadialGradient(0, 0, 10, 0, 0, 150);
+      r.addColorStop(0, 'rgba(255,252,236,.78)'); r.addColorStop(.55, 'rgba(255,244,214,.34)'); r.addColorStop(1, 'rgba(255,244,214,0)');
+      g.fillStyle = r; g.fillRect(-160, -160, 320, 320); g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, 0, W, H);   // polish sheen
+    return tex(c);
+  }
+  function ceilTexture() {                        // stone coffers with glass skylights
+    var W = 512, H = 2048, c = cv(W, H), g = c.getContext('2d');
+    g.fillStyle = '#e4d9bf'; g.fillRect(0, 0, W, H);
+    for (var k = 0; k < PAIRS; k++) {
+      var yc = (FIRST - k * PAIR - Z1) / LEN * H, hh = 200, x0 = 56, x1 = W - 56;
+      var sky = g.createLinearGradient(0, yc - hh / 2, 0, yc + hh / 2);
+      sky.addColorStop(0, '#bfe0ff'); sky.addColorStop(.5, '#ffffff'); sky.addColorStop(1, '#d9eeff');
+      g.fillStyle = sky; g.fillRect(x0, yc - hh / 2, x1 - x0, hh);
+      g.strokeStyle = 'rgba(95,82,56,.85)'; g.lineWidth = 3; g.strokeRect(x0, yc - hh / 2, x1 - x0, hh);
+      g.lineWidth = 2;
+      for (var i = 1; i < 6; i++) { var xx = x0 + (x1 - x0) * i / 6; g.beginPath(); g.moveTo(xx, yc - hh / 2); g.lineTo(xx, yc + hh / 2); g.stroke(); }
+      for (var j = 1; j < 3; j++) { var yy2 = yc - hh / 2 + hh * j / 3; g.beginPath(); g.moveTo(x0, yy2); g.lineTo(x1, yy2); g.stroke(); }
+      var gl = g.createRadialGradient(W / 2, yc, 20, W / 2, yc, 300); gl.addColorStop(0, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gl; g.fillRect(0, yc - 300, W, 600);
+    }
+    return tex(c);
+  }
+  function beamTexture() {
+    var c = cv(64, 256), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,248,220,.9)'); gr.addColorStop(1, 'rgba(255,248,220,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+    var side = g.createLinearGradient(0, 0, 64, 0); side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(.5, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 64, 256);
     return tex(c);
   }
   function plaqueTexture(w) {
     var c = cv(512, 144), g = c.getContext('2d');
-    g.fillStyle = 'rgba(10,8,6,.92)'; g.fillRect(0, 0, 512, 144);
-    g.strokeStyle = 'rgba(201,168,76,.8)'; g.lineWidth = 3; g.strokeRect(6, 6, 500, 132);
-    g.textAlign = 'center'; g.fillStyle = '#c9a84c'; g.font = '20px Georgia, serif';
-    g.fillText((w.n + '  ·  ' + w.tag).toUpperCase().split('').join(' '), 256, 42);
-    g.fillStyle = '#e8d08a'; g.font = '40px Georgia, serif'; g.fillText(w.title, 256, 92);
-    g.fillStyle = w.off ? '#d49a9a' : (w.st === 'live' ? '#9fd49a' : '#c9a84c'); g.font = '17px Georgia, serif';
-    g.fillText((w.off ? 'preview offline' : (w.demo ? 'demo mode' : (w.st === 'live' ? 'live' : 'in development'))).toUpperCase().split('').join(' '), 256, 124);
+    g.fillStyle = '#f8f2e2'; g.fillRect(0, 0, 512, 144);
+    g.strokeStyle = '#b8902f'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 134);
+    g.textAlign = 'center'; g.fillStyle = '#8a6a1c'; g.font = '800 19px "Helvetica Neue", Arial, sans-serif';
+    g.fillText((w.n + '  ·  ' + w.tag).toUpperCase(), 256, 38);
+    g.fillStyle = '#17110a'; g.font = '900 ' + (w.title.length > 18 ? 34 : 44) + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif'; g.fillText(w.title, 256, 92);
+    g.fillStyle = w.off ? '#b03a34' : (w.st === 'live' ? '#1f7a33' : '#8a6a1c'); g.font = '800 17px "Helvetica Neue", Arial, sans-serif';
+    g.fillText((w.off ? 'preview offline' : (w.demo ? 'demo mode' : (w.st === 'live' ? 'live' : 'in development'))).toUpperCase(), 256, 124);
     return tex(c);
   }
 
   /* ---------------- room ---------------- */
   function basic(opts) { return new THREE.MeshBasicMaterial(opts); }
+  scene.fog = new THREE.Fog(0xf6efdc, 2600, 8200);
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, LEN), basic({ map: floorTexture() }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, ZC); scene.add(floor);
-  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, LEN), basic({ color: 0x070504 }));
+  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, LEN), basic({ map: ceilTexture() }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, HH, ZC); scene.add(ceil);
   [-1, 1].forEach(function (s) {
     var w = new THREE.Mesh(new THREE.PlaneGeometry(LEN, HH), basic({ map: wallTexture(s) }));
     w.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2; w.position.set(s * HW, HH / 2, ZC); scene.add(w);
   });
-  var back = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HH), basic({ color: 0x0d0906 })); back.position.set(0, HH / 2, Z1); scene.add(back);
-  var front = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HH), basic({ color: 0x0d0906 })); front.rotation.y = Math.PI; front.position.set(0, HH / 2, Z0); scene.add(front);
-  for (var k = 0; k <= PAIRS; k++) {   // gold light strips between rooms
-    var strip = new THREE.Mesh(new THREE.BoxGeometry(HW * 2 - 40, 4, 26), basic({ color: 0xe8d08a }));
-    strip.position.set(0, HH - 3, FIRST - k * PAIR + PAIR / 2); scene.add(strip);
-  }
+  var back = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HH), basic({ color: 0xe6dcc4 })); back.position.set(0, HH / 2, Z1); scene.add(back);
+  var front = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HH), basic({ color: 0xe6dcc4 })); front.rotation.y = Math.PI; front.position.set(0, HH / 2, Z0); scene.add(front);
+  var niche = new THREE.Mesh(new THREE.PlaneGeometry(600, 330), basic({ color: 0x0b0806 })); niche.position.set(0, 370, Z1 + 2); scene.add(niche);
+  var nicheFrame = new THREE.Mesh(new THREE.PlaneGeometry(624, 354), basic({ color: 0xc9a84c })); nicheFrame.position.set(0, 370, Z1 + 1); scene.add(nicheFrame);
   new THREE.TextureLoader().load('assets/o87-neon.webp', function (t) {
     var asp = t.image.width / t.image.height, w = 520;
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / asp), basic({ map: t, transparent: true }));
-    m.position.set(0, 380, Z1 + 3); scene.add(m);
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / asp), basic({ map: t, transparent: true, fog: false }));
+    m.position.set(0, 370, Z1 + 4); scene.add(m);
   });
+  var beams = [], beamTex = beamTexture();
+  for (var k = 0; k < PAIRS; k++) {               // soft shafts of noon light from every skylight
+    var bm = new THREE.Mesh(new THREE.PlaneGeometry(380, HH - 40), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: .16, depthWrite: false, fog: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide }));
+    bm.position.set(0, HH / 2, FIRST - k * PAIR); bm.rotation.y = Math.PI / 2; scene.add(bm); beams.push(bm);
+    var bm2 = bm.clone(); bm2.rotation.y = 0; bm2.scale.set(1.1, 1, 1); scene.add(bm2); beams.push(bm2);
+  }
 
   /* ---------------- paintings ---------------- */
   var frameMats = [], holes = [], arts = [];
-  var holeMat = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide });
+  var holeMat = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, transparent: true, blending: THREE.NoBlending, side: THREE.DoubleSide, fog: false });
   var plaqueGeo = new THREE.PlaneGeometry(220, 62);
 
   WORKS.forEach(function (w, i) {
@@ -176,7 +213,7 @@
   var DN = 320, dpos = new Float32Array(DN * 3);
   for (var d = 0; d < DN; d++) { dpos[d * 3] = (Math.random() * 2 - 1) * HW; dpos[d * 3 + 1] = Math.random() * HH; dpos[d * 3 + 2] = Z1 + Math.random() * LEN; }
   var dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-  var dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xe8d08a, size: 3, transparent: true, opacity: .5, depthWrite: false }));
+  var dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, transparent: true, opacity: .75, depthWrite: false, fog: false }));
   scene.add(dust);
 
   /* ---------------- live iframe manager ---------------- */
@@ -263,7 +300,7 @@
     if (state !== 'walk' || started === false) return;
     var a = arts[i]; cur = a; state = 'zoom';
     saved = { z: cz, yaw: yaw, pitch: pitch };
-    setHover(-1); $('hud-top').hidden = true; $('hud-bottom').hidden = true; $('guide').hidden = true; $('guide-btn').setAttribute('aria-expanded', 'false'); $('tip').hidden = true;
+    beams.forEach(function (b) { b.visible = false; }); setHover(-1); $('hud-top').hidden = true; $('hud-bottom').hidden = true; $('guide').hidden = true; $('guide-btn').setAttribute('aria-expanded', 'false'); $('tip').hidden = true;
     manage(0); mountIframe(a);
     var pose = poseFor(a);
     tweenTo(pose.pos, pose.quat, 2800, function () {
@@ -286,12 +323,14 @@
     bar.hidden = true; noembed.hidden = true;
     a.el.classList.remove('active'); stage.classList.remove('inside'); document.body.classList.remove('inside-mode');
     a.fillT = 0;                                   // shrink the window back to a painting, then walk away
+    var touched = a.iframe && document.activeElement === a.iframe;
     setTimeout(function () {
+      if (touched && a.iframe) { a.iframe.classList.remove('on'); a.iframe.src = a.w.url; }
       unsettle(a);
       var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(saved.pitch, saved.yaw, 0, 'YXZ'));
       tweenTo(new THREE.Vector3(0, EYE, saved.z), q, 2000, function () {
         cz = tz = saved.z; yaw = yawT = saved.yaw; pitch = pitchT = saved.pitch; cur = null; state = 'walk';
-        $('hud-top').hidden = false; $('hud-bottom').hidden = false;
+        beams.forEach(function (b) { b.visible = true; }); $('hud-top').hidden = false; $('hud-bottom').hidden = false;
       });
     }, reduced ? 50 : 520);
   }
