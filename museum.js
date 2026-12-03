@@ -7,20 +7,25 @@
   /* ---------------- works ---------------- */
   // embed:false  -> site refuses framing (X-Frame-Options): launches in a new tab on the first click
   // off:true     -> preview URL currently returns 404
+  var SECTIONS = [
+    { name: 'Legacy',  hue: .52 },     // our own products
+    { name: 'Clients', hue: .13 },     // work built for clients
+    { name: 'Demos',   hue: .62 }      // demos and APIs
+  ];
   var WORKS = [
-    { n: '001', tag: 'Surf Engine',      title: 'Truegle',        url: 'https://truegle.info',                                  img: 'previews/truegle.jpg',      st: 'live', embed: false },
-    { n: '002', tag: 'AI Security',      title: 'MonkeyITM-VM',   url: 'https://monkeyitm-vm.o87enterprises.workers.dev',       img: 'previews/monkeyitm.jpg',    st: 'live' },
-    { n: '004', tag: 'Circuits',         title: 'OpenCircuitry',  url: 'https://virtual-electronics-lab.pages.dev',             img: 'previews/opencircuitry.jpg',st: 'live' },
-    { n: '007', tag: 'Agent Economy',    title: 'MetClawPolis',   url: 'https://metclawpolis.pages.dev',                        img: 'previews/metclawpolis.jpg', st: 'dev' },
-    { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live' },
-    { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev' },
-    { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev' },
-    { n: '015', tag: 'Standup Comedy',   title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',                          img: 'previews/bowimbley.jpg',    st: 'live' },
-    { n: '016', tag: 'Real Estate',      title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev',                    img: 'previews/addiebear.jpg',    st: 'live' },
-    { n: '017', tag: 'Home Services',    title: 'NW Siding',      url: 'https://nw-siding-demo.pages.dev',                      img: 'previews/nwsiding.jpg',     st: 'live' },
-    { n: '018', tag: 'Barbershop',      title: 'Golden State Barbershop', url: 'demos/golden-state/',                         img: 'previews/goldenstate.jpg',  st: 'dev', demo: true },
-    { n: '019', tag: 'AI Security',      title: 'GenieITB-VM',    url: 'apps/genieitb-vm/index.html',                           img: 'previews/genieitb.jpg',     st: 'dev' },
-    { n: '014', tag: 'Campaign',         title: 'LeAna Powell',   url: 'https://leanaforoaklandschools.com/',                   img: 'previews/leana.jpg',        st: 'live' }
+    { n: '001', tag: 'Surf Engine',      title: 'Truegle',        url: 'https://truegle.info',                                  img: 'previews/truegle.jpg',      st: 'live', embed: false, sec: 0 },
+    { n: '002', tag: 'AI Security',      title: 'MonkeyITM-VM',   url: 'https://monkeyitm-vm.o87enterprises.workers.dev',       img: 'previews/monkeyitm.jpg',    st: 'live', sec: 0 },
+    { n: '019', tag: 'AI Security',      title: 'GenieITB-VM',    url: 'apps/genieitb-vm/index.html',                           img: 'previews/genieitb.jpg',     st: 'dev', sec: 0 },
+    { n: '004', tag: 'Circuits',         title: 'OpenCircuitry',  url: 'https://virtual-electronics-lab.pages.dev',             img: 'previews/opencircuitry.jpg',st: 'live', sec: 0 },
+    { n: '007', tag: 'Agent Economy',    title: 'MetClawPolis',   url: 'https://metclawpolis.pages.dev',                        img: 'previews/metclawpolis.jpg', st: 'dev', sec: 0 },
+    { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live', sec: 0 },
+    { n: '014', tag: 'Campaign',         title: 'LeAna Powell',   url: 'https://leanaforoaklandschools.com/',                   img: 'previews/leana.jpg',        st: 'live', sec: 1 },
+    { n: '015', tag: 'Standup Comedy',   title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',                          img: 'previews/bowimbley.jpg',    st: 'live', sec: 1 },
+    { n: '016', tag: 'Real Estate',      title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev',                    img: 'previews/addiebear.jpg',    st: 'live', sec: 1 },
+    { n: '017', tag: 'Home Services',    title: 'NW Siding',      url: 'https://nw-siding-demo.pages.dev',                      img: 'previews/nwsiding.jpg',     st: 'live', sec: 1 },
+    { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev', sec: 1 },
+    { n: '018', tag: 'Barbershop',      title: 'Golden State Barbershop', url: 'demos/golden-state/',                         img: 'previews/goldenstate.jpg',  st: 'dev', demo: true, sec: 2 },
+    { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev', sec: 2 }
   ];
   var N = WORKS.length, TAU = Math.PI * 2, STEP = TAU / N;
 
@@ -265,7 +270,8 @@
   var started = false, yaw = 0, yawT = 0, cur = null, saved = null;
   var mouse = { x: 0, y: 0, px: 0, py: 0, in: false };
   var hover = -1, dragging = false;
-  var capEl = $('cap'), capTitle = $('cap-title'), stepsEl = $('steps'), hintEl = $('hint'), cueEl = $('cue'), xbtn = $('bar-leave'), openLink = $('bar-open'), downBtn = $('down');
+  var capEl = $('cap'), capTitle = $('cap-title'), stepsEl = $('steps'), hintEl = $('hint'), cueEl = $('cue'), xbtn = $('bar-leave'), openLink = $('bar-open'), downBtn = $('down'), capSec = $('cap-sec'), secsEl = $('secs'), secBtns = [].slice.call(secsEl.querySelectorAll('button'));
+  secBtns.forEach(function (b, k) { b.addEventListener('click', function () { gotoSection(k); }); });
 
   function curIdx() { return mod(Math.round(-yaw / STEP), N); }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -283,7 +289,7 @@
     if (t >= 1) { var f = tw.done; tw = null; if (f) f(); }
   }
   function showUI(v) {
-    capEl.hidden = !v; stepsEl.hidden = !v; downBtn.hidden = !v;
+    capEl.hidden = !v; secsEl.hidden = !v; stepsEl.hidden = !v; downBtn.hidden = !v;
     document.body.classList.toggle('ui-off', !v);
   }
   function quatY(a) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, 0, 'YXZ')); }
@@ -383,10 +389,20 @@
     if (state !== 'walk') return;
     hintEl.classList.add('gone'); yawT = snap(yawT) - d * STEP;
   }
+  function gotoSection(sc) {                         // turn the shortest way round to the first painting of a section
+    if (state !== 'walk') return;
+    var t = 0; for (var k = 0; k < N; k++) if (WORKS[k].sec === sc) { t = k; break; }
+    var d = mod(t - curIdx() + N / 2, N) - N / 2;
+    hintEl.classList.add('gone'); yawT = snap(yawT) - d * STEP;
+  }
   var lastCap = -1;
   function updateCaption(force) {
     var i = curIdx(); if (!force && i === lastCap) return; lastCap = i;
     capTitle.textContent = WORKS[i].title;
+    var sc = WORKS[i].sec, cnt = 0, pos = 0;
+    WORKS.forEach(function (w, k) { if (w.sec === sc) { cnt++; if (k <= i) pos = cnt; } });
+    capSec.textContent = SECTIONS[sc].name + ' \u00b7 ' + pos + ' / ' + cnt;
+    for (var t = 0; t < secBtns.length; t++) secBtns[t].classList.toggle('on', t === sc);
   }
   function engage() {
     if (started) return; started = true; cueEl.classList.add('gone');
@@ -508,7 +524,7 @@
 
     var pul = .94 + Math.sin(now / 2200) * .06;          // the forest breathes
     wallMat.color.setRGB(pul, pul, pul); floorMat.color.setRGB(pul, pul, pul); ceilMat.color.setRGB(1, 1, 1);
-    for (var fi = 0; fi < frameMats.length; fi++) frameMats[fi].color.setHSL(.52 + Math.sin(now / 3200 + fi * .7) * .05, 1, hover === fi ? .88 : .62);
+    for (var fi = 0; fi < frameMats.length; fi++) frameMats[fi].color.setHSL(SECTIONS[WORKS[fi].sec].hue + Math.sin(now / 3200 + fi * .7) * .03, 1, hover === fi ? .88 : .62);
     for (var si = 0; si < spores.length; si++) { spores[si].position.y = Math.sin(now / (5200 + si * 1300)) * 16; spores[si].rotation.y = now / (60000 + si * 9000); }
     for (var oi2 = 0; oi2 < orbs.length; oi2++) { var o = orbs[oi2]; o.position.y = o.userData.y0 + Math.sin(now / 2600 + o.userData.ph) * 30; o.material.opacity = .35 + Math.sin(now / 1700 + o.userData.ph) * .15; }
     if (halo) { halo.material.color.setHSL(.55 + Math.sin(now / 2500) * .06, 1, .6); halo.scale.setScalar(1 + Math.sin(now / 900) * .05); }

@@ -24,10 +24,15 @@
 
   <!-- caption for the painting in front of you + step arrows -->
   <div class="cap" id="cap" hidden aria-live="polite">
-    <small>you are walking past</small>
+    <small id="cap-sec"></small>
     <strong id="cap-title"></strong>
     <button type="button" class="enter" id="cap-go">enter &rarr;</button>
   </div>
+  <nav class="secs" id="secs" aria-label="Sections" hidden>
+    <button type="button">Legacy</button>
+    <button type="button">Clients</button>
+    <button type="button">Demos</button>
+  </nav>
   <div class="steps" id="steps" hidden>
     <button type="button" id="prev" aria-label="Previous painting">&larr;</button>
     <button type="button" id="next" aria-label="Next painting">&rarr;</button>
