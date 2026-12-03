@@ -62,3 +62,8 @@ body.inside-mode #cursor,body.inside-mode #cursor-ring{opacity:0!important}
 .x:hover span,.x:focus-visible span{background:#05020d;box-shadow:none}
 .open:hover svg,.open:focus-visible svg{stroke:#05020d;filter:none}
 @media (max-width:700px){.x,.open{width:54px;height:54px}.x span{left:13px;right:13px}.open{right:calc(clamp(10px,2vw,24px) + 66px)}}
+
+/* tiny label: fades in only for the painting you point at or face */
+.label{position:absolute;z-index:5;left:50%;bottom:calc(7% + env(safe-area-inset-bottom));transform:translate(-50%,6px);max-width:80vw;text-align:center;pointer-events:none;font:300 15px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.32em;text-transform:lowercase;color:#eaffff;text-shadow:0 0 12px rgba(125,249,255,.8),0 1px 8px rgba(0,0,0,.8);opacity:0;transition:opacity .35s,transform .35s}
+.label.on{opacity:.92;transform:translate(-50%,0)}
+@media (max-width:700px){.label{font-size:13px;letter-spacing:.26em}}

@@ -257,6 +257,11 @@
 
   /* ---------------- camera state ---------------- */
   function stationZ(k) { return FIRST - k * PAIR; }
+  var labelEl = $('label'), hover = -1;
+  function refreshLabel() {
+    var i = hover >= 0 ? hover : (look ? lookIdx(look, lookK) : -1), ok = i >= 0 && state === 'walk' && WORKS[i];
+    if (ok) labelEl.textContent = WORKS[i].title; labelEl.classList.toggle('on', !!ok);
+  }
   var look = 0, lookK = 0, LOOK_D = 350, LOOK_YAW = Math.atan2(HW - 3, LOOK_D);
   function lookStation() { return Math.max(0, Math.min(PAIRS - 1, Math.round((FIRST - (cz - LOOK_D)) / PAIR))); }
   function lookIdx(dir, k) { return k * 2 + (dir > 0 ? 1 : 0); }
@@ -274,9 +279,9 @@
     if (state !== 'walk') return;
     engage();
     if (dir !== 0) { var k = lookStation(); if (!WORKS[lookIdx(dir, k)]) return; lookK = k; tz = clampZ(stationZ(k) + LOOK_D); }
-    look = dir; lastLk = -9; updateLook();
+    look = dir; lastLk = -9; updateLook(); refreshLabel();
   }
-  function unlook() { if (look) { look = 0; lastLk = -9; updateLook(); } }
+  function unlook() { if (look) { look = 0; lastLk = -9; updateLook(); refreshLabel(); } }
   function showLook(v) { lookBtns.forEach(function (b) { b.hidden = !v; }); }
   var state = 'walk';                    // walk | zoom | inside | leave
   var tz = MAXZ, cz = MAXZ, yaw = 0, pitch = 0, yawT = 0, pitchT = 0;
@@ -335,7 +340,7 @@
   var xbtn = $('bar-leave'), openLink = $('bar-open');
   function openWork(i) {
     if (state !== 'walk') return;
-    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false; look = 0;
+    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false; look = 0; refreshLabel();
     saved = { z: cz, yaw: yaw, pitch: pitch };
     beams.forEach(function (b) { b.visible = false; }); setHover(-1); showLook(false);
     manage(0); mountIframe(a);
@@ -352,7 +357,7 @@
     lettersGroup.visible = true;
     tweenTo(new THREE.Vector3(0, EYE, saved.z), q, ms, function () {
       cz = tz = saved.z; yaw = yawT = saved.yaw; pitch = pitchT = saved.pitch; cur = null; state = 'walk';
-      beams.forEach(function (b) { b.visible = true; }); showLook(true); look = 0; updateLook();
+      beams.forEach(function (b) { b.visible = true; }); showLook(true); look = 0; updateLook(); refreshLabel();
     });
   }
   function leave() {
@@ -372,7 +377,7 @@
   }
 
   /* ---------------- input ---------------- */
-  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hover = -1;
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pick(cx, cy) {
     var r = glCanvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
@@ -381,7 +386,7 @@
     return h.length ? h[0].object.userData.i : -1;
   }
   function setHover(i) {
-    if (i !== hover) { hover = i; document.body.classList.toggle('cur-hover', i >= 0); }
+    if (i !== hover) { hover = i; document.body.classList.toggle('cur-hover', i >= 0); refreshLabel(); }
   }
   stage.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
