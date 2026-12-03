@@ -7,6 +7,7 @@
 <meta name="description" content="A walk-through gallery of everything o87 has built. Every site hangs on the wall as a live exhibit; click one to step inside.">
 <meta name="theme-color" content="#0a0806">
 <link rel="icon" href="logo.png">
+<link rel="preload" href="assets/fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="museum.css">
 </head>
 <body>
@@ -19,23 +20,15 @@
 
   <div id="cursor" aria-hidden="true"></div><div id="cursor-ring" aria-hidden="true"></div>
 
-  <!-- Opening scene (AllThingsArt landing, reused) -->
-  <section class="scene-landing" id="intro" aria-labelledby="intro-title">
-    <div class="landing-content">
-      <h1 class="landing-title" id="intro-title">o87</h1>
-      <p class="landing-subtitle">The Gallery</p>
-      <p class="landing-desc">Everything we have built, hung on the wall and still running.</p>
-      <button class="landing-cta" id="enter" type="button">Enter the Gallery</button>
-      <a class="landing-alt" href="classic.html">Prefer the classic list view</a>
-    </div>
-  </section>
+  <h1 class="sr">o87 Gallery</h1>
+  <div class="cue" id="cue" aria-hidden="true"><span>Scroll to enter</span><i></i></div>
 
   <!-- Top bar -->
   <header class="hud hud-top" id="hud-top" hidden>
     <span class="hud-brand">o87 <em>Gallery</em></span>
     <nav class="hud-actions" aria-label="Gallery controls">
       <button type="button" id="guide-btn" aria-expanded="false" aria-controls="guide">Guide</button>
-      <a href="#o87-footer-anchor" id="book-link">Booking&nbsp;&darr;</a>
+      <a href="#o87-footer-anchor" id="book-link">Booking</a>
       <a href="classic.html">Classic</a>
       <button type="button" id="fs-btn" aria-label="Toggle full screen">&#x26F6;</button>
     </nav>
@@ -52,21 +45,21 @@
     <button type="button" class="step" id="prev" aria-label="Previous room">&#x2039;</button>
     <div class="hud-mid">
       <span id="station-label" aria-live="polite"></span>
-      <small id="hint">Scroll or use arrow keys to walk &middot; move the cursor to look &middot; click a painting to step inside</small>
+      <small id="hint">Scroll to walk &middot; move to look left and right &middot; click a painting</small>
     </div>
     <button type="button" class="step" id="next" aria-label="Next room">&#x203A;</button>
   </div>
 
-  <!-- Inside-a-work bar -->
-  <div class="bar glass" id="bar" hidden>
-    <div class="bar-title"><strong id="bar-title"></strong><small id="bar-tag"></small></div>
-    <span class="chip" id="bar-chip"></span>
-    <div class="bar-actions">
-      <a id="bar-open" target="_blank" rel="noopener">Open site &#x2197;</a>
+  <!-- Inside-a-work: title chip (left) + a single X (top right) -->
+  <div class="bar" id="bar" hidden>
+    <div class="bar-id glass">
+      <div class="bar-title"><strong id="bar-title"></strong><small id="bar-tag"></small></div>
+      <span class="chip" id="bar-chip"></span>
+      <a id="bar-open" target="_blank" rel="noopener">New tab</a>
       <a id="bar-code" target="_blank" rel="noopener" hidden>Code</a>
-      <button type="button" id="bar-leave">Leave &#x2715;</button>
     </div>
   </div>
+  <button type="button" class="x" id="bar-leave" aria-label="Close and return to the hall" hidden><span></span><span></span></button>
   <div class="noembed glass" id="noembed" hidden>
     <p id="noembed-msg"></p>
     <a id="noembed-open" target="_blank" rel="noopener">Open the site &#x2197;</a>

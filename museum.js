@@ -29,7 +29,7 @@
   var PW = 512, PH = 288, PY = 290;         // painting size / centre height
   var IW = 1280, IH = 720;                  // iframe layout size on the wall (scaled to PW x PH)
   var EYE = 170, FOV = 60;
-  var MINZ = Z1 + 600, MAXZ = 450;
+  var MINZ = Z1 + 420, MAXZ = 650;
   var PAIRS = Math.ceil(WORKS.length / 2);
   var LOAD_R = 1500, MAX_LIVE = 4;
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,11 +43,7 @@
   try {
     renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch (e) { renderer = null; }
-  if (!renderer) {
-    $('enter').outerHTML = '<a class="landing-cta" href="classic.html">Open the classic view</a>';
-    document.querySelector('.landing-desc').textContent = 'Your browser cannot run the 3D gallery.';
-    return;
-  }
+  if (!renderer) { location.replace('classic.html'); return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
 
@@ -134,15 +130,18 @@
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 64, 256);
     return tex(c);
   }
+  var FONT = '"Bebas Neue", Impact, "Arial Narrow Bold", sans-serif';
   function plaqueTexture(w) {
     var c = cv(512, 144), g = c.getContext('2d');
     g.fillStyle = '#f8f2e2'; g.fillRect(0, 0, 512, 144);
     g.strokeStyle = '#b8902f'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 134);
-    g.textAlign = 'center'; g.fillStyle = '#8a6a1c'; g.font = '800 19px "Helvetica Neue", Arial, sans-serif';
-    g.fillText((w.n + '  ·  ' + w.tag).toUpperCase(), 256, 38);
-    g.fillStyle = '#17110a'; g.font = '900 ' + (w.title.length > 18 ? 34 : 44) + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif'; g.fillText(w.title, 256, 92);
-    g.fillStyle = w.off ? '#b03a34' : (w.st === 'live' ? '#1f7a33' : '#8a6a1c'); g.font = '800 17px "Helvetica Neue", Arial, sans-serif';
-    g.fillText((w.off ? 'preview offline' : (w.demo ? 'demo mode' : (w.st === 'live' ? 'live' : 'in development'))).toUpperCase(), 256, 124);
+    g.textAlign = 'center'; g.fillStyle = '#8a6a1c'; g.font = '400 26px ' + FONT;
+    g.fillText((w.n + '  \u00b7  ' + w.tag).toUpperCase(), 256, 38);
+    var t = w.title.toUpperCase(), fs = 70;
+    for (; fs > 30; fs -= 2) { g.font = '400 ' + fs + 'px ' + FONT; if (g.measureText(t).width < 460) break; }
+    g.fillStyle = '#17110a'; g.fillText(t, 256, 94);
+    g.fillStyle = w.off ? '#b03a34' : (w.st === 'live' ? '#1f7a33' : '#8a6a1c'); g.font = '400 25px ' + FONT;
+    g.fillText((w.off ? 'preview offline' : (w.demo ? 'demo mode' : (w.st === 'live' ? 'live' : 'in development'))).toUpperCase(), 256, 128);
     return tex(c);
   }
 
@@ -195,7 +194,8 @@
     var hole = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), holeMat);
     hole.position.set(s * (HW - 3), PY, z); hole.rotation.y = ry; hole.userData.i = i; scene.add(hole); holes.push(hole);
 
-    var pl = new THREE.Mesh(plaqueGeo, basic({ map: plaqueTexture(w), transparent: true }));
+    w.plMat = basic({ map: plaqueTexture(w), transparent: true });
+    var pl = new THREE.Mesh(plaqueGeo, w.plMat);
     pl.position.set(s * (HW - 2), 78, z); pl.rotation.y = ry; scene.add(pl);
 
     var el = document.createElement('div'); el.className = 'art';
@@ -215,8 +215,58 @@
   var dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, transparent: true, opacity: .75, depthWrite: false, fog: false }));
   scene.add(dust);
 
+  /* ---------------- giant cream letters (stacked alpha slices = extruded type) ---------------- */
+  var lettersGroup = new THREE.Group(); scene.add(lettersGroup);
+  function addLetters(lines, z, yc, scale, depth) {
+    var m = cv(8, 8).getContext('2d'), pad = 50, W = 0, H = 0;
+    lines.forEach(function (l) {
+      m.font = '400 ' + l.size + 'px ' + FONT; if ('letterSpacing' in m) m.letterSpacing = (l.size * .05) + 'px';
+      l.cap = l.size * .7; l.w = m.measureText(l.t).width + (l.ring ? l.cap * .98 + l.size * .06 : 0); W = Math.max(W, l.w); l.h = l.size * 1.12; H += l.h;
+    });
+    var c = cv(Math.ceil(W + pad * 2), Math.ceil(H + pad * 2)), g = c.getContext('2d'), y = pad;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    lines.forEach(function (l) {
+      g.font = '400 ' + l.size + 'px ' + FONT; if ('letterSpacing' in g) g.letterSpacing = (l.size * .05) + 'px';
+      g.lineWidth = Math.max(3, l.size * .03); g.strokeStyle = '#6a5016'; g.fillStyle = '#fff6de';
+      var cx = c.width / 2, cy = y + l.h / 2, off = 0;
+      if (l.ring) {                                 // a round O (Bebas' own O is too narrow and reads as a zero)
+        var rw = l.cap * .98, lw = l.size * .17, r = rw / 2 - lw / 2, left = cx - l.w / 2, ccy = cy - l.size * .03;
+        g.beginPath(); g.ellipse(left + rw / 2, ccy, r, l.cap / 2 - lw / 2, 0, 0, Math.PI * 2);
+        g.lineWidth = lw + g.lineWidth * 2; g.strokeStyle = '#6a5016'; g.stroke(); g.lineWidth = lw; g.strokeStyle = '#fff6de'; g.stroke();
+        off = rw / 2 + l.size * .03; g.lineWidth = Math.max(3, l.size * .03); g.strokeStyle = '#6a5016';
+      }
+      g.strokeText(l.t, cx + off, cy); g.fillText(l.t, cx + off, cy); y += l.h;
+    });
+    var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4;
+    var sc = Math.min(scale, 960 / c.width), geo = new THREE.PlaneGeometry(c.width * sc, c.height * sc), N = 14, grp = new THREE.Group();
+    for (var k = 0; k < N; k++) {
+      var col = k === 0 ? 0xffffff : new THREE.Color(0xd8bd7c).lerp(new THREE.Color(0x5c4616), (k - 1) / (N - 2));
+      var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide, color: col }));
+      mesh.position.z = -k * depth / N; grp.add(mesh);
+    }
+    grp.position.set(0, yc, z); lettersGroup.add(grp);
+  }
+  var textBuilt = false;
+  function buildText() {
+    if (textBuilt) return; textBuilt = true;
+    WORKS.forEach(function (w) { w.plMat.map = plaqueTexture(w); w.plMat.needsUpdate = true; });
+    addLetters([{ t: '87', size: 300, ring: true }], 250, 235, 1.5, 150);
+    addLetters([{ t: 'THE GALLERY', size: 190 }], 20, 225, 1.1, 120);
+    for (var k = 1; k < PAIRS; k++) {
+      var a = WORKS[k * 2].title.toUpperCase(), b = WORKS[k * 2 + 1] ? ' \u00b7 ' + WORKS[k * 2 + 1].title.toUpperCase() : '';
+      addLetters([{ t: 'ROOM 0' + (k + 1), size: 250 }, { t: a + b, size: 62 }], stationZ(k) + 400, 235, 1.3, 100);
+    }
+    addLetters([{ t: 'WORK WITH', size: 150 }, { t: '87', size: 210, ring: true }, { t: '541-623-0460', size: 120 }], Z1 + 650, 235, 1.2, 130);
+  }
+  (function () {
+    var f = function () { buildText(); };
+    try { document.fonts.load('64px "Bebas Neue"').then(f, f); } catch (e) { f(); }
+    setTimeout(f, 2500);
+  })();
+
   /* ---------------- live iframe manager ---------------- */
   var started = false;
+  function engage() { if (started) return; started = true; $('cue').classList.add('gone'); }
   function mountIframe(a) {
     if (a.iframe || a.w.off || a.w.embed === false) return;
     var f = document.createElement('iframe');
@@ -238,15 +288,15 @@
   }
 
   /* ---------------- camera state ---------------- */
+  function stationZ(k) { return FIRST - k * PAIR; }
   var state = 'walk';                    // walk | zoom | inside | leave
-  var tz = 450, cz = 450, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, touchYaw = 0;
+  var tz = MAXZ, cz = MAXZ, yaw = 0, pitch = 0, yawT = 0, pitchT = 0, touchYaw = 0;
   var cur = null, saved = null;
   var mouse = { x: 0, y: 0, px: 0, py: 0, in: false };
 
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function clampZ(z) { return Math.max(MINZ, Math.min(MAXZ, z)); }
-  function stationZ(k) { return FIRST - k * PAIR; }
-  function nearestStation() { return Math.max(0, Math.min(PAIRS - 1, Math.round((FIRST - cz) / PAIR))); }
+    function nearestStation() { return Math.max(0, Math.min(PAIRS - 1, Math.round((FIRST - cz) / PAIR))); }
   function applyWalk() {
     camera.position.set(0, EYE, cz);
     camera.rotation.set(pitch, yaw, 0);
@@ -287,17 +337,17 @@
     a.el.style.width = f.W + 'px'; a.el.style.height = h + 'px';
     a.obj.scale.setScalar(1 / f.p);
     a.sx = f.W / (f.p * PW); a.sy = h / (f.p * PH); a.fillT = 1;
-    a.frame.visible = false;
+    a.frame.visible = false; lettersGroup.visible = false;
   }
   function unsettle(a) {
     a.el.style.width = IW + 'px'; a.el.style.height = IH + 'px'; a.obj.scale.setScalar(PW / IW);
     a.hole.scale.set(1, 1, 1); a.fill = 0; a.fillT = 0; a.frame.visible = true;
   }
 
-  var bar = $('bar'), noembed = $('noembed');
+  var bar = $('bar'), noembed = $('noembed'), xbtn = $('bar-leave');
   function openWork(i) {
-    if (state !== 'walk' || started === false) return;
-    var a = arts[i]; cur = a; state = 'zoom';
+    if (state !== 'walk') return;
+    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false;
     saved = { z: cz, yaw: yaw, pitch: pitch };
     beams.forEach(function (b) { b.visible = false; }); setHover(-1); $('hud-top').hidden = true; $('hud-bottom').hidden = true; $('guide').hidden = true; $('guide-btn').setAttribute('aria-expanded', 'false'); $('tip').hidden = true;
     manage(0); mountIframe(a);
@@ -313,24 +363,30 @@
       bar.hidden = false;
       var msg = a.w.off ? (a.w.note || a.w.title + "'s preview is offline right now — the poster is what we have on the wall.") : (a.w.embed === false ? (a.w.note || 'This site cannot be shown inside a frame.') : '');
       noembed.hidden = !msg; if (msg) { $('noembed-msg').textContent = msg; $('noembed-open').href = a.w.url; }
-      $('bar-leave').focus({ preventScroll: true });
+      lettersGroup.visible = false; xbtn.focus({ preventScroll: true });
+    });
+  }
+  function backToHall(ms) {
+    var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(saved.pitch, saved.yaw, 0, 'YXZ'));
+    lettersGroup.visible = true;
+    tweenTo(new THREE.Vector3(0, EYE, saved.z), q, ms, function () {
+      cz = tz = saved.z; yaw = yawT = saved.yaw; pitch = pitchT = saved.pitch; cur = null; state = 'walk';
+      beams.forEach(function (b) { b.visible = true; }); $('hud-top').hidden = false; $('hud-bottom').hidden = false;
     });
   }
   function leave() {
-    if (state !== 'inside' || !cur) return;
-    var a = cur; state = 'leave';
-    bar.hidden = true; noembed.hidden = true;
+    if (!cur) return;
+    var a = cur;
+    if (state === 'zoom') { state = 'leave'; xbtn.hidden = true; backToHall(1500); return; }   // changed your mind mid-zoom
+    if (state !== 'inside') return;
+    state = 'leave';
+    bar.hidden = true; noembed.hidden = true; xbtn.hidden = true;
     a.el.classList.remove('active'); stage.classList.remove('inside'); document.body.classList.remove('inside-mode');
     a.fillT = 0;                                   // shrink the window back to a painting, then walk away
     var touched = a.iframe && document.activeElement === a.iframe;
     setTimeout(function () {
-      if (touched && a.iframe) { a.iframe.classList.remove('on'); a.iframe.src = a.w.url; }
-      unsettle(a);
-      var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(saved.pitch, saved.yaw, 0, 'YXZ'));
-      tweenTo(new THREE.Vector3(0, EYE, saved.z), q, 2000, function () {
-        cz = tz = saved.z; yaw = yawT = saved.yaw; pitch = pitchT = saved.pitch; cur = null; state = 'walk';
-        beams.forEach(function (b) { b.visible = true; }); $('hud-top').hidden = false; $('hud-bottom').hidden = false;
-      });
+      if (touched && a.iframe) { a.iframe.classList.remove('on'); a.iframe.src = a.w.url; }   // back to its landing page
+      unsettle(a); backToHall(2000);
     }, reduced ? 50 : 520);
   }
 
@@ -350,7 +406,7 @@
       hover = i; document.body.classList.toggle('cur-hover', i >= 0);
     }
     var tip = $('tip');
-    if (i >= 0 && !coarse) { tip.hidden = false; tip.textContent = 'Step inside · ' + WORKS[i].title; tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; }
+    if (i >= 0 && !coarse) { tip.hidden = false; tip.textContent = 'Enter · ' + WORKS[i].title; tip.style.left = cx + 'px'; tip.style.top = cy + 'px'; }
     else tip.hidden = true;
   }
   stage.addEventListener('pointermove', function (e) {
@@ -359,14 +415,14 @@
     mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1; mouse.y = ((e.clientY - r.top) / r.height) * 2 - 1;
     mouse.px = e.clientX; mouse.py = e.clientY; mouse.in = true;
     document.body.classList.add('cur-on');
-    if (state === 'walk' && started) setHover(pick(e.clientX, e.clientY), e.clientX - r.left, e.clientY - r.top);
+    if (state === 'walk') setHover(pick(e.clientX, e.clientY), e.clientX - r.left, e.clientY - r.top);
   });
   stage.addEventListener('pointerleave', function () { mouse.in = false; document.body.classList.remove('cur-on'); setHover(-1); });
 
   var drag = null;
   glCanvas.addEventListener('pointerdown', function (e) {
-    if (state !== 'walk' || !started) return;
-    drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, id: e.pointerId, touch: e.pointerType === 'touch' };
+    engage(); if (state !== 'walk') return;
+    drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, hit: pick(e.clientX, e.clientY), id: e.pointerId, touch: e.pointerType === 'touch' };
     try { glCanvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   glCanvas.addEventListener('pointermove', function (e) {
@@ -374,20 +430,20 @@
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
     if (drag.touch && drag.moved) {
       tz = clampZ(tz + (e.clientY - drag.ly) * 2.2);
-      touchYaw = Math.max(-1.15, Math.min(1.15, touchYaw + (e.clientX - drag.lx) * 0.004));
+      touchYaw = Math.max(-1.15, Math.min(1.15, touchYaw + (e.clientX - drag.lx) * 0.005));
     }
     drag.lx = e.clientX; drag.ly = e.clientY;
   });
   function endDrag(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var d = drag; drag = null;
-    if (!d.moved && state === 'walk') { var i = pick(e.clientX, e.clientY); if (i >= 0) openWork(i); }
+    if (!d.moved && state === 'walk') { var i = d.hit >= 0 ? d.hit : pick(e.clientX, e.clientY); if (i >= 0) openWork(i); }
   }
   glCanvas.addEventListener('pointerup', endDrag);
   glCanvas.addEventListener('pointercancel', function () { drag = null; });
 
   stage.addEventListener('wheel', function (e) {
-    if (!started) return;
+    engage();
     if (state !== 'walk') { if (state !== 'inside') e.preventDefault(); return; }
     if (window.scrollY > 4 && e.deltaY < 0) return;               // page is scrolled: let it scroll back up
     if (tz <= MINZ + 1 && e.deltaY > 0) return;                   // end of hall: let the page scroll to the footer
@@ -395,8 +451,8 @@
   }, { passive: false });
 
   document.addEventListener('keydown', function (e) {
-    if (!started) return;
-    if (e.key === 'Escape') { if (state === 'inside') leave(); else $('guide').hidden = true; return; }
+    if (e.key === 'Escape') { if (state === 'inside' || state === 'zoom') leave(); else $('guide').hidden = true; return; }
+    engage();
     if (state !== 'walk' || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
     var k = e.key;
     if (k === 'ArrowUp' || k === 'w' || k === 'W') { tz = clampZ(tz - 180); e.preventDefault(); }
@@ -426,15 +482,11 @@
     if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen();
   });
 
-  /* enter */
-  $('enter').addEventListener('click', function () {
-    started = true; $('intro').classList.add('gone');
-    $('hud-top').hidden = false; $('hud-bottom').hidden = false;
-    tz = stationZ(0); document.body.classList.add('cur-on');
-    try { stage.focus(); } catch (_) {}
-  });
+  /* no gate: the hall is open on load */
+  $('hud-top').hidden = false; $('hud-bottom').hidden = false;
+  stage.addEventListener('touchmove', engage, { passive: true });
 
-  if (coarse) $('hint').textContent = 'Drag up/down to walk \u00b7 drag sideways to look \u00b7 tap a painting to step inside';
+  if (coarse) $('hint').textContent = 'Drag up/down to walk \u00b7 sideways to look \u00b7 tap a painting';
 
   /* cursor */
   var cd = $('cursor'), cr = $('cursor-ring'), rx = 0, ry2 = 0;
@@ -459,7 +511,7 @@
 
     if (state === 'walk') {
       cz += (tz - cz) * (1 - Math.exp(-dt * 4));
-      if (mouse.in && !coarse) { yawT = -mouse.x * .95; pitchT = -mouse.y * .12; }
+      if (mouse.in && !coarse) { yawT = -Math.sign(mouse.x) * Math.max(0, Math.abs(mouse.x) - .14) / .86 * 1.25; pitchT = -mouse.y * .12; }
       else if (coarse) { yawT = touchYaw; pitchT = 0; }
       else { yawT = Math.sin(now / 4000) * .06; pitchT = 0; }
       var k = 1 - Math.exp(-dt * 3);
@@ -477,7 +529,7 @@
     var lbl = $('station-label'), txt = 'Room ' + (st + 1) + ' / ' + PAIRS + ' — ' + WORKS[st * 2].title + (WORKS[st * 2 + 1] ? ' · ' + WORKS[st * 2 + 1].title : '');
     if (lbl.textContent !== txt && state === 'walk') lbl.textContent = txt;
 
-    if (state === 'walk' && started && mouse.in && !coarse && now - lastHover > 90) { lastHover = now; var rr = stage.getBoundingClientRect(); setHover(pick(mouse.px, mouse.py), mouse.px - rr.left, mouse.py - rr.top); }
+    if (state === 'walk' && mouse.in && !coarse && now - lastHover > 90) { lastHover = now; var rr = stage.getBoundingClientRect(); setHover(pick(mouse.px, mouse.py), mouse.px - rr.left, mouse.py - rr.top); }
     manage(now);
     renderer.render(scene, camera);
     cssRenderer.render(cssScene, camera);
