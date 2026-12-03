@@ -25,11 +25,11 @@
 
   /* ---------------- hall geometry (units = px) ---------------- */
   var PAIR = 800, FIRST = -300;             // spacing + z of first pair
-  var HW = 520, HH = 700, Z0 = 700, Z1 = FIRST - (Math.ceil(WORKS.length / 2) - 1) * PAIR - 900, LEN = Z0 - Z1, ZC = (Z0 + Z1) / 2;
+  var HW = 520, HH = 700, Z0 = 1500, Z1 = FIRST - (Math.ceil(WORKS.length / 2) - 1) * PAIR - 900, LEN = Z0 - Z1, ZC = (Z0 + Z1) / 2;
   var PW = 512, PH = 288, PY = 290;         // painting size / centre height
   var IW = 1280, IH = 720;                  // iframe layout size on the wall (scaled to PW x PH)
   var EYE = 170, FOV = 60;
-  var MINZ = Z1 + 420, MAXZ = 650;
+  var MINZ = Z1 + 420, MAXZ = 1400;
   var PAIRS = Math.ceil(WORKS.length / 2);
   var LOAD_R = 1500, MAX_LIVE = 4;
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -238,7 +238,7 @@
       g.strokeText(l.t, cx + off, cy); g.fillText(l.t, cx + off, cy); y += l.h;
     });
     var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4;
-    var sc = Math.min(scale, 960 / c.width), geo = new THREE.PlaneGeometry(c.width * sc, c.height * sc), N = 14, grp = new THREE.Group();
+    var sc = Math.min(scale, (innerWidth / innerHeight < .8 ? 440 : 960) / c.width), geo = new THREE.PlaneGeometry(c.width * sc, c.height * sc), N = 14, grp = new THREE.Group();
     for (var k = 0; k < N; k++) {
       var col = k === 0 ? 0xffffff : new THREE.Color(0xd8bd7c).lerp(new THREE.Color(0x5c4616), (k - 1) / (N - 2));
       var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide, color: col }));

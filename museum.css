@@ -43,6 +43,8 @@ body.inside-mode #cursor,body.inside-mode #cursor-ring{opacity:0!important}
 /* ---------- scroll-to-enter cue + helpers ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cue{position:absolute;z-index:5;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;color:var(--cream);font:400 26px var(--display);letter-spacing:.28em;padding-left:.28em;text-shadow:0 2px 14px rgba(0,0,0,.65);transition:opacity .6s}
+.cue{white-space:nowrap}
+@media (max-width:700px){.cue{bottom:calc(250px + env(safe-area-inset-bottom));font-size:22px}}
 .cue.gone{opacity:0}
 .cue i{width:2px;height:46px;background:linear-gradient(var(--cream),transparent);animation:cue 1.8s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
