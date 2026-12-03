@@ -17,12 +17,12 @@
     { n: '002', tag: 'AI Security',      title: 'MonkeyITM-VM',   url: 'https://monkeyitm-vm.o87enterprises.workers.dev',       img: 'previews/monkeyitm.jpg',    st: 'live', sec: 0 },
     { n: '019', tag: 'AI Security',      title: 'GenieITB-VM',    url: 'apps/genieitb-vm/index.html',                           img: 'previews/genieitb.jpg',     st: 'dev', sec: 0 },
     { n: '004', tag: 'Circuits',         title: 'OpenCircuitry',  url: 'https://virtual-electronics-lab.pages.dev',             img: 'previews/opencircuitry.jpg',st: 'live', sec: 0 },
-    { n: '007', tag: 'Agent Economy',    title: 'MetClawPolis',   url: 'https://metclawpolis.pages.dev',                        img: 'previews/metclawpolis.jpg', st: 'dev', sec: 0 },
     { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live', sec: 0 },
     { n: '014', tag: 'Campaign',         title: 'LeAna Powell',   url: 'https://leanaforoaklandschools.com/',                   img: 'previews/leana.jpg',        st: 'live', sec: 1 },
     { n: '015', tag: 'Standup Comedy',   title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',                          img: 'previews/bowimbley.jpg',    st: 'live', sec: 1 },
     { n: '016', tag: 'Real Estate',      title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev',                    img: 'previews/addiebear.jpg',    st: 'live', sec: 1 },
     { n: '017', tag: 'Home Services',    title: 'NW Siding',      url: 'https://nw-siding-demo.pages.dev',                      img: 'previews/nwsiding.jpg',     st: 'live', sec: 1 },
+    { n: '020', tag: 'Fishing Guides',   title: 'Willamette Valley Outfitters', url: 'https://willamette-outfitters-demo.o87enterprises.workers.dev', img: 'previews/willamette.jpg', st: 'dev', sec: 1 },
     { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev', sec: 2 },
     { n: '018', tag: 'Barbershop',      title: 'Golden State Barbershop', url: 'demos/golden-state/',                         img: 'previews/goldenstate.jpg',  st: 'dev', demo: true, sec: 2 },
     { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev', sec: 2 }
@@ -35,7 +35,7 @@
   var IW = 1280, IH = 720;                  // iframe layout size on the wall (scaled to PW x PH)
   var EYE = 170, FOV = 60;
   var START_Z = 1100, LOGO_Z = 300;         // intro: you start near the wall and push through the logo to the centre
-  var LOAD_N = 2, MAX_LIVE = 5;
+  var LOAD_N = 3, MAX_LIVE = 7;
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function $(id) { return document.getElementById(id); }
@@ -270,7 +270,7 @@
   var started = false, yaw = 0, yawT = 0, cur = null, saved = null;
   var mouse = { x: 0, y: 0, px: 0, py: 0, in: false };
   var hover = -1, dragging = false;
-  var capEl = $('cap'), capTitle = $('cap-title'), stepsEl = $('steps'), hintEl = $('hint'), cueEl = $('cue'), xbtn = $('bar-leave'), openLink = $('bar-open'), downBtn = $('down'), capSec = $('cap-sec'), secsEl = $('secs'), secBtns = [].slice.call(secsEl.querySelectorAll('button'));
+  var capEl = $('cap'), capTitle = $('cap-title'), stepsEl = $('steps'), hintEl = $('hint'), cueEl = $('cue'), xbtn = $('bar-leave'), openLink = $('bar-open'), downBtn = $('down'), capSec = $('cap-sec'), tagEl = $('tag'), secsEl = $('secs'), secBtns = [].slice.call(secsEl.querySelectorAll('button'));
   secBtns.forEach(function (b, k) { b.addEventListener('click', function () { gotoSection(k); }); });
 
   function curIdx() { return mod(Math.round(-yaw / STEP), N); }
@@ -304,15 +304,15 @@
     f.src = a.w.url; a.el.appendChild(f); a.iframe = f;
   }
   function unmountIframe(a) { if (a.iframe) { a.iframe.remove(); a.iframe = null; } }
-  var lastMgr = 0;
+  var lastMgr = 0, lastMount = 0;
   function manage(now) {
     if (now - lastMgr < 250) return; lastMgr = now;
     var c = curIdx();
     arts.forEach(function (a, i) { var d = Math.abs(i - c); d = Math.min(d, N - d); a.dist = d; a.obj.visible = d <= 4 || a === cur; });
-    if (!started) return;
     var near = arts.filter(function (a) { return a.dist <= LOAD_N || a === cur; }).sort(function (p, q) { return (p === cur ? -1 : p.dist) - (q === cur ? -1 : q.dist); }).slice(0, MAX_LIVE);
     arts.forEach(function (a) { if (near.indexOf(a) < 0) unmountIframe(a); });
-    near.forEach(mountIframe);
+    var fresh = near.filter(function (a) { return !a.iframe && !a.w.off && a.w.embed !== false; });
+    if (fresh.length && now - lastMount > 900) { lastMount = now; mountIframe(fresh[0]); }   // bring the paintings to life one at a time, nearest first
   }
 
   /* fit the painting to the viewport (leave room for the top bar) */
@@ -405,7 +405,7 @@
     for (var t = 0; t < secBtns.length; t++) secBtns[t].classList.toggle('on', t === sc);
   }
   function engage() {
-    if (started) return; started = true; cueEl.classList.add('gone');
+    if (started) return; started = true; cueEl.classList.add('gone'); tagEl.classList.add('gone');
     if (state === 'intro') {                         // push straight through the logo to the middle of the rotunda
       state = 'enter';
       tweenTo(new THREE.Vector3(0, EYE, 0), quatY(0), 5000, function () {
