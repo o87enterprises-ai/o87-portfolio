@@ -12,8 +12,8 @@ to be asked, and do not skip it because a page is "just a subpage".
 ## What it must say (exact — do not reword or restyle)
 | Piece | Content | Link |
 |---|---|---|
-| Left | "Property of **o87**" + official o87 logo | https://github.com/o87enterprises-ai |
-| Right | "Sponsored by **Truegle**" + official Truegle logo | https://truegle.info |
+| Left | "Property of" + official o87 logo (the logo is the name — don't repeat it as text) | https://github.com/o87enterprises-ai |
+| Right | "Sponsored by" + official Truegle logo (same: no repeated name) | https://truegle.info |
 | Below | "Booking info: o87-portfolio.pages.dev · 541-623-0460" | https://o87-portfolio.pages.dev · `tel:+15416230460` |
 
 Logos are the transparent cut-outs (`o87-logo-transparent.png`, `truegle-logo-transparent.png`).
