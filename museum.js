@@ -227,12 +227,12 @@
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     lines.forEach(function (l) {
       g.font = '400 ' + l.size + 'px ' + FONT; if ('letterSpacing' in g) g.letterSpacing = (l.size * .05) + 'px';
-      g.lineWidth = Math.max(3, l.size * .03); g.strokeStyle = '#6a5016'; g.fillStyle = '#fff6de';
+      g.lineWidth = Math.max(3, l.size * .03); g.strokeStyle = '#6a5016'; g.fillStyle = l.size >= 150 ? '#fffdf6' : '#fff1cf';
       var cx = c.width / 2, cy = y + l.h / 2, off = 0;
       if (l.ring) {                                 // a round O (Bebas' own O is too narrow and reads as a zero)
         var rw = l.cap * .98, lw = l.size * .17, r = rw / 2 - lw / 2, left = cx - l.w / 2, ccy = cy - l.size * .03;
         g.beginPath(); g.ellipse(left + rw / 2, ccy, r, l.cap / 2 - lw / 2, 0, 0, Math.PI * 2);
-        g.lineWidth = lw + g.lineWidth * 2; g.strokeStyle = '#6a5016'; g.stroke(); g.lineWidth = lw; g.strokeStyle = '#fff6de'; g.stroke();
+        g.lineWidth = lw + g.lineWidth * 2; g.strokeStyle = '#6a5016'; g.stroke(); g.lineWidth = lw; g.strokeStyle = '#fffdf6'; g.stroke();
         off = rw / 2 + l.size * .03; g.lineWidth = Math.max(3, l.size * .03); g.strokeStyle = '#6a5016';
       }
       g.strokeText(l.t, cx + off, cy); g.fillText(l.t, cx + off, cy); y += l.h;
