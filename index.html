@@ -19,16 +19,25 @@
 
   <h1 class="sr">o87 Gallery</h1>
   <a class="sr" href="classic.html">Classic list view</a>
+  <img class="brand" src="assets/o87-neon.webp" alt="o87" width="76" height="43">
   <div class="cue" id="cue" aria-hidden="true"><i></i></div>
-  <div class="label" id="label" aria-live="polite"></div>
 
-  <!-- face the site on the left / right (swipe, arrow keys, or tap) -->
-  <button type="button" class="look look-l" id="look-l" hidden aria-label="Face the site on the left"><span>&#x2039;</span></button>
-  <button type="button" class="look look-r" id="look-r" hidden aria-label="Face the site on the right"><span>&#x203A;</span></button>
+  <!-- caption for the painting in front of you + step arrows -->
+  <div class="cap" id="cap" hidden aria-live="polite">
+    <small>you are walking past</small>
+    <strong id="cap-title"></strong>
+    <button type="button" class="enter" id="cap-go">enter &rarr;</button>
+  </div>
+  <div class="steps" id="steps" hidden>
+    <button type="button" id="prev" aria-label="Previous painting">&larr;</button>
+    <button type="button" id="next" aria-label="Next painting">&rarr;</button>
+  </div>
+  <div class="hint" id="hint" hidden></div>
+  <button type="button" class="down" id="down" hidden aria-label="Scroll down to booking info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 
   <!-- inside a work: open-in-new-tab icon + a single X (top right) -->
   <a class="open" id="bar-open" target="_blank" rel="noopener" aria-label="Open this site in a new tab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
-  <button type="button" class="x" id="bar-leave" aria-label="Close and return to the hall" hidden><span></span><span></span></button>
+  <button type="button" class="x" id="bar-leave" aria-label="Close and return to the gallery" hidden><span></span><span></span></button>
 </main>
 
 <noscript><p style="padding:2rem;text-align:center;color:#c9a84c;background:#0a0806">This gallery needs JavaScript. <a href="classic.html" style="color:#e8d08a">Open the classic list view</a>.</p></noscript>
