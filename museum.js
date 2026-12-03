@@ -8,9 +8,9 @@
   // embed:false  -> site refuses framing (X-Frame-Options): launches in a new tab on the first click
   // off:true     -> preview URL currently returns 404
   var SECTIONS = [
-    { name: 'Legacy',  hue: .52 },     // our own products
-    { name: 'Clients', hue: .13 },     // work built for clients
-    { name: 'Demos',   hue: .62 }      // demos and APIs
+    { name: 'Archive',  hue: .52 },     // our own products
+    { name: 'Client Work', hue: .13 },     // work built for clients
+    { name: 'Demos & APIs',   hue: .62 }      // demos and APIs
   ];
   var WORKS = [
     { n: '001', tag: 'Surf Engine',      title: 'Truegle',        url: 'https://truegle.info',                                  img: 'previews/truegle.jpg',      st: 'live', embed: false, sec: 0 },
@@ -23,7 +23,7 @@
     { n: '015', tag: 'Standup Comedy',   title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',                          img: 'previews/bowimbley.jpg',    st: 'live', sec: 1 },
     { n: '016', tag: 'Real Estate',      title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev',                    img: 'previews/addiebear.jpg',    st: 'live', sec: 1 },
     { n: '017', tag: 'Home Services',    title: 'NW Siding',      url: 'https://nw-siding-demo.pages.dev',                      img: 'previews/nwsiding.jpg',     st: 'live', sec: 1 },
-    { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev', sec: 1 },
+    { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev', sec: 2 },
     { n: '018', tag: 'Barbershop',      title: 'Golden State Barbershop', url: 'demos/golden-state/',                         img: 'previews/goldenstate.jpg',  st: 'dev', demo: true, sec: 2 },
     { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev', sec: 2 }
   ];
@@ -408,7 +408,7 @@
     if (started) return; started = true; cueEl.classList.add('gone');
     if (state === 'intro') {                         // push straight through the logo to the middle of the rotunda
       state = 'enter';
-      tweenTo(new THREE.Vector3(0, EYE, 0), quatY(0), 2800, function () {
+      tweenTo(new THREE.Vector3(0, EYE, 0), quatY(0), 5000, function () {
         state = 'walk'; yaw = yawT = 0; lettersGroup.visible = false; showUI(true); updateCaption(true); hintEl.hidden = false;
       });
     }
@@ -436,14 +436,16 @@
   });
   stage.addEventListener('pointerleave', function () { mouse.in = false; document.body.classList.remove('cur-on'); setHover(-1); });
 
-  var drag = null;
+  var drag = null, intro = null, introAcc = 0;
   glCanvas.addEventListener('pointerdown', function (e) {
-    engage(); if (state !== 'walk') return;
+    if (state === 'intro') { intro = { y: e.clientY, id: e.pointerId }; return; }   // a plain tap does nothing: it takes a swipe up
+    if (state !== 'walk') return;
     yawT = yaw;
     drag = { x: e.clientX, lx: e.clientX, lt: performance.now(), y0: yaw, moved: false, vx: 0, id: e.pointerId, hit: pick(e.clientX, e.clientY) };
     try { glCanvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   glCanvas.addEventListener('pointermove', function (e) {
+    if (intro && e.pointerId === intro.id) { if (intro.y - e.clientY > 50) { intro = null; engage(); } return; }
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.abs(e.clientX - drag.x) > 8) { drag.moved = true; dragging = true; hintEl.classList.add('gone'); }
     if (drag.moved) {
@@ -458,12 +460,12 @@
     if (!d.moved) { if (!cancelled && state === 'walk') { var i = d.hit >= 0 ? d.hit : pick(e.clientX, e.clientY); if (i >= 0) openWork(i); } return; }
     yawT = snap(yawT + d.vx * radPerPx() * 220);                // a flick carries on, then settles on a painting
   }
-  glCanvas.addEventListener('pointerup', function (e) { endDrag(e, false); });
-  glCanvas.addEventListener('pointercancel', function () { endDrag(null, true); });
+  glCanvas.addEventListener('pointerup', function (e) { intro = null; endDrag(e, false); });
+  glCanvas.addEventListener('pointercancel', function () { intro = null; endDrag(null, true); });
 
   var lastWheel = 0;
   stage.addEventListener('wheel', function (e) {
-    engage();
+    if (state === 'intro') { e.preventDefault(); introAcc += e.deltaY; if (introAcc > 40) engage(); return; }   // scroll down = walk forward
     if (state !== 'walk') { if (state !== 'inside') e.preventDefault(); return; }
     if (window.scrollY > 4) return;                                // page is scrolled: let it scroll
     e.preventDefault();
@@ -484,7 +486,7 @@
   $('cap-go').addEventListener('click', function () { openWork(curIdx()); });
   xbtn.addEventListener('click', leave);
   downBtn.addEventListener('click', function () { var f = $('o87-footer-anchor'); if (f) f.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); });
-  stage.addEventListener('touchstart', engage, { passive: true });
+  cueEl.addEventListener('click', engage);
 
   hintEl.innerHTML = coarse ? '<span>swipe to walk round</span><span>tap a painting to look closer</span>' : '<span>drag or use the arrow keys to walk round</span><span>click a painting to look closer</span>';
   hintEl.hidden = true;
