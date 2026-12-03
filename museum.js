@@ -340,7 +340,12 @@
   var xbtn = $('bar-leave'), openLink = $('bar-open');
   function openWork(i) {
     if (state !== 'walk') return;
-    engage(); var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false; look = 0; refreshLabel();
+    engage();
+    if (WORKS[i].embed === false && !WORKS[i].off) {     // can't be framed (e.g. Truegle): launch it straight away on the first click
+      var win = window.open(WORKS[i].url, '_blank');
+      if (win) { try { win.opener = null; } catch (_) {} return; }
+    }
+    var a = arts[i]; cur = a; state = 'zoom'; xbtn.hidden = false; look = 0; refreshLabel();
     saved = { z: cz, yaw: yaw, pitch: pitch };
     beams.forEach(function (b) { b.visible = false; }); setHover(-1); showLook(false);
     manage(0); mountIframe(a);
