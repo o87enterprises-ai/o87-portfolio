@@ -10,25 +10,28 @@
   var WORKS = [
     { n: '001', tag: 'Surf Engine',      title: 'Truegle',        url: 'https://truegle.info',                                  img: 'previews/truegle.jpg',      st: 'live', embed: false, note: 'Truegle blocks being framed (X-Frame-Options: SAMEORIGIN), so it hangs as a poster.' },
     { n: '002', tag: 'AI Security',      title: 'MonkeyITM-VM',   url: 'https://monkeyitm-vm.o87enterprises.workers.dev',       img: 'previews/monkeyitm.jpg',    st: 'live', code: 'https://github.com/o87enterprises-ai/MonkeyITM-VM' },
-    { n: '003', tag: 'AI Trust',         title: 'OpenOcchio',     url: 'https://openocchio.pages.dev',                          img: 'previews/openocchio.jpg',   st: 'live' },
     { n: '004', tag: 'Circuits',         title: 'OpenCircuitry',  url: 'https://virtual-electronics-lab.pages.dev',             img: 'previews/opencircuitry.jpg',st: 'live' },
     { n: '005', tag: 'Creator Economy',  title: 'OnlyBands',      url: 'https://onlybands-preview.o87enterprises.workers.dev',  img: 'previews/onlybands.jpg',    st: 'dev',  off: true },
-    { n: '006', tag: 'Local Service',    title: 'Salawn',         url: 'https://salawn.pages.dev',                              img: 'previews/salawn.jpg',       st: 'live' },
     { n: '007', tag: 'Agent Economy',    title: 'MetClawPolis',   url: 'https://metclawpolis.pages.dev',                        img: 'previews/metclawpolis.jpg', st: 'dev',  code: 'https://github.com/o87enterprises-ai/MetClawPolis' },
     { n: '008', tag: '3D Build',         title: "Bricc'd",        url: 'https://briccd.o87enterprises.workers.dev',             img: 'previews/briccd.jpg',       st: 'live' },
     { n: '009', tag: 'Astrology',        title: 'Astrology API',  url: 'apps/astrology/index.html',                             img: '',                          st: 'dev' },
     { n: '011', tag: 'Survival Gear',    title: 'Chelle Shock',   url: 'https://chelleshock-preview.o87enterprises.workers.dev',img: 'previews/chelleshock.jpg',  st: 'dev' },
     { n: '012', tag: 'Custom Sheds',     title: 'ShedHappens',    url: 'https://shedhappens-preview.o87enterprises.workers.dev',img: 'previews/shedhappens.jpg',  st: 'dev',  off: true },
+    { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley',     url: 'https://bo-wimbley.pages.dev',      img: 'previews/bowimbley.jpg', st: 'live' },
+    { n: '016', tag: 'Real Estate',    title: 'AddieBear Realty',url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live' },
+    { n: '017', tag: 'Home Services',  title: 'NW Siding',       url: 'https://nw-siding-demo.pages.dev',  img: 'previews/nwsiding.jpg',  st: 'live' },
+    { n: '018', tag: 'Barbershop',     title: 'Golden State Barbershop', url: 'https://github.com/o87enterprises-ai/golden-state-barbershop', img: 'previews/goldenstate.jpg', st: 'dev', off: true, note: 'Golden State Barbershop has no live deployment yet \u2014 the source is on GitHub.', code: 'https://github.com/o87enterprises-ai/golden-state-barbershop' },
+    { n: '019', tag: 'AI Security',    title: 'GenieITB-VM',     url: 'https://github.com/o87enterprises-ai/GenieITB-VM', img: 'previews/genieitb.jpg', st: 'dev', off: true, note: 'GenieITB-VM is a microVM containment demo with no web page \u2014 the source is on GitHub.', code: 'https://github.com/o87enterprises-ai/GenieITB-VM' },
     { n: '014', tag: 'Campaign',         title: 'LeAna Powell',   url: 'https://leanaforoaklandschools.com/',                   img: 'previews/leana.jpg',        st: 'live' }
   ];
 
   /* ---------------- hall geometry (units = px) ---------------- */
-  var HW = 520, HH = 700, Z0 = 700, Z1 = -5500, LEN = Z0 - Z1, ZC = (Z0 + Z1) / 2;
+  var PAIR = 800, FIRST = -300;             // spacing + z of first pair
+  var HW = 520, HH = 700, Z0 = 700, Z1 = FIRST - (Math.ceil(WORKS.length / 2) - 1) * PAIR - 900, LEN = Z0 - Z1, ZC = (Z0 + Z1) / 2;
   var PW = 512, PH = 288, PY = 290;         // painting size / centre height
   var IW = 1280, IH = 720;                  // iframe layout size on the wall (scaled to PW x PH)
   var EYE = 170, FOV = 60;
-  var PAIR = 800, FIRST = -300;             // spacing + z of first pair
-  var MINZ = -4900, MAXZ = 450;
+  var MINZ = Z1 + 600, MAXZ = 450;
   var PAIRS = Math.ceil(WORKS.length / 2);
   var LOAD_R = 1500, MAX_LIVE = 4;
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,7 +94,7 @@
     g.fillStyle = 'rgba(201,168,76,.7)'; g.fillRect(150, 0, 3, H); g.fillRect(359, 0, 3, H);
     g.fillStyle = 'rgba(201,168,76,.3)'; g.fillRect(160, 0, 1, H); g.fillRect(351, 0, 1, H);
     for (var k = 0; k < PAIRS; k++) {
-      var y = (FIRST - k * PAIR + 5500) / LEN * H;
+      var y = (FIRST - k * PAIR - Z1) / LEN * H;
       [60, W - 60].forEach(function (cx) {
         g.save(); g.translate(cx, y); g.scale(.7, 1.6);
         var r = g.createRadialGradient(0, 0, 2, 0, 0, 90);
@@ -272,7 +275,7 @@
       var open = $('bar-open'); open.href = a.w.url;
       var code = $('bar-code'); if (a.w.code) { code.href = a.w.code; code.hidden = false; } else code.hidden = true;
       bar.hidden = false;
-      var msg = a.w.off ? a.w.title + "'s preview is offline right now — the poster is what we have on the wall." : (a.w.embed === false ? (a.w.note || 'This site cannot be shown inside a frame.') : '');
+      var msg = a.w.off ? (a.w.note || a.w.title + "'s preview is offline right now — the poster is what we have on the wall.") : (a.w.embed === false ? (a.w.note || 'This site cannot be shown inside a frame.') : '');
       noembed.hidden = !msg; if (msg) { $('noembed-msg').textContent = msg; $('noembed-open').href = a.w.url; }
       $('bar-leave').focus({ preventScroll: true });
     });
