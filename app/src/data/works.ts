@@ -1,0 +1,60 @@
+export type Work = {
+  n: string
+  tag: string
+  title: string
+  url: string
+  img: string
+  st: 'live' | 'dev'
+  sec: 0 | 1 | 2
+  blurb: string
+  embed?: boolean       // false = the site refuses framing (X-Frame-Options): opens in a new tab on the first click
+  off?: boolean         // preview URL currently returns 404
+}
+
+export const SECTIONS = [
+  { name: 'Archive', hue: 0.52, note: 'Our own products' },
+  { name: 'Client Work', hue: 0.13, note: 'Built for clients' },
+  { name: 'Demos & APIs', hue: 0.62, note: 'Demos and APIs' },
+] as const
+
+export const WORKS: Work[] = [
+  { n: '001', tag: 'Surf Engine', title: 'Truegle', url: 'https://truegle.info', img: 'previews/truegle.jpg', st: 'live', embed: false, sec: 0,
+    blurb: 'A privacy-first search engine built as an alternative to the search monopoly. No ads, no cookies, no tracking.' },
+  { n: '002', tag: 'AI Security', title: 'MonkeyITM-VM', url: 'https://monkeyitm-vm.o87enterprises.workers.dev', img: 'previews/monkeyitm.jpg', st: 'live', sec: 0,
+    blurb: 'An AI-security project, packaged as a virtual machine.' },
+  { n: '019', tag: 'AI Security', title: 'GenieITB-VM', url: 'apps/genieitb-vm/index.html', img: 'previews/genieitb.jpg', st: 'dev', sec: 0,
+    blurb: 'An AI-security project in virtual-machine form, still in development.' },
+  { n: '004', tag: 'Circuits', title: 'OpenCircuitry', url: 'https://virtual-electronics-lab.pages.dev', img: 'previews/opencircuitry.jpg', st: 'live', sec: 0,
+    blurb: 'A virtual electronics lab. Build circuits on a 3D breadboard, watch them simulate live, and follow a guided build with a coach.' },
+  { n: '008', tag: '3D Build', title: "Bricc'd", url: 'https://briccd.o87enterprises.workers.dev', img: 'previews/briccd.jpg', st: 'live', sec: 0,
+    blurb: 'A 3D brick-building studio that runs in the browser, with a WebXR mode where the device supports it.' },
+  { n: '014', tag: 'Campaign', title: 'LeAna Powell', url: 'https://leanaforoaklandschools.com/', img: 'previews/leana.jpg', st: 'live', sec: 1,
+    blurb: 'Campaign website for LeAna Powell and her run for Oakland schools.' },
+  { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley', url: 'https://bo-wimbley.pages.dev', img: 'previews/bowimbley.jpg', st: 'live', sec: 1,
+    blurb: 'The official website for standup comedian Bo Wimbley.' },
+  { n: '016', tag: 'Real Estate', title: 'AddieBear Realty', url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live', sec: 1,
+    blurb: 'A real-estate website for AddieBear Realty.' },
+  { n: '017', tag: 'Home Services', title: 'NW Siding', url: 'https://nw-siding-demo.pages.dev', img: 'previews/nwsiding.jpg', st: 'live', sec: 1,
+    blurb: 'A website for a Northwest home-services and siding contractor.' },
+  { n: '020', tag: 'Fishing Guides', title: 'Willamette Valley Outfitters', url: 'https://willamette-outfitters-demo.o87enterprises.workers.dev', img: 'previews/willamette.jpg', st: 'dev', sec: 1,
+    blurb: 'A redesign for a licensed Oregon guide service: full-day fishing and duck hunting from the Columbia to the Cascades.' },
+  { n: '011', tag: 'Survival Gear', title: 'Chelle Shock', url: 'https://chelleshock-preview.o87enterprises.workers.dev', img: 'previews/chelleshock.jpg', st: 'dev', sec: 2,
+    blurb: 'A preview site for Chelle Shock: survival gear and alternative housing for an uncertain future.' },
+  { n: '018', tag: 'Barbershop', title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', sec: 2,
+    blurb: 'A demo website for a barbershop, built as a pitch for the business.' },
+  { n: '009', tag: 'Astrology', title: 'Astrology API', url: 'apps/astrology/index.html', img: '', st: 'dev', sec: 2,
+    blurb: 'Aura, an astrology app and API: a natal chart, daily transits, an AI guide and a symbol database.' },
+]
+
+export const N = WORKS.length
+export const STEP = (Math.PI * 2) / N
+WORKS.forEach((w, i) => { (w as Work & { i: number }).i = i })
+
+export const sectionOf = (i: number) => WORKS[i].sec
+export const firstOfSection = (sc: number) => WORKS.findIndex((w) => w.sec === sc)
+export function sectionPos(i: number) {
+  const sc = WORKS[i].sec
+  let cnt = 0, pos = 0
+  WORKS.forEach((w, k) => { if (w.sec === sc) { cnt++; if (k <= i) pos = cnt } })
+  return { pos, cnt }
+}

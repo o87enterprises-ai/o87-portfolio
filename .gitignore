@@ -108,3 +108,6 @@ tmp/
 temp/
 *.tmp
 *.temp
+
+# React app source deps
+app/node_modules/
