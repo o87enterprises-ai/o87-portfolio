@@ -1,3 +1,4 @@
+import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import * as THREE from 'three'
@@ -41,18 +42,21 @@ function Rig({ stage, cssHost, onVisible }: { stage: HTMLElement; cssHost: HTMLE
 export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTMLElement }) {
   const mob = isMobile()
   const [onScreen, setOnScreen] = useState(true)
+  const [low, setLow] = useState(false)                    // set once the frame rate proves too slow
+  const walking = useStore((s) => s.phase === 'walk')
   const inside = useStore((s) => s.phase === 'inside')     // additive glow would wash over the site you are reading
   return (
     <Canvas
       flat
       frameloop={onScreen ? 'always' : 'never'}   // stop rendering 3D while the visitor reads the list below
-      dpr={mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
+      dpr={low ? 1 : mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
       gl={{ antialias: !mob, alpha: true, powerPreference: 'high-performance' }}
       camera={{ fov: FOV, near: 10, far: 9000, position: [0, EYE, START_Z] }}
       style={{ position: 'absolute', inset: 0, zIndex: 2 }}
       onCreated={({ gl }) => { gl.setClearColor(0x000000, 0) }}
       aria-hidden="true"
     >
+      {walking && onScreen && !low && <PerformanceMonitor onDecline={() => setLow(true)} />}
       <Rig stage={stage} cssHost={cssHost} onVisible={setOnScreen} />
       <BioluminescentForest />
       <VideoSurfaces playing={onScreen && !inside} inside={inside} />
@@ -64,7 +68,7 @@ export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTM
         <Spores />
         <Fireflies />
       </group>
-      <Bloom off={inside} />
+      <Bloom off={inside} low={low} />
     </Canvas>
   )
 }

@@ -77,7 +77,8 @@ function manage(now: number) {
     .sort((p, q) => (p === open ? -1 : p.dist) - (q === open ? -1 : q.dist)).slice(0, MAX_LIVE)
   arts.forEach((a) => { if (!near.includes(a)) unmountIframe(a) })
   const fresh = near.filter((a) => !a.iframe && !WORKS[a.i].off && WORKS[a.i].embed !== false)
-  if (fresh.length && now - lastMount > 900) { lastMount = now; mountIframe(fresh[0]) }   // one at a time, nearest first
+  const still = open || (!nav.dragging && Math.abs(nav.yawT - nav.yaw) < 0.02)   // do not load sites you are only turning past
+  if (still && fresh.length && now - lastMount > 900) { lastMount = now; mountIframe(fresh[0]) }   // one at a time, nearest first
 }
 
 /* ---------------- fit the painting to the viewport (leave room for the top bar) ---------------- */

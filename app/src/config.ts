@@ -19,14 +19,19 @@ export const EYE = 170
 export const FOV = 60
 export const START_Z = 1100            // intro: start near the wall...
 export const LOGO_Z = 300              // ...and push straight through the logo
-export const LOAD_N = 3                // keep sites within this many paintings live
-export const MAX_LIVE = 7
+export const LOAD_N = 0                // only the painting you face runs its live site; the rest show preview images
+export const MAX_LIVE = 1
 
 // the manifest's room is ~7 units across; ours is 1500px. Convert manifest sizes/speeds.
 export const SCALE = R / 7
 
 export const isCoarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 export const isMobile = () => typeof window !== 'undefined' && (isCoarse() || window.innerWidth < 700)
+/** Modest machine or data saver: gets the lighter video files. */
+export const isModest = () => {
+  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }
+  return (n.deviceMemory ?? 8) <= 4 || (n.hardwareConcurrency || 8) <= 4 || !!n.connection?.saveData
+}
 export const prefersReduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const COLORS = {

@@ -15,7 +15,7 @@ export function CircularGallery() {
     let raf = 0
     const loop = (now: number) => {
       const b = box.current
-      if (b) layoutRing(b, nodes.current, now, parseFloat(getComputedStyle(b).getPropertyValue('--node')) || 120)
+      if (b && window.scrollY < window.innerHeight) layoutRing(b, nodes.current, now, parseFloat(getComputedStyle(b).getPropertyValue('--node')) || 120)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { HH, R, isMobile, prefersReduced } from '../../config'
+import { HH, R, isMobile, isModest, prefersReduced } from '../../config'
 import { HAZE, ceilTexture, floorTexture } from '../../lib/textures'
 
 const SIZE = (R + 4) * 2   // the square's corners sit outside the wall, where they cannot be seen
@@ -27,7 +27,7 @@ function useVideo(name: string, playing: boolean) {
   const video = useMemo(() => {
     const v = document.createElement('video')
     v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'
-    v.src = `assets/video/${name}${isMobile() ? '-lite' : ''}.mp4`
+    v.src = `assets/video/${name}${isMobile() || isModest() ? '-lite' : ''}.mp4`
     return v
   }, [name])
   const [map, setMap] = useState<THREE.VideoTexture | null>(null)
