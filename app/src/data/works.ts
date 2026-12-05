@@ -42,8 +42,6 @@ export const WORKS: Work[] = [
     blurb: 'A preview site for Chelle Shock: survival gear and alternative housing for an uncertain future.' },
   { n: '018', tag: 'Barbershop', title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', sec: 2,
     blurb: 'A demo website for a barbershop, built as a pitch for the business.' },
-  { n: '009', tag: 'Astrology', title: 'Astrology API', url: 'apps/astrology/index.html', img: '', st: 'dev', sec: 2,
-    blurb: 'Aura, an astrology app and API: a natal chart, daily transits, an AI guide and a symbol database.' },
 ]
 
 export const N = WORKS.length
