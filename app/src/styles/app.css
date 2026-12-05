@@ -129,6 +129,13 @@ body.ui-off .cap,body.ui-off .hint,body.ui-off .down,body.ui-off .ring{opacity:0
 .open:hover svg,.open:focus-visible svg{stroke:#02141f;filter:none}
 @media (max-width:700px){.x,.open{width:54px;height:54px}.x span{left:13px;right:13px}.open{right:calc(clamp(10px,2vw,24px) + 66px)}}
 
+/* ---------- project launched from the list ---------- */
+.viewer{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#02060d}
+.viewer__bar{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid rgba(108,247,255,.35)}
+.viewer__bar strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eaffff;font:400 13px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.viewer__bar .btn{white-space:nowrap}
+.viewer iframe{flex:1;width:100%;border:0;background:#fff}
+
 /* ---------- page below the hero ---------- */
 main>section:not(.stage){position:relative;z-index:1}
 .card-wrap{padding:72px 4vw 24px;display:flex;justify-content:center;background:linear-gradient(var(--background),var(--deepBlue))}
