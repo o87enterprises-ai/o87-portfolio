@@ -71,6 +71,9 @@ body.ui-off .nav *{pointer-events:none!important}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 @media (prefers-reduced-motion:reduce){.cue i{animation:none}}
 
+.skip{position:absolute;z-index:5;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(0,10,22,.7)}
+body:not(.coarse) .stage .skip{cursor:pointer}
+
 /* ---------- section tabs ---------- */
 .secs{position:absolute;z-index:5;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(0,10,22,.4);border:1px solid rgba(120,255,255,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:opacity .5s}
 body.ui-off .secs{opacity:0;pointer-events:none}
@@ -158,5 +161,9 @@ main>section:not(.stage){position:relative;z-index:1}
 .proj__body{padding:22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .proj h3{margin:0;font:600 22px/1.2 system-ui,sans-serif;color:#fff}
 .proj .card__row{margin-top:auto;padding-top:10px}
+/* the full list stays light for slow devices: no blur, off-screen cards are not painted */
+.grid--proj .proj{backdrop-filter:none;-webkit-backdrop-filter:none;content-visibility:auto;contain-intrinsic-size:auto 420px}
+.group{margin:34px 0 14px;font:400 13px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--cyan)}
+.proj .chip{margin-right:auto}
 .o87-footer-host{display:contents}
 main{padding-bottom:84px}

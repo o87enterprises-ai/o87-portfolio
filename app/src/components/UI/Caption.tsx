@@ -29,7 +29,7 @@ export function Caption() {
       <div className={'hint' + (hint ? '' : ' gone')} hidden={!ui}>
         {isCoarse() ? <><span>swipe to walk round</span><span>tap a painting to look closer</span></> : <><span>drag or use the arrow keys to walk round</span><span>click a painting to look closer</span></>}
       </div>
-      <button type="button" className="down" hidden={!ui} aria-label="Scroll down to project details" onClick={() => scrollToId('details')}>
+      <button type="button" className="down" hidden={!ui} aria-label="Scroll down to all projects" onClick={() => scrollToId('projects')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
     </>

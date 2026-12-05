@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
 import { EYE, FOV, START_Z, isMobile } from '../../config'
@@ -16,7 +16,7 @@ import { WaterReflections } from '../Effects/WaterReflections'
 import { LogoPortal } from './LogoPortal'
 import { Paintings } from './Paintings'
 
-function Rig({ stage, cssHost }: { stage: HTMLElement; cssHost: HTMLElement }) {
+function Rig({ stage, cssHost, onVisible }: { stage: HTMLElement; cssHost: HTMLElement; onVisible: (v: boolean) => void }) {
   const { camera, gl, size } = useThree()
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera
@@ -24,11 +24,11 @@ function Rig({ stage, cssHost }: { stage: HTMLElement; cssHost: HTMLElement }) {
     const css = new CSS3DRenderer(); cssHost.appendChild(css.domElement)
     rig.camera = cam; rig.canvas = gl.domElement; rig.stage = stage; rig.css = css
     const unbind = bindInput(stage, gl.domElement)
-    const io = 'IntersectionObserver' in window ? new IntersectionObserver((en) => setVisible(en[0].isIntersecting)) : null
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((en) => { setVisible(en[0].isIntersecting); onVisible(en[0].isIntersecting) }) : null
     io?.observe(stage)
     ;(window as unknown as { __museum: unknown }).__museum = debugApi()
     return () => { unbind(); io?.disconnect(); css.domElement.remove(); rig.css = null; rig.camera = null; rig.canvas = null }
-  }, [camera, gl, stage, cssHost])
+  }, [camera, gl, stage, cssHost, onVisible])
   useEffect(() => { resize() }, [size])
   useFrame((_, dt) => {
     frame(performance.now())
@@ -40,10 +40,12 @@ function Rig({ stage, cssHost }: { stage: HTMLElement; cssHost: HTMLElement }) {
 
 export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTMLElement }) {
   const mob = isMobile()
+  const [onScreen, setOnScreen] = useState(true)
   const inside = useStore((s) => s.phase === 'inside')     // additive glow would wash over the site you are reading
   return (
     <Canvas
       flat
+      frameloop={onScreen ? 'always' : 'never'}   // stop rendering 3D while the visitor reads the list below
       dpr={mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
       gl={{ antialias: !mob, alpha: true, powerPreference: 'high-performance' }}
       camera={{ fov: FOV, near: 10, far: 9000, position: [0, EYE, START_Z] }}
@@ -51,7 +53,7 @@ export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTM
       onCreated={({ gl }) => { gl.setClearColor(0x000000, 0) }}
       aria-hidden="true"
     >
-      <Rig stage={stage} cssHost={cssHost} />
+      <Rig stage={stage} cssHost={cssHost} onVisible={setOnScreen} />
       <BioluminescentForest />
       <RiverShader />
       <Paintings />

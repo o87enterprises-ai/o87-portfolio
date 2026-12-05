@@ -1,3 +1,4 @@
+import { resetIntro } from '../../lib/museum'
 import { scrollToId, scrollTop } from '../../lib/scroll'
 
 const LINKS: { label: string; short?: string; to: string }[] = [
@@ -12,7 +13,7 @@ export function FloatingNav() {
   return (
     <header className="nav" role="banner">
       <nav className="nav__pill" aria-label="Main">
-        <a className="nav__logo" href="./" aria-label="o87 gallery, top" onClick={(e) => { e.preventDefault(); scrollTop() }}>
+        <a className="nav__logo" href="./" aria-label="o87, back to the start" onClick={(e) => { e.preventDefault(); scrollTop(resetIntro) }}>
           <img src="assets/o87-neon.webp" alt="o87" width="76" height="43" />
         </a>
         <ul>

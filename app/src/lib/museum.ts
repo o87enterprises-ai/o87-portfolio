@@ -178,6 +178,16 @@ export function engage() {
   }
 }
 
+let introAcc = 0                                    // wheel travel gathered on the intro screen
+/** Back to the landing view: the logo in front of you, waiting for the swipe up. */
+export function resetIntro() {
+  if (cur) return                                   // inside a work the nav is hidden; the X is the way out
+  tw = null; introAcc = 0; nav.yaw = nav.yawT = 0; setHover(-1)
+  if (rig.logo) rig.logo.visible = true
+  document.body.classList.remove('ui-off')
+  setState({ phase: 'intro', started: false, ui: false, hint: false, idx: 0 })
+}
+
 /* ---------------- picking + input ---------------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
 export function pick(cx: number, cy: number) {
@@ -198,7 +208,7 @@ export function bindInput(stage: HTMLElement, canvas: HTMLCanvasElement) {
   const coarse = isCoarse()
   let drag: null | { x: number; lx: number; lt: number; y0: number; moved: boolean; vx: number; id: number; hit: number } = null
   let intro: null | { y: number; id: number } = null
-  let introAcc = 0, lastWheel = 0
+  let lastWheel = 0
   const ph = () => getState().phase
 
   const onMove = (e: PointerEvent) => {

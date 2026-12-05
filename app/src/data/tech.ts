@@ -6,5 +6,3 @@ export const TECHNOLOGIES = [
   { k: 'Privacy by design', t: 'No ads. No cookies.', d: 'Truegle sets zero cookies, runs no third-party ads, and uses cookieless analytics that respect Do Not Track.' },
   { k: 'Booking & payments', t: 'Stripe, calendars & CRM', d: 'Lead capture, availability calendars, staged payment schedules and automated review requests for client businesses.' },
 ] as const
-
-export const FEATURED = ['Truegle', 'OpenCircuitry', "Bricc'd", 'Willamette Valley Outfitters', 'LeAna Powell', 'Astrology API'] as const

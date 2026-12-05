@@ -4,7 +4,7 @@ import { CenterProjectCard } from './components/Hero/CenterProjectCard'
 import { CircularGallery } from './components/Hero/CircularGallery'
 import { HeroScene } from './components/Hero/HeroScene'
 import { FloatingNav } from './components/Nav/FloatingNav'
-import { FeaturedProjects } from './components/Sections/FeaturedProjects'
+import { AllProjects } from './components/Sections/AllProjects'
 import { FeaturedTechnologies } from './components/Sections/FeaturedTechnologies'
 import { O87Footer } from './components/Footer/O87Footer'
 import { Caption } from './components/UI/Caption'
@@ -32,9 +32,9 @@ export default function App() {
           <Caption />
           <InsideBar />
         </section>
+        <AllProjects />
         <CenterProjectCard />
         <FeaturedTechnologies />
-        <FeaturedProjects />
       </main>
       <O87Footer />
     </>
