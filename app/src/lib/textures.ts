@@ -195,6 +195,18 @@ export function ceilTexture(): THREE.CanvasTexture {
   return tex(c)
 }
 
+/* One horizon colour shared by the wall's top and bottom and the rims of floor and ceiling, so no edge shows. */
+export const HAZE = '3,12,22'
+
+/** Vertical fade laid over the wall: solid haze at both joins, clear through the middle. */
+export function seamTexture(): THREE.CanvasTexture {
+  const c = cv(4, 512), g = c.getContext('2d')!, gr = g.createLinearGradient(0, 0, 0, 512)
+  const stops: [number, number][] = [[0, 1], [0.05, 0.97], [0.14, 0.7], [0.24, 0.3], [0.36, 0], [0.8, 0], [0.88, 0.2], [0.94, 0.55], [0.985, 0.95], [1, 1]]
+  stops.forEach(([at, a]) => gr.addColorStop(at, `rgba(${HAZE},${a})`))
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 512)
+  return tex(c)
+}
+
 /** Soft round glow (halo / glow-ring). */
 export function haloTexture(): THREE.CanvasTexture {
   const c = cv(256, 256), g = c.getContext('2d')!, gr = g.createRadialGradient(128, 128, 4, 128, 128, 128)

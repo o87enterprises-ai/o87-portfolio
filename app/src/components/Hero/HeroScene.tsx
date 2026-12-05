@@ -8,7 +8,7 @@ import { bindInput, cssScene, debugApi, frame, resize, rig, setVisible } from '.
 import { Fireflies } from '../Background/Fireflies'
 import { FogLayer } from '../Background/FogLayer'
 import { BioluminescentForest } from '../Background/BioluminescentForest'
-import { RiverShader } from '../Background/RiverShader'
+import { VideoSurfaces } from '../Background/VideoSurfaces'
 import { Spores } from '../Background/Spores'
 import { Bloom } from '../Effects/Bloom'
 import { applyParallax } from '../Effects/MouseParallax'
@@ -55,7 +55,7 @@ export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTM
     >
       <Rig stage={stage} cssHost={cssHost} onVisible={setOnScreen} />
       <BioluminescentForest />
-      <RiverShader />
+      <VideoSurfaces playing={onScreen && !inside} inside={inside} />
       <Paintings />
       <LogoPortal />
       <group visible={!inside}>

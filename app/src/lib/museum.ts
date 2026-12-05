@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
 import { EYE, FOV, IH, IW, LOAD_N, MAX_LIVE, PH, PW, PY, R, START_Z, isCoarse, prefersReduced } from '../config'
 import { N, SECTIONS, STEP, WORKS } from '../data/works'
+import { scrollToId } from './scroll'
 import { getState, setState } from './store'
 
 export type Art = {
@@ -24,7 +25,7 @@ export const holes: THREE.Mesh[] = []
 export const rig = { logo: null as THREE.Object3D | null, camera: null as THREE.PerspectiveCamera | null, stage: null as HTMLElement | null, canvas: null as HTMLCanvasElement | null, css: null as CSS3DRenderer | null }
 
 /* ---- motion state read by the frame loop and by the orbit ring ---- */
-export const nav = { yaw: 0, yawT: 0, hover: -1, dragging: false, mouse: { x: 0, y: 0, px: 0, py: 0, in: false } }
+export const nav = { yaw: 0, yawT: 0, pitch: 0, pitchT: 0, hover: -1, dragging: false, mouse: { x: 0, y: 0, px: 0, py: 0, in: false } }
 let cur: Art | null = null
 let saved = { yaw: 0 }
 let tw: null | { p0: THREE.Vector3; q0: THREE.Quaternion; p1: THREE.Vector3; q1: THREE.Quaternion; t0: number; ms: number; done?: () => void } = null
@@ -129,7 +130,7 @@ export function openWork(i: number) {
 }
 function backToHall(ms: number) {
   tweenTo(new THREE.Vector3(0, EYE, 0), quatY(saved.yaw), ms, () => {
-    nav.yaw = nav.yawT = saved.yaw; cur = null
+    nav.yaw = nav.yawT = saved.yaw; nav.pitch = nav.pitchT = 0; cur = null
     setState({ phase: 'walk', cur: -1 }); showUI(true); updateIdx(true)
   })
 }
@@ -182,11 +183,15 @@ let introAcc = 0                                    // wheel travel gathered on 
 /** Back to the landing view: the logo in front of you, waiting for the swipe up. */
 export function resetIntro() {
   if (cur) return                                   // inside a work the nav is hidden; the X is the way out
-  tw = null; introAcc = 0; nav.yaw = nav.yawT = 0; setHover(-1)
+  tw = null; introAcc = 0; nav.yaw = nav.yawT = nav.pitch = nav.pitchT = 0; setHover(-1)
   if (rig.logo) rig.logo.visible = true
   document.body.classList.remove('ui-off')
   setState({ phase: 'intro', started: false, ui: false, hint: false, idx: 0 })
 }
+
+/* how far you can tilt: down to the floor, up to the sky */
+const FLOOR = -0.45, SKY = 0.55
+const clampPitch = (p: number) => Math.max(FLOOR, Math.min(SKY, p))
 
 /* ---------------- picking + input ---------------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
@@ -206,9 +211,9 @@ const radPerPx = () => (2 * Math.atan(Math.tan((FOV * Math.PI) / 360) * rig.came
 /** Wire pointer / wheel / key input. Returns an unbind function. */
 export function bindInput(stage: HTMLElement, canvas: HTMLCanvasElement) {
   const coarse = isCoarse()
-  let drag: null | { x: number; lx: number; lt: number; y0: number; moved: boolean; vx: number; id: number; hit: number } = null
+  let drag: null | { x: number; y: number; p0: number; lx: number; lt: number; y0: number; moved: boolean; vx: number; id: number; hit: number } = null
   let intro: null | { y: number; id: number } = null
-  let lastWheel = 0
+  let lastWheel = 0, past = 0, pastAt = 0, leaving = 0   // past: downward scroll beyond the floor view
   const ph = () => getState().phase
 
   const onMove = (e: PointerEvent) => {
@@ -223,18 +228,24 @@ export function bindInput(stage: HTMLElement, canvas: HTMLCanvasElement) {
   const down = (e: PointerEvent) => {
     if (ph() === 'intro') { intro = { y: e.clientY, id: e.pointerId }; return }   // a plain tap does nothing: it takes a swipe up
     if (ph() !== 'walk') return
-    nav.yawT = nav.yaw
-    drag = { x: e.clientX, lx: e.clientX, lt: performance.now(), y0: nav.yaw, moved: false, vx: 0, id: e.pointerId, hit: pick(e.clientX, e.clientY) }
+    nav.yawT = nav.yaw; nav.pitchT = nav.pitch
+    drag = { x: e.clientX, y: e.clientY, p0: nav.pitch, lx: e.clientX, lt: performance.now(), y0: nav.yaw, moved: false, vx: 0, id: e.pointerId, hit: pick(e.clientX, e.clientY) }
     try { canvas.setPointerCapture(e.pointerId) } catch { /* noop */ }
   }
   const move = (e: PointerEvent) => {
     if (intro && e.pointerId === intro.id) { if (intro.y - e.clientY > 50) { intro = null; engage() } return }
     if (!drag || e.pointerId !== drag.id) return
-    if (!drag.moved && Math.abs(e.clientX - drag.x) > 8) { drag.moved = true; nav.dragging = true; setState({ hint: false }) }
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.moved = true; nav.dragging = true }
+    if (drag.moved && Math.abs(e.clientX - drag.x) > 24) setState({ hint: false })   // the swipe hint stays until you go sideways
     if (drag.moved) {
       const now = performance.now(), dt = Math.max(1, now - drag.lt)
       drag.vx = drag.vx * 0.7 + ((e.clientX - drag.lx) / dt) * 0.3; drag.lx = e.clientX; drag.lt = now
       nav.yawT = drag.y0 + (e.clientX - drag.x) * radPerPx()      // finger right = look left, like pulling the wall along
+      const tilt = drag.p0 + (e.clientY - drag.y) * (((FOV * Math.PI) / 180) / Math.max(1, rig.stage!.clientHeight))
+      nav.pitchT = clampPitch(tilt)                                  // finger down = look up
+      if (e.pointerType === 'touch' && window.scrollY <= 4 && tilt < FLOOR - 0.12 && Math.abs(e.clientY - drag.y) > Math.abs(e.clientX - drag.x)) {
+        nav.yawT = snap(nav.yawT); drag = null; nav.dragging = false; scrollToId('projects')   // swiped on past the floor: down to the list
+      }
     }
   }
   const endDrag = (e: PointerEvent | null, cancelled: boolean) => {
@@ -249,22 +260,42 @@ export function bindInput(stage: HTMLElement, canvas: HTMLCanvasElement) {
   const up = (e: PointerEvent) => { intro = null; endDrag(e, false) }
   const cancel = () => { intro = null; endDrag(null, true) }
   const wheel = (e: WheelEvent) => {
+    if (performance.now() < leaving) { e.preventDefault(); e.stopPropagation(); return }   // leftover momentum must not cancel the glide to the list
     const p = ph()
     if (p === 'intro') { e.preventDefault(); introAcc += e.deltaY; if (introAcc > 40) engage(); return }   // scroll down = walk forward
     if (p !== 'walk') { if (p !== 'inside') e.preventDefault(); return }
     if (window.scrollY > 4) return                                  // page is scrolled: let it scroll
-    e.preventDefault()
-    const now = performance.now(), d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-    if (now - lastWheel < 380 || Math.abs(d) < 4) return
-    lastWheel = now; step(d > 0 ? 1 : -1)
+    e.preventDefault(); e.stopPropagation()
+    const now = performance.now(), unit = e.deltaMode === 1 ? 33 : 1
+    const side = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)
+    if (side) {                                                      // sideways: next / previous project
+      const d = e.deltaX || e.deltaY
+      if (now - lastWheel < 380 || Math.abs(d) < 4) return
+      lastWheel = now; step(d > 0 ? 1 : -1)
+      return
+    }
+    const dy = e.deltaY * unit                                       // up: toward the sky; down: toward the floor
+    if (dy > 0 && nav.pitchT <= FLOOR + 0.001) {                     // keep scrolling down: on to the project list
+      if (now - pastAt > 600) past = 0
+      past += dy; pastAt = now
+      if (past > 140) { past = 0; leaving = now + 1200; scrollToId('projects') }
+      return
+    }
+    past = 0; nav.pitchT = clampPitch(nav.pitchT - dy * 0.0016)
   }
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { if (ph() === 'inside' || ph() === 'zoom') leave(); return }
     if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName || '')) return
     if (window.scrollY > 4 && ph() !== 'inside') return           // reading the page below: keys belong to the page
     const k = e.key
-    if (['ArrowRight', 'ArrowDown', 'd', 'D', 's', 'S'].includes(k)) { engage(); step(1); e.preventDefault() }
-    else if (['ArrowLeft', 'ArrowUp', 'a', 'A', 'w', 'W'].includes(k)) { engage(); step(-1); e.preventDefault() }
+    if (['ArrowRight', 'd', 'D'].includes(k)) { engage(); step(1); e.preventDefault() }
+    else if (['ArrowLeft', 'a', 'A'].includes(k)) { engage(); step(-1); e.preventDefault() }
+    else if (['ArrowUp', 'w', 'W'].includes(k)) { engage(); if (ph() === 'walk') nav.pitchT = clampPitch(nav.pitchT + 0.16); e.preventDefault() }
+    else if (['ArrowDown', 's', 'S'].includes(k)) {
+      engage(); e.preventDefault()
+      if (ph() !== 'walk') return
+      if (nav.pitchT <= FLOOR + 0.001) scrollToId('projects'); else nav.pitchT = clampPitch(nav.pitchT - 0.16)
+    }
     else if ((k === 'Enter' || k === ' ') && ph() === 'walk' && document.activeElement === document.body) { openWork(curIdx()); e.preventDefault() }
   }
   stage.addEventListener('pointermove', onMove); stage.addEventListener('pointerleave', onLeave)
@@ -272,12 +303,15 @@ export function bindInput(stage: HTMLElement, canvas: HTMLCanvasElement) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', cancel)
   stage.addEventListener('wheel', wheel, { passive: false })
   document.addEventListener('keydown', key)
+  const paged = () => document.body.classList.toggle('paged', window.scrollY > 4)   // below the top, touch scrolls the page again
+  window.addEventListener('scroll', paged, { passive: true }); paged()
   void coarse
   return () => {
     stage.removeEventListener('pointermove', onMove); stage.removeEventListener('pointerleave', onLeave)
     canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move)
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', cancel)
     stage.removeEventListener('wheel', wheel); document.removeEventListener('keydown', key)
+    window.removeEventListener('scroll', paged)
   }
 }
 
@@ -306,7 +340,8 @@ export function frame(now: number) {
     camera.position.set(0, EYE, START_Z); camera.rotation.set(0, Math.sin(now / 4000) * 0.03, 0)
   } else if (phase === 'walk') {
     nav.yaw += (nav.yawT - nav.yaw) * (1 - Math.exp(-dt * (nav.dragging ? 22 : 6)))
-    camera.position.set(0, EYE, 0); camera.rotation.set(Math.sin(now / 5000) * 0.01, nav.yaw, 0)
+    nav.pitch += (nav.pitchT - nav.pitch) * (1 - Math.exp(-dt * (nav.dragging ? 22 : 6)))
+    camera.position.set(0, EYE, 0); camera.rotation.set(nav.pitch + Math.sin(now / 5000) * 0.01, nav.yaw, 0)
     updateIdx()
   } else stepTween(now)
 

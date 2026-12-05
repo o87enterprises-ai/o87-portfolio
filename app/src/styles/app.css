@@ -19,8 +19,8 @@ button{font:inherit;color:inherit}
 body:not(.coarse) .stage:not(.inside){cursor:none}
 #css3d{position:absolute;inset:0;z-index:1;pointer-events:none}
 .stage canvas{touch-action:none;outline:none;display:block}
-/* once you are in the room a vertical swipe scrolls the page; a horizontal drag still walks round */
-body[data-phase="walk"] .stage canvas{touch-action:pan-y}
+/* in the room, swipes turn and tilt the view; once the page has moved down, a vertical swipe scrolls it again */
+body.paged[data-phase="walk"] .stage canvas{touch-action:pan-y}
 .stage.inside canvas{pointer-events:none}
 .stage.inside #css3d{pointer-events:auto}
 .art{background:#0a0614;overflow:hidden}
@@ -108,10 +108,14 @@ body.ui-off .cap,body.ui-off .hint,body.ui-off .down,body.ui-off .ring{opacity:0
 .step:hover,.step:focus-visible{background:var(--cyan);color:#02141f;outline:none;box-shadow:0 0 26px var(--cyan)}
 .hint{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;align-items:center;font:400 11px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:rgba(234,255,255,.6);pointer-events:none;width:92vw;text-align:center;transition:opacity .6s}
 .hint.gone{opacity:0}
+.hint__swipe{width:120px;height:32px;fill:none;stroke:var(--cyan);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--cyan))}
+.hint__swipe circle{fill:var(--cyan);stroke:none;animation:swipe 2.2s ease-in-out infinite}
+@keyframes swipe{0%,100%{transform:translateX(-28px)}50%{transform:translateX(28px)}}
+@media (prefers-reduced-motion:reduce){.hint__swipe circle{animation:none}}
 .down{position:absolute;z-index:6;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(0,10,22,.4);border:1.5px solid rgba(108,247,255,.55);cursor:pointer;padding:0;display:grid;place-items:center;box-shadow:0 0 12px rgba(108,247,255,.3);transition:opacity .5s}
 .down svg{width:22px;height:22px;fill:none;stroke:#eaffff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){.cap{bottom:calc(178px + env(safe-area-inset-bottom))}.cap strong{font-size:26px}.step{width:46px;height:46px}.hint{top:calc(138px + env(safe-area-inset-top));font-size:10px}}
-@media (max-height:640px){.cap{bottom:calc(160px + env(safe-area-inset-bottom))}.cap strong{font-size:24px}.hint{display:none}}
+@media (max-height:640px){.cap{bottom:calc(160px + env(safe-area-inset-bottom))}.cap strong{font-size:24px}.hint span{display:none}}
 
 /* ---------- inside a work ---------- */
 .x,.open{position:fixed;z-index:30;top:12px;width:62px;height:62px;background:rgba(0,10,22,.55);border:2px solid var(--cyan);cursor:pointer;padding:0;display:grid;place-items:center;border-radius:14px;box-shadow:0 0 16px rgba(108,247,255,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,transform .2s,box-shadow .2s}
