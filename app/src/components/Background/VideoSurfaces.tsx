@@ -6,19 +6,11 @@ import { HAZE, ceilTexture, floorTexture } from '../../lib/textures'
 
 const SIZE = (R + 4) * 2   // the square's corners sit outside the wall, where they cannot be seen
 
-/** A square of mirrored tiles so one clip covers the room without hard seams. vMax keeps only the bottom of the frame. */
-function tiles(nx: number, ny: number, vMax: number) {
-  const geo = new THREE.PlaneGeometry(SIZE, SIZE, nx, ny).toNonIndexed()
+/** One square showing a window of the clip (u0, v0 from the bottom-left, w x h as fractions of the frame), shown once rather than tiled. */
+function framed([u0, v0, w, h]: readonly [number, number, number, number], span: number) {
+  const geo = new THREE.PlaneGeometry(span, span)
   const uv = geo.getAttribute('uv') as THREE.BufferAttribute
-  for (let q = 0; q < uv.count; q += 6) {            // six vertices per tile, row by row
-    const col = (q / 6) % nx, row = Math.floor(q / 6 / nx)
-    for (let k = q; k < q + 6; k++) {
-      let u = uv.getX(k) * nx - col, v = uv.getY(k) * ny - (ny - 1 - row)
-      if (col % 2) u = 1 - u
-      if (row % 2) v = 1 - v
-      uv.setXY(k, u, v * vMax)
-    }
-  }
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * w, v0 + uv.getY(k) * h)
   return geo
 }
 
@@ -49,6 +41,12 @@ function useVideo(name: string, playing: boolean) {
   return map
 }
 
+/** The floor is only seen ahead of the viewer, so the Earth clip is shown smaller than the room and slid forward: the curve of the planet
+ *  lies just ahead, the sun glows beyond it, and the dark edges of the frame melt into the wall. A square crop of the 16:9 frame (u0, v0, w, h). */
+const EARTH_WINDOW = [0.112, 0, 0.5625, 1] as const
+const EARTH_SPAN = 1400
+const EARTH_AHEAD = 672
+
 /** Dark rim that melts a surface into the wall. */
 function rimTexture(inner: number) {
   const c = document.createElement('canvas'); c.width = c.height = 512
@@ -60,12 +58,12 @@ function rimTexture(inner: number) {
   return t
 }
 
-type Props = { name: string; y: number; face: 1 | -1; nx: number; ny: number; vMax: number; rimAt: number; fallback: () => THREE.Texture; playing: boolean }
-function Surface({ name, y, face, nx, ny, vMax, rimAt, fallback, playing }: Props) {
+type Props = { name: string; y: number; face: 1 | -1; window: readonly [number, number, number, number]; span: number; ahead: number; rimAt: number; fallback: () => THREE.Texture; playing: boolean }
+function Surface({ name, y, face, window: crop, span, ahead, rimAt, fallback, playing }: Props) {
   const video = useVideo(name, playing)
   const drawn = useMemo(() => fallback(), [fallback])
   const rim = useMemo(() => rimTexture(rimAt), [rimAt])
-  const geo = useMemo(() => tiles(nx, ny, vMax), [nx, ny, vMax])
+  const geo = useMemo(() => framed(crop, span), [crop, span])
   const plain = useMemo(() => new THREE.PlaneGeometry(SIZE, SIZE), [])
   useEffect(() => () => { drawn.dispose(); rim.dispose(); geo.dispose(); plain.dispose() }, [drawn, rim, geo, plain])
   const turn = useRef<THREE.Group>(null)
@@ -73,7 +71,7 @@ function Surface({ name, y, face, nx, ny, vMax, rimAt, fallback, playing }: Prop
   return (
     <group ref={turn}>
     <group position={[0, y, 0]} rotation={[(-Math.PI / 2) * face, 0, 0]}>
-      <mesh geometry={video ? geo : plain}>
+      <mesh geometry={video ? geo : plain} position={[0, video ? ahead : 0, 0]}>
         <meshBasicMaterial key={video ? 'video' : 'drawn'} map={video ?? drawn} />
       </mesh>
       <mesh geometry={plain} position={[0, 0, 0.8]}>
@@ -122,11 +120,11 @@ function Sky({ playing, visible }: { playing: boolean; visible: boolean }) {
   )
 }
 
-/** Jellyfish drifting underfoot, galaxy overhead (clips from Pixabay). */
+/** Earth's horizon glowing underfoot, galaxy overhead (clips from Pixabay). The Earth clip plays forward then back, so it loops without a jump. */
 export function VideoSurfaces({ playing, inside }: { playing: boolean; inside: boolean }) {
   return (
     <>
-      <Surface name="jellyfish" y={0} face={1} nx={2} ny={4} vMax={1} rimAt={0.45} fallback={floorTexture} playing={playing} />
+      <Surface name="earth" y={0} face={1} window={EARTH_WINDOW} span={EARTH_SPAN} ahead={EARTH_AHEAD} rimAt={0.62} fallback={floorTexture} playing={playing} />
       <Sky playing={playing} visible={!inside} />
     </>
   )
