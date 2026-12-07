@@ -44,8 +44,8 @@ function useVideo(name: string, playing: boolean) {
 /** The floor is only seen ahead of the viewer, so the Earth clip is shown smaller than the room and slid forward: the curve of the planet
  *  lies just ahead, the sun glows beyond it, and the dark edges of the frame melt into the wall. A square crop of the 16:9 frame (u0, v0, w, h). */
 const EARTH_WINDOW = [0.112, 0, 0.5625, 1] as const
-const EARTH_SPAN = 1400
-const EARTH_AHEAD = 672
+const EARTH_SPAN = 980
+const EARTH_AHEAD = 560
 
 /** Dark rim that melts a surface into the wall. */
 function rimTexture(inner: number) {
