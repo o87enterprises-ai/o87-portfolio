@@ -7,8 +7,8 @@ import { HAZE, ceilTexture, floorTexture } from '../../lib/textures'
 const SIZE = (R + 4) * 2   // the square's corners sit outside the wall, where they cannot be seen
 
 /** One square showing a window of the clip (u0, v0 from the bottom-left, w x h as fractions of the frame), shown once rather than tiled. */
-function framed([u0, v0, w, h]: readonly [number, number, number, number], span: number) {
-  const geo = new THREE.PlaneGeometry(span, span)
+function framed([u0, v0, w, h]: readonly [number, number, number, number], [sw, sh]: readonly [number, number]) {
+  const geo = new THREE.PlaneGeometry(sw, sh)
   const uv = geo.getAttribute('uv') as THREE.BufferAttribute
   for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * w, v0 + uv.getY(k) * h)
   return geo
@@ -41,11 +41,12 @@ function useVideo(name: string, playing: boolean) {
   return map
 }
 
-/** The floor is only seen ahead of the viewer, so the Earth clip is shown smaller than the room and slid forward: the curve of the planet
- *  lies just ahead, the sun glows beyond it, and the dark edges of the frame melt into the wall. A square crop of the 16:9 frame (u0, v0, w, h). */
-const EARTH_WINDOW = [0.112, 0, 0.5625, 1] as const
-const EARTH_SPAN = 980
-const EARTH_AHEAD = 560
+/** A glass-bottomed ship over the Earth. The floor is only seen ahead of the viewer, so a wide crop of the lower frame (the planet's
+ *  surface and its curved limb, no sun) is laid out to start under the viewer's feet; the limb curves away ahead and the black of space melts into the wall.
+ *  window = (u0, v0, w, h) of the 16:9 frame; size = the plane in world units, in the same proportions as that crop; ahead slides it forward. */
+const EARTH_WINDOW = [0.38, 0, 0.62, 0.5833] as const
+const EARTH_SIZE = [2270, 1200] as const
+const EARTH_AHEAD = 700
 
 /** Dark rim that melts a surface into the wall. */
 function rimTexture(inner: number) {
@@ -58,12 +59,12 @@ function rimTexture(inner: number) {
   return t
 }
 
-type Props = { name: string; y: number; face: 1 | -1; window: readonly [number, number, number, number]; span: number; ahead: number; rimAt: number; fallback: () => THREE.Texture; playing: boolean }
-function Surface({ name, y, face, window: crop, span, ahead, rimAt, fallback, playing }: Props) {
+type Props = { name: string; y: number; face: 1 | -1; window: readonly [number, number, number, number]; size: readonly [number, number]; ahead: number; rimAt: number; fallback: () => THREE.Texture; playing: boolean }
+function Surface({ name, y, face, window: crop, size, ahead, rimAt, fallback, playing }: Props) {
   const video = useVideo(name, playing)
   const drawn = useMemo(() => fallback(), [fallback])
   const rim = useMemo(() => rimTexture(rimAt), [rimAt])
-  const geo = useMemo(() => framed(crop, span), [crop, span])
+  const geo = useMemo(() => framed(crop, size), [crop, size])
   const plain = useMemo(() => new THREE.PlaneGeometry(SIZE, SIZE), [])
   useEffect(() => () => { drawn.dispose(); rim.dispose(); geo.dispose(); plain.dispose() }, [drawn, rim, geo, plain])
   const turn = useRef<THREE.Group>(null)
@@ -124,7 +125,7 @@ function Sky({ playing, visible }: { playing: boolean; visible: boolean }) {
 export function VideoSurfaces({ playing, inside }: { playing: boolean; inside: boolean }) {
   return (
     <>
-      <Surface name="earth" y={0} face={1} window={EARTH_WINDOW} span={EARTH_SPAN} ahead={EARTH_AHEAD} rimAt={0.62} fallback={floorTexture} playing={playing} />
+      <Surface name="earth" y={0} face={1} window={EARTH_WINDOW} size={EARTH_SIZE} ahead={EARTH_AHEAD} rimAt={0.62} fallback={floorTexture} playing={playing} />
       <Sky playing={playing} visible={!inside} />
     </>
   )
