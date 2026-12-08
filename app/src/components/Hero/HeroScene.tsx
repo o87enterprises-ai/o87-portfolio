@@ -8,7 +8,6 @@ import { useStore } from '../../lib/store'
 import { bindInput, cssScene, debugApi, frame, resize, rig, setVisible } from '../../lib/museum'
 import { Fireflies } from '../Background/Fireflies'
 import { FogLayer } from '../Background/FogLayer'
-import { BioluminescentForest } from '../Background/BioluminescentForest'
 import { VideoSurfaces } from '../Background/VideoSurfaces'
 import { Spores } from '../Background/Spores'
 import { Bloom } from '../Effects/Bloom'
@@ -58,7 +57,6 @@ export function HeroScene({ stage, cssHost }: { stage: HTMLElement; cssHost: HTM
     >
       {walking && onScreen && !low && <PerformanceMonitor onDecline={() => setLow(true)} />}
       <Rig stage={stage} cssHost={cssHost} onVisible={setOnScreen} />
-      <BioluminescentForest />
       <VideoSurfaces playing={onScreen && !inside} inside={inside} />
       <Paintings />
       <LogoPortal />
