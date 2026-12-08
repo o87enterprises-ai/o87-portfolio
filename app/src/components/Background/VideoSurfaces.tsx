@@ -41,12 +41,12 @@ function useVideo(name: string, playing: boolean) {
   return map
 }
 
-/** A glass-bottomed ship over the Earth. The floor is only seen ahead of the viewer, so a wide crop of the lower frame (the planet's
- *  surface and its curved limb, no sun) is laid out to start under the viewer's feet; the limb curves away ahead and the black of space melts into the wall.
- *  window = (u0, v0, w, h) of the 16:9 frame; size = the plane in world units, in the same proportions as that crop; ahead slides it forward. */
-const EARTH_WINDOW = [0.38, 0, 0.62, 0.5833] as const
-const EARTH_SIZE = [2270, 1200] as const
-const EARTH_AHEAD = 700
+/** A glass floor over a glowing reef. The floor is only seen ahead of the viewer, so the whole 16:9 clip is laid out as a wide plane that
+ *  starts under the viewer's feet: the lit seabed is near, the water and its light rays recede to the horizon and melt into the wall.
+ *  window = (u0, v0, w, h) of the frame; size = the plane in world units, same proportions as the crop; ahead slides it forward. */
+const FLOOR_WINDOW = [0, 0, 1, 1] as const
+const FLOOR_SIZE = [2400, 1350] as const
+const FLOOR_AHEAD = 775
 
 /** Dark rim that melts a surface into the wall. */
 function rimTexture(inner: number) {
@@ -121,11 +121,11 @@ function Sky({ playing, visible }: { playing: boolean; visible: boolean }) {
   )
 }
 
-/** Earth's horizon glowing underfoot, galaxy overhead (clips from Pixabay). The Earth clip plays forward then back, so it loops without a jump. */
+/** A glowing reef underfoot, galaxy overhead (clips from Pixabay). The reef clip plays forward then back, so it loops without a jump. */
 export function VideoSurfaces({ playing, inside }: { playing: boolean; inside: boolean }) {
   return (
     <>
-      <Surface name="earth" y={0} face={1} window={EARTH_WINDOW} size={EARTH_SIZE} ahead={EARTH_AHEAD} rimAt={0.62} fallback={floorTexture} playing={playing} />
+      <Surface name="reef" y={0} face={1} window={FLOOR_WINDOW} size={FLOOR_SIZE} ahead={FLOOR_AHEAD} rimAt={0.62} fallback={floorTexture} playing={playing} />
       <Sky playing={playing} visible={!inside} />
     </>
   )
