@@ -115,8 +115,7 @@ main{padding-bottom:84px}
 .reticle i{position:absolute;width:20px;height:20px;border:2px solid var(--cyan);box-shadow:0 0 12px rgba(77,255,157,.7)}
 .reticle i:nth-of-type(1){left:0;top:0;border-right:0;border-bottom:0}.reticle i:nth-of-type(2){right:0;top:0;border-left:0;border-bottom:0}
 .reticle i:nth-of-type(3){left:0;bottom:0;border-right:0;border-top:0}.reticle i:nth-of-type(4){right:0;bottom:0;border-left:0;border-top:0}
-.reticle__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:thumb .7s ease both;-webkit-user-drag:none}
-@keyframes thumb{from{opacity:0}to{opacity:1}}
+.reticle__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
 .reticle__tag,.reticle__rng{position:absolute;left:0;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
 .reticle__tag{top:-22px;color:#d8ffe8}.reticle__rng{bottom:-22px;color:#4dff9d}
 .hud--idle .reticle{animation:lock 3.2s ease-in-out infinite}
@@ -187,7 +186,6 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 
 /* reduced motion: no travel, no loops; everything simply fades */
 @media (prefers-reduced-motion:reduce){
-  .reticle__img{animation:none}
   .hud--idle .reticle,.hud--plotting .course,.hud--plotting .plot p,.hud--warping .jump{animation:none}
   .hud--plotting .plot p{opacity:1}
   .arrival__bg,.arrival__flash,.arrival__card{animation:fade .3s ease both}
