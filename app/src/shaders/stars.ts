@@ -49,7 +49,7 @@ void main(){
   vec2 c = gl_PointCoord - 0.5; float d = length(c);
   float core = (1.0 - smoothstep(0.0, 0.18, d)), halo = (1.0 - smoothstep(0.0, 0.5, d)) * 0.45;
   float cross = max((1.0 - smoothstep(0.0, 0.03, abs(c.x))), (1.0 - smoothstep(0.0, 0.03, abs(c.y)))) * (1.0 - smoothstep(0.1, 0.5, d)) * 0.6;
-  vec3 col = mix(vec3(0.42, 0.9, 1.0), vec3(1.0, 0.82, 0.45), vOn);
+  vec3 col = mix(vec3(0.8, 0.95, 1.0), vec3(1.0, 0.95, 0.8), vOn);
   float a = (core + halo + cross) * mix(0.35 + 0.35 * vP, 1.0, vOn);
   gl_FragColor = vec4(col, a);
 }`

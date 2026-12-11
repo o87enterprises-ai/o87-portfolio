@@ -2,12 +2,11 @@ import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest } from '../../config'
-import { WORKS } from '../../data/works'
 import { TARGETS, flight } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
 import { beaconFrag, beaconVert, starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
-import { holoFrag, holoVert, tunnelFrag, tunnelVert } from '../../shaders/wormhole'
+import { tunnelFrag, tunnelVert } from '../../shaders/wormhole'
 import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
 
 /** Bloom + chromatic aberration are desktop-only, so phones never download them. */
@@ -96,55 +95,6 @@ function Beacons({ u, idx }: { u: U; idx: number }) {
   }, [geo, idx])
   return (
     <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3} />
-  )
-}
-
-const texCache = new Map<string, THREE.Texture>()
-function loadTex(url: string, done: (t: THREE.Texture) => void) {
-  const hit = texCache.get(url)
-  if (hit) { done(hit); return }
-  new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; texCache.set(url, t); done(t) })
-}
-
-/** The selected target: a wireframe world, a slow ring, and a holographic projection of the project. */
-function Hologram({ u, idx, reduced }: { u: U; idx: number; reduced: boolean }) {
-  const group = useRef<THREE.Group>(null), world = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null)
-  const holoU = useMemo(() => ({ uMap: { value: null as THREE.Texture | null }, uTime: u.uTime, uHas: { value: 0 }, uIn: { value: 0 } }), [u])
-  const holoMat = useMemo(() => sm(holoVert, holoFrag, holoU, { side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), [holoU])
-  const born = useRef(0)
-  const t = TARGETS[idx], w = WORKS[idx]
-  const size = t.dist * (isMobile() ? 0.42 : 0.36)
-  useEffect(() => {
-    born.current = performance.now(); holoU.uHas.value = 0; holoU.uIn.value = reduced ? 1 : 0
-    let live = true
-    if (w.img) loadTex(w.img, (tex) => { if (live) { holoU.uMap.value = tex; holoU.uHas.value = 1; invalidate() } })
-    invalidate()
-    return () => { live = false }
-  }, [idx, w.img, holoU, reduced])
-  useFrame((_, dt) => {
-    const g = group.current; if (!g) return
-    g.position.copy(t.pos); g.lookAt(origin)
-    if (!reduced) {
-      holoU.uIn.value = sstep(0, 900, performance.now() - born.current) * (1 - sstep(0.5, 1, u.uWarp.value))
-      if (world.current) world.current.rotation.y += dt * 0.12
-      if (ring.current) ring.current.rotation.z += dt * 0.25
-    }
-  })
-  return (
-    <group ref={group}>
-      <mesh>
-        <planeGeometry args={[size, size * 0.5625]} />
-        <primitive object={holoMat} attach="material" />
-      </mesh>
-      <mesh ref={world} position={[size * 0.68, size * 0.2, -size * 0.4]}>
-        <icosahedronGeometry args={[size * 0.2, 2]} />
-        <meshBasicMaterial color={COLORS.cyan} wireframe transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </mesh>
-      <mesh ref={ring} rotation={[1.15, 0.2, 0]} position={[size * 0.68, size * 0.2, -size * 0.4]}>
-        <torusGeometry args={[size * 0.3, size * 0.003, 6, 120]} />
-        <meshBasicMaterial color={COLORS.amber} transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </mesh>
-    </group>
   )
 }
 
@@ -241,7 +191,6 @@ function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onS
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
       <Stars u={u} count={count} />
       <Beacons u={u} idx={idx} />
-      <Hologram u={u} idx={idx} reduced={reduced} />
       <Tunnel u={u} />
       {!mob && !low ? <Suspense fallback={null}><Effects u={u} /></Suspense> : null}
     </>
@@ -270,7 +219,7 @@ export function Scene({ stage }: { stage: HTMLElement | null }) {
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
       camera={{ fov: FOV, near: 1, far: 8000, position: [0, 0, 0] }}
       style={{ position: 'absolute', inset: 0 }}
-      onCreated={({ gl }) => gl.setClearColor(COLORS.background, 1)}
+      onCreated={({ gl }) => gl.setClearColor('#000000', 1)}
       aria-hidden="true"
     >
       <Content low={low} reduced={reduced} onSlow={() => setLow(true)} />

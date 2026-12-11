@@ -14,9 +14,8 @@ void main(){
   float f = 0.0, a = 0.5; vec3 p = d * 2.2 + vec3(uTime * 0.004, 0.0, 0.0);
   for (int i = 0; i < OCT; i++){ f += a * n(p); p *= 2.07; a *= 0.5; }
   float band = exp(-pow(d.y * 2.4 + d.x * 0.5, 2.0));
-  float m = smoothstep(0.35, 0.9, f) * (0.35 + band * 0.9);
-  vec3 col = mix(vec3(0.01, 0.025, 0.06), vec3(0.05, 0.12, 0.3), m);
-  col += vec3(0.28, 0.1, 0.5) * pow(m, 2.0) * 0.55 + vec3(0.0, 0.35, 0.5) * band * 0.04;
+  float m = smoothstep(0.5, 0.95, f) * (0.15 + band * 0.85);
+  vec3 col = vec3(0.02, 0.035, 0.09) * m + vec3(0.07, 0.03, 0.12) * m * m;   // faint gas on true black
   col *= 1.0 + uWarp * 1.6;
   gl_FragColor = vec4(col, 1.0);
 }`

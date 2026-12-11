@@ -26,23 +26,3 @@ void main(){
   gl_FragColor = vec4(col, clamp(alpha + uFlash, 0.0, 1.0));
 }`
 
-/** Holographic projection of a project's preview image. */
-export const holoVert = /* glsl */`
-varying vec2 vUv;
-void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
-export const holoFrag = /* glsl */`
-precision highp float;
-varying vec2 vUv; uniform sampler2D uMap; uniform float uTime, uHas, uIn;
-float h(float x){ return fract(sin(x * 91.3) * 43758.5); }
-void main(){
-  vec2 uv = vUv;
-  float glitch = step(0.985, h(floor(uTime * 7.0))) * (h(floor(uv.y * 24.0) + floor(uTime * 7.0)) - 0.5) * 0.06;
-  uv.x += glitch;
-  vec3 img = mix(vec3(0.05, 0.25, 0.4), texture2D(uMap, uv).rgb, uHas);
-  // the project's own colours, lit by scanlines: no flat blue wash over the picture
-  float scan = 0.85 + 0.15 * sin(uv.y * 340.0 - uTime * 6.0);
-  float sweep = (1.0 - smoothstep(0.0, 0.04, abs(fract(uv.y - uTime * 0.18) - 0.5))) * 0.25;
-  vec2 e = min(uv, 1.0 - uv); float edge = (1.0 - smoothstep(0.0, 0.012, min(e.x, e.y)));
-  vec3 holo = img * scan * 1.15 + vec3(0.3, 0.9, 1.0) * (sweep * 0.5 + edge * 0.6);
-  gl_FragColor = vec4(holo, clamp(0.9 * uHas + edge, 0.0, 1.0) * uIn);
-}`
