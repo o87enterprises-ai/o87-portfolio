@@ -193,3 +193,7 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
   .arrival__flash{display:none}
   @keyframes fade{from{opacity:0}to{opacity:1}}
 }
+
+.stage,.stage *{-webkit-tap-highlight-color:transparent}
+.stage ::selection,.hud ::selection{background:transparent}
+.stage canvas{-webkit-user-select:none;user-select:none}

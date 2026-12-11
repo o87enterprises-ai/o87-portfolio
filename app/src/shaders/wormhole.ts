@@ -39,11 +39,10 @@ void main(){
   float glitch = step(0.985, h(floor(uTime * 7.0))) * (h(floor(uv.y * 24.0) + floor(uTime * 7.0)) - 0.5) * 0.06;
   uv.x += glitch;
   vec3 img = mix(vec3(0.05, 0.25, 0.4), texture2D(uMap, uv).rgb, uHas);
-  float lum = dot(img, vec3(0.299, 0.587, 0.114));
-  vec3 holo = mix(vec3(0.05, 0.55, 1.0), vec3(0.75, 1.0, 1.0), lum) * (0.8 + img * 1.3) + vec3(0.0, 0.16, 0.28);
-  float scan = 0.82 + 0.18 * sin(uv.y * 340.0 - uTime * 6.0);
-  float sweep = (1.0 - smoothstep(0.0, 0.04, abs(fract(uv.y - uTime * 0.18) - 0.5))) * 0.4;
-  vec2 e = min(uv, 1.0 - uv); float edge = (1.0 - smoothstep(0.0, 0.03, min(e.x, e.y)));
-  float a = clamp(0.62 * scan + sweep * 0.5 + edge, 0.0, 1.0) * uIn;
-  gl_FragColor = vec4(holo * scan + vec3(0.4, 1.0, 1.0) * (sweep + edge), a);
+  // the project's own colours, lit by scanlines: no flat blue wash over the picture
+  float scan = 0.85 + 0.15 * sin(uv.y * 340.0 - uTime * 6.0);
+  float sweep = (1.0 - smoothstep(0.0, 0.04, abs(fract(uv.y - uTime * 0.18) - 0.5))) * 0.25;
+  vec2 e = min(uv, 1.0 - uv); float edge = (1.0 - smoothstep(0.0, 0.012, min(e.x, e.y)));
+  vec3 holo = img * scan * 1.15 + vec3(0.3, 0.9, 1.0) * (sweep * 0.5 + edge * 0.6);
+  gl_FragColor = vec4(holo, clamp(0.9 * uHas + edge, 0.0, 1.0) * uIn);
 }`
