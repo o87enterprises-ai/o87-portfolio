@@ -80,8 +80,8 @@ main>section:not(.stage){position:relative;z-index:1}
 .proj__body{padding:22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .proj h3{margin:0;font:600 22px/1.2 system-ui,sans-serif;color:#fff}
 .proj .card__row{margin-top:auto;padding-top:10px}
-/* the full list stays light for slow devices: no blur, off-screen cards are not painted */
-.grid--proj .proj{backdrop-filter:none;-webkit-backdrop-filter:none;content-visibility:auto;contain-intrinsic-size:auto 420px}
+/* the full list stays light for slow devices: no blur */
+.grid--proj .proj{backdrop-filter:none;-webkit-backdrop-filter:none}
 .group{margin:34px 0 14px;font:400 13px var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--cyan)}
 .proj .chip{margin-right:auto}
 .o87-footer-host{display:contents}
