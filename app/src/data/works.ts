@@ -42,6 +42,8 @@ export const WORKS: Work[] = [
     blurb: 'A preview site for Chelle Shock: survival gear and alternative housing for an uncertain future.' },
   { n: '018', tag: 'Barbershop', title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', sec: 2,
     blurb: 'A demo website for a barbershop, built as a pitch for the business.' },
+  { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 2,
+    blurb: 'A scroll-driven 3D skincare landing page: a real-time Three.js beauty tub opens to reveal products and glowing ingredient molecules.' },
 ]
 
 export const N = WORKS.length
