@@ -34,6 +34,7 @@ export function Hud() {
       <div className="hud__tr" aria-hidden="true"><b>{WORKS.length} CONTACTS</b><span>SECTOR {pad(w.sec + 1)}</span><span>BRG {bearing(idx)}</span></div>
 
       <div className="reticle" ref={ret} aria-hidden="true">
+        {w.img ? <img key={w.n} className="reticle__img" src={w.img} alt="" decoding="async" draggable={false} /> : null}
         <i /><i /><i /><i />
         <span className="reticle__tag">{w.title}</span>
         <span className="reticle__rng">{t.ly} LY</span>
