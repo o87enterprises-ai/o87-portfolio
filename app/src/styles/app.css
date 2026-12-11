@@ -74,8 +74,8 @@ main>section:not(.stage){position:relative;z-index:1}
 .tile{padding:26px}
 .tile h3{margin:0 0 10px;font:600 20px/1.2 system-ui,sans-serif;color:#fff}
 .tile p,.proj p{margin:0;color:rgba(234,255,255,.72);line-height:1.6;font-size:14.5px}
-.proj{overflow:hidden;display:flex;flex-direction:column}
-.proj img,.proj__pf{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0a0614}
+.proj{display:flex;flex-direction:column}
+.proj img,.proj__pf{border-radius:21px 21px 0 0;width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#0a0614}
 .proj__pf{background:radial-gradient(circle at 50% 40%,#0c3a6a,#02060d)}
 .proj__body{padding:22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .proj h3{margin:0;font:600 22px/1.2 system-ui,sans-serif;color:#fff}
@@ -94,7 +94,7 @@ main{padding-bottom:84px}
 /* window frame: dark hull around a rounded pane, glass sheen, corner bolts */
 .cockpit{position:absolute;inset:0;z-index:3;pointer-events:none}
 .cockpit::before{content:"";position:absolute;inset:clamp(8px,2.2vw,28px);border-radius:clamp(18px,4vw,56px);border:1px solid rgba(77,255,157,.35);
-  box-shadow:0 0 0 100vmax #000,inset 0 0 90px 10px rgba(0,0,0,.65),inset 0 0 0 5px rgba(0,10,22,.7),inset 0 0 24px rgba(77,255,157,.18),0 0 26px rgba(77,255,157,.25)}
+  box-shadow:0 0 0 96px #000,inset 0 0 90px 10px rgba(0,0,0,.65),inset 0 0 0 5px rgba(0,10,22,.7),inset 0 0 24px rgba(77,255,157,.18),0 0 26px rgba(77,255,157,.25)}
 .cockpit i{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a6e,#0b121b);box-shadow:0 0 0 1px #000}
 .cockpit i:nth-child(1){left:calc(clamp(8px,2.2vw,28px) / 2 - 4px);top:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
 .cockpit i:nth-child(2){right:calc(clamp(8px,2.2vw,28px) / 2 - 4px);top:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
@@ -111,10 +111,12 @@ main{padding-bottom:84px}
 .hud--warping .hud__tl,.hud--warping .hud__tr{opacity:.25}
 
 /* target brackets that follow the contact on screen */
-.reticle{position:absolute;left:0;top:0;width:clamp(150px,22vw,300px);height:clamp(110px,16vw,215px);opacity:0;transition:opacity .35s;will-change:transform;border:1px solid rgba(77,255,157,.45)}
+.reticle{position:absolute;left:0;top:0;width:clamp(190px,27vw,360px);aspect-ratio:16/9;opacity:0;transition:opacity .35s;will-change:transform;border:1px solid rgba(77,255,157,.45)}
 .reticle i{position:absolute;width:20px;height:20px;border:2px solid var(--cyan);box-shadow:0 0 12px rgba(77,255,157,.7)}
 .reticle i:nth-of-type(1){left:0;top:0;border-right:0;border-bottom:0}.reticle i:nth-of-type(2){right:0;top:0;border-left:0;border-bottom:0}
 .reticle i:nth-of-type(3){left:0;bottom:0;border-right:0;border-top:0}.reticle i:nth-of-type(4){right:0;bottom:0;border-left:0;border-top:0}
+.reticle__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:thumb .7s ease both;-webkit-user-drag:none}
+@keyframes thumb{from{opacity:0}to{opacity:1}}
 .reticle__tag,.reticle__rng{position:absolute;left:0;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap}
 .reticle__tag{top:-22px;color:#d8ffe8}.reticle__rng{bottom:-22px;color:#4dff9d}
 .hud--idle .reticle{animation:lock 3.2s ease-in-out infinite}
@@ -185,6 +187,7 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 
 /* reduced motion: no travel, no loops; everything simply fades */
 @media (prefers-reduced-motion:reduce){
+  .reticle__img{animation:none}
   .hud--idle .reticle,.hud--plotting .course,.hud--plotting .plot p,.hud--warping .jump{animation:none}
   .hud--plotting .plot p{opacity:1}
   .arrival__bg,.arrival__flash,.arrival__card{animation:fade .3s ease both}
