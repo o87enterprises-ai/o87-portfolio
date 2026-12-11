@@ -1,27 +1,7 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { SECTIONS, WORKS, type Work } from '../../data/works'
-
-/** A launched project, full screen, with the way back always in view. */
-function Viewer({ w, close }: { w: Work; close: () => void }) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    const cls = [[document.documentElement, 'lock'], [document.body, 'inside-mode']] as const
-    cls.forEach(([el, c]) => el.classList.add(c))
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('keydown', key); cls.forEach(([el, c]) => el.classList.remove(c)) }
-  }, [close])
-  return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={w.title} data-lenis-prevent>
-      <div className="viewer__bar">
-        <button type="button" className="btn btn--solid" onClick={close} autoFocus>← Portfolio</button>
-        <strong>{w.title}</strong>
-        <a className="btn" href={w.url} target="_blank" rel="noopener" aria-label="Open this site in a new tab">↗</a>
-      </div>
-      <iframe title={w.title + ' (live)'} src={w.url} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock" allow="fullscreen; autoplay; xr-spatial-tracking" referrerPolicy="no-referrer" />
-    </div>
-  )
-}
+import { Viewer } from '../Viewer'
 
 /** Every project as a plain list, directly under the hero: usable without touring the 3D room. */
 export function AllProjects() {
@@ -34,7 +14,7 @@ export function AllProjects() {
   }
   return (
     <section className="block" id="projects" aria-labelledby="proj-h">
-      <header><small>No 3D needed</small><h2 id="proj-h">All Projects</h2></header>
+      <header><small>The full star chart, as a list</small><h2 id="proj-h">All Projects</h2></header>
       {SECTIONS.map((s, k) => (
         <div key={s.name}>
           <h3 className="group">{s.name}</h3>

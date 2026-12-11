@@ -1,42 +1,76 @@
-import { useEffect, useState } from 'react'
-import { useStore } from './lib/store'
-import { CenterProjectCard } from './components/Hero/CenterProjectCard'
-import { CircularGallery } from './components/Hero/CircularGallery'
-import { HeroScene } from './components/Hero/HeroScene'
+import { useEffect, useRef, useState } from 'react'
+import { Arrival } from './components/Hud/Arrival'
+import { Hud } from './components/Hud/Hud'
+import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
 import { FeaturedTechnologies } from './components/Sections/FeaturedTechnologies'
-import { O87Footer } from './components/Footer/O87Footer'
-import { Caption } from './components/UI/Caption'
-import { Cursor } from './components/UI/Cursor'
-import { InsideBar } from './components/UI/InsideBar'
-import { Intro } from './components/UI/Intro'
+import { Scene } from './components/Viewport/Scene'
+import { cycle, engage, flight } from './lib/flight'
+import { scrollToId } from './lib/scroll'
+import { getState, useStore } from './lib/store'
+
+/** Swipe, side-scroll and arrow keys change target; Enter jumps. Vertical gestures still scroll the page. */
+function useHelm(stage: HTMLElement | null) {
+  useEffect(() => {
+    if (!stage) return
+    let x0 = 0, y0 = 0, down = false, last = 0
+    const pd = (e: PointerEvent) => { if (e.target instanceof Element && e.target.closest('button,a')) return; down = true; x0 = e.clientX; y0 = e.clientY }
+    const pu = (e: PointerEvent) => {
+      if (!down) return; down = false
+      const dx = e.clientX - x0, dy = e.clientY - y0
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) cycle(dx < 0 ? 1 : -1)
+    }
+    const wh = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) < 6 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return
+      e.preventDefault()
+      const now = performance.now(); if (now - last < 450) return
+      last = now; cycle(e.deltaX > 0 ? 1 : -1)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (getState().phase !== 'idle' || window.scrollY > 8) return
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (e.key === 'ArrowRight') { cycle(1); e.preventDefault() }
+      else if (e.key === 'ArrowLeft') { cycle(-1); e.preventDefault() }
+      else if (e.key === 'Enter' && (tag === 'BODY' || tag === 'SECTION')) { engage(); e.preventDefault() }
+    }
+    stage.addEventListener('pointerdown', pd); window.addEventListener('pointerup', pu)
+    stage.addEventListener('wheel', wh, { passive: false }); window.addEventListener('keydown', key)
+    return () => { stage.removeEventListener('pointerdown', pd); window.removeEventListener('pointerup', pu); stage.removeEventListener('wheel', wh); window.removeEventListener('keydown', key) }
+  }, [stage])
+}
 
 export default function App() {
   const [stage, setStage] = useState<HTMLElement | null>(null)
-  const [css, setCss] = useState<HTMLElement | null>(null)
   const phase = useStore((s) => s.phase)
+  const root = useRef<HTMLElement | null>(null)
   useEffect(() => { document.body.dataset.phase = phase }, [phase])
+  useEffect(() => {
+    if (!stage || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver((e) => { flight.visible = e[0].isIntersecting })
+    io.observe(stage)
+    return () => io.disconnect()
+  }, [stage])
+  useHelm(stage)
   return (
     <>
       <FloatingNav />
       <main>
-        <section className="stage" id="top" ref={setStage} aria-label="o87 gallery">
-          <div id="css3d" ref={setCss} aria-hidden="true" />
-          {stage && css ? <HeroScene stage={stage} cssHost={css} /> : null}
-          <Cursor />
-          <h1 className="sr">o87 Gallery</h1>
+        <section className="stage" id="top" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
+          <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
           <a className="sr" href="classic.html">Classic list view</a>
-          <Intro />
-          <CircularGallery />
-          <Caption />
-          <InsideBar />
+          <Scene stage={stage} />
+          <div className="cockpit" aria-hidden="true"><i /><i /><i /><i /></div>
+          <Hud />
+          <button type="button" className="down" aria-label="Scroll down to all projects" onClick={() => scrollToId('projects')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
         </section>
         <AllProjects />
-        <CenterProjectCard />
         <FeaturedTechnologies />
       </main>
       <O87Footer />
+      <Arrival />
     </>
   )
 }
