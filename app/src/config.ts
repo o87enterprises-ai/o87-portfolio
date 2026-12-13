@@ -13,4 +13,4 @@ export const isModest = () => {
 }
 export const prefersReduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export const COLORS = { background: '#02050b', cyan: '#6cf7ff', electric: '#00d4ff', violet: '#8a6bff', amber: '#ffc46b' }
+export const COLORS = { background: '#02050b', cyan: '#6cf7ff', electric: '#00d4ff', violet: '#8a6bff', lock: '#ff6bd6' }
