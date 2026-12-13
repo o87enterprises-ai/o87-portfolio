@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { TARGETS } from '../../lib/flight'
-import { galaxyFrag, planetFrag, planetVert, quadVert, ringFrag } from '../../shaders/cosmos'
+import { dotFrag, dotVert, galaxyFrag, planetFrag, planetVert, quadVert, ringFrag } from '../../shaders/cosmos'
 
 type U = Record<string, THREE.IUniform>
 const v3 = (hex: number) => new THREE.Color(hex).toArray() as [number, number, number]
@@ -57,8 +58,12 @@ const PLANETS: Planet[] = [
   { ang: 0.04, type: 2, a: 0x2a0d08, b: 0xc43a10, c: 0xffa63a, atm: 0xff6a2a, dist: 2600 },                       // lava world
 ]
 
+type Spin = { ball: THREE.Object3D; rate: number; moon?: { m: THREE.Object3D; r: number; speed: number; phase: number; tilt: number } }
+
 export function Planets({ u, octaves }: { u: U; octaves: number }) {
+  const spins = useRef<Spin[]>([])
   const groups = useMemo(() => {
+    spins.current = []
     const at = spots(PLANETS.length, 0.7, [0, 0.1, 0, 0.1, 0])
     return PLANETS.slice(0, at.length).map((p, i) => {
       const dir = at[i], radius = Math.tan(p.ang) * p.dist
@@ -73,6 +78,18 @@ export function Planets({ u, octaves }: { u: U; octaves: number }) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(radius, octaves > 2 ? 48 : 32, octaves > 2 ? 32 : 22), mat)
       ball.frustumCulled = false; ball.renderOrder = -4; ball.rotation.y = i
       g.add(ball)
+      const spin: Spin = { ball, rate: 0.02 + (i % 3) * 0.012 }
+      if (i < 2 || p.type === 0) {                                   // a moon on a slow, tilted orbit
+        const moonMat = new THREE.ShaderMaterial({
+          vertexShader: planetVert, fragmentShader: planetFrag, defines: { OCT: octaves },
+          uniforms: { uTime: u.uTime, uSun: { value: sun }, uA: col(0x6b6f78), uB: col(0xb9bcc4), uC: col(0xe8e9ee), uAtm: col(0x000000), uType: { value: 2 }, uSeed: { value: i * 1.7 + 9 } },
+        })
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.2, 20, 14), moonMat)
+        moon.frustumCulled = false; moon.renderOrder = -4
+        g.add(moon)
+        spin.moon = { m: moon, r: radius * (p.ring ? 2.9 : 2.3), speed: 0.12 + i * 0.03, phase: i * 2.1, tilt: 0.35 + i * 0.2 }
+      }
+      spins.current.push(spin)
       if (p.ring) {
         const rm = new THREE.ShaderMaterial({
           vertexShader: /* glsl */`varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -88,5 +105,90 @@ export function Planets({ u, octaves }: { u: U; octaves: number }) {
       return g
     })
   }, [u, octaves])
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime
+    for (const sp of spins.current) {
+      sp.ball.rotation.y += dt * sp.rate
+      const o = sp.moon
+      if (o) { const a = o.phase + t * o.speed; o.m.position.set(Math.cos(a) * o.r, Math.sin(a) * o.r * Math.sin(o.tilt), Math.sin(a) * o.r * Math.cos(o.tilt)) }
+    }
+  })
   return <>{groups.map((g) => <primitive key={g.id} object={g} />)}</>
+}
+
+
+const TRAIL = 16, R = 2200
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
+
+/** Life in the sky: shooting stars across the view, and satellites circling the ship. */
+export function Traffic({ u }: { u: U }) {
+  const sats = useMemo(() => Array.from({ length: 3 }, (_, i) => {
+    const axis = new THREE.Vector3(rand(-1, 1), rand(-0.4, 0.4) + (i === 0 ? 0.8 : 0), rand(-1, 1)).normalize()
+    const start = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0.3, 1, 0.2)).normalize()
+    return { axis, start, speed: rand(0.016, 0.03) * (i % 2 ? -1 : 1), phase: rand(0, 6.28), blink: i < 2 }
+  }), [])
+  const rig = useMemo(() => {
+    const mk = (n: number) => {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
+      g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n).fill(3), 1))
+      g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1))
+      g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3))
+      return g
+    }
+    const m = () => new THREE.ShaderMaterial({ vertexShader: dotVert, fragmentShader: dotFrag, uniforms: { uPx: u.uPx }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+    return { meteor: mk(TRAIL * 2), sat: mk(sats.length), meteorMat: m(), satMat: m() }
+  }, [u, sats])
+  useEffect(() => {
+    const t = rig.sat.getAttribute('aTint') as THREE.BufferAttribute, sz = rig.sat.getAttribute('aSize') as THREE.BufferAttribute
+    sats.forEach((_s, i) => { t.setXYZ(i, 0.85, 0.95, 1); sz.setX(i, 5) })
+    t.needsUpdate = sz.needsUpdate = true
+    const mt = rig.meteor.getAttribute('aTint') as THREE.BufferAttribute
+    for (let i = 0; i < TRAIL * 2; i++) mt.setXYZ(i, 0.7, 0.95, 1)
+    mt.needsUpdate = true
+  }, [rig, sats])
+
+  // two meteors in flight at most; each lives about a second and runs along the sky in front of the ship
+  const shots = useRef(Array.from({ length: 2 }, (_, i) => ({ t: -1, next: 1.5 + i * 3.2, head: new THREE.Vector3(), dir: new THREE.Vector3(), speed: 0 }))).current
+  const a = useRef({ q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3() }).current
+  useFrame((state, delta) => {
+    const now = state.clock.elapsedTime, dt = Math.min(0.1, delta)
+    // meteors
+    const pos = rig.meteor.getAttribute('position') as THREE.BufferAttribute, al = rig.meteor.getAttribute('aAlpha') as THREE.BufferAttribute, sz = rig.meteor.getAttribute('aSize') as THREE.BufferAttribute
+    shots.forEach((s, k) => {
+      if (s.t < 0 && now > s.next) {
+        const f = u.uFwd.value
+        a.v.set(rand(-0.55, 0.55), rand(-0.1, 0.5), rand(-0.2, 0.2)).add(f).normalize()          // start somewhere in view
+        s.head.copy(a.v)
+        s.dir.set(rand(-1, 1), rand(-0.7, 0.2), rand(-1, 1)).cross(a.v).normalize()               // tangent to the sky sphere
+        s.speed = rand(0.4, 0.7); s.t = 0
+      }
+      for (let j = 0; j < TRAIL; j++) {
+        const i = k * TRAIL + j
+        if (s.t < 0) { al.setX(i, 0); continue }
+        const back = j * 0.011, life = Math.min(1, s.t / 1.1)
+        a.w.copy(s.head).addScaledVector(s.dir, s.speed * s.t - back).normalize().multiplyScalar(R)
+        pos.setXYZ(i, a.w.x, a.w.y, a.w.z)
+        al.setX(i, (1 - j / TRAIL) * Math.sin(Math.PI * life) * (s.t - back / s.speed > 0 ? 1 : 0))
+        sz.setX(i, 4.5 - j * 0.22)
+      }
+      if (s.t >= 0) { s.t += dt || 0.016; if (s.t > 1.1) { s.t = -1; s.next = now + rand(5, 11) } }
+    })
+    pos.needsUpdate = al.needsUpdate = sz.needsUpdate = true
+    // satellites: great-circle orbits around the ship
+    const sp = rig.sat.getAttribute('position') as THREE.BufferAttribute, sa = rig.sat.getAttribute('aAlpha') as THREE.BufferAttribute
+    sats.forEach((s, i) => {
+      a.q.setFromAxisAngle(s.axis, s.phase + now * s.speed)
+      a.w.copy(s.start).applyQuaternion(a.q).multiplyScalar(R * 0.9)
+      sp.setXYZ(i, a.w.x, a.w.y, a.w.z)
+      sa.setX(i, s.blink ? 0.45 + 0.55 * Math.max(0, Math.sin(now * 1.7 + i * 2)) ** 3 : 0.8)       // glints as they turn
+    })
+    sp.needsUpdate = sa.needsUpdate = true
+  })
+  return (
+    <>
+      <points geometry={rig.meteor} material={rig.meteorMat} frustumCulled={false} renderOrder={2} />
+      <points geometry={rig.sat} material={rig.satMat} frustumCulled={false} renderOrder={2} />
+    </>
+  )
 }

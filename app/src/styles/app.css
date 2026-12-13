@@ -92,18 +92,10 @@ main>section:not(.stage){position:relative;z-index:1}
 main{padding-bottom:84px}
 
 /* ======================= spaceship viewport ======================= */
-.stage{position:relative;width:100%;height:100vh;height:100svh;min-height:520px;overflow:hidden;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;height:100vh;height:100svh;min-height:600px;display:flex;flex-direction:column;overflow:hidden;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .stage canvas{display:block;outline:none;touch-action:pan-y}
 
 /* window frame: dark hull around a rounded pane, glass sheen, corner bolts */
-.cockpit{position:absolute;inset:0;z-index:3;pointer-events:none}
-.cockpit::before{content:"";position:absolute;inset:clamp(8px,2.2vw,28px);border-radius:clamp(18px,4vw,56px);border:1px solid rgba(0,212,255,.35);
-  box-shadow:0 0 0 96px #000,inset 0 0 90px 10px rgba(0,0,0,.65),inset 0 0 0 5px rgba(0,10,22,.7),inset 0 0 24px rgba(0,212,255,.18),0 0 26px rgba(0,212,255,.25)}
-.cockpit i{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a6e,#0b121b);box-shadow:0 0 0 1px #000}
-.cockpit i:nth-child(1){left:calc(clamp(8px,2.2vw,28px) / 2 - 4px);top:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
-.cockpit i:nth-child(2){right:calc(clamp(8px,2.2vw,28px) / 2 - 4px);top:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
-.cockpit i:nth-child(3){left:calc(clamp(8px,2.2vw,28px) / 2 - 4px);bottom:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
-.cockpit i:nth-child(4){right:calc(clamp(8px,2.2vw,28px) / 2 - 4px);bottom:calc(clamp(8px,2.2vw,28px) / 2 - 4px)}
 
 /* HUD: avionics readouts, chamfered panels, a lock-on frame instead of a crosshair.
    B612 Mono (Airbus cockpit face) for data, Barlow Condensed for names. */
@@ -118,14 +110,6 @@ main{padding-bottom:84px}
 .hud--warping .hud__tl,.hud--warping .hud__tr{opacity:.25}
 
 /* contact tape: one tick per target; the selected one stands tall */
-.tape{position:absolute;left:50%;transform:translateX(-50%);top:calc(176px + env(safe-area-inset-top));width:min(86vw,420px);margin:0;padding:0;list-style:none;display:none;pointer-events:none}
-.tape li{flex:1;min-width:0}
-.tape button{pointer-events:auto;position:relative;display:block;width:100%;height:36px;padding:0;background:none;border:0;cursor:pointer}
-.tape button::before{content:"";position:absolute;left:50%;bottom:6px;width:1px;height:8px;background:rgba(0,212,255,.5);transition:height .25s,width .25s,background .25s}
-.tape button.on::before{width:2px;height:20px;background:var(--hud);box-shadow:0 0 10px var(--hud)}
-.tape button.on::after{content:"";position:absolute;left:50%;bottom:28px;margin-left:-4px;border:4px solid transparent;border-top:5px solid var(--hud);border-bottom:0}
-.tape button:focus-visible{outline:1px solid var(--hud);outline-offset:-3px}
-@media (max-width:1000px),(max-height:620px){.tape{display:flex}}
 
 /* target box + lock frame; the box follows the contact, the frame closes in on it */
 .reticle{pointer-events:none;cursor:pointer;position:absolute;left:0;top:0;width:clamp(180px,27vw,360px);aspect-ratio:16/9;opacity:0;transition:opacity .35s;will-change:transform}
@@ -177,7 +161,6 @@ main{padding-bottom:84px}
 @keyframes jump{0%{opacity:0;scale:.6}25%{opacity:.9}70%{opacity:.5;scale:2.2}100%{opacity:0;scale:3}}
 
 /* console: target readout + controls, cut like a cockpit panel */
-.console{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(clamp(34px,5.5vw,70px) + env(safe-area-inset-bottom));width:min(92vw,660px);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .console__mid{--cut:16px;position:relative;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:14px 18px 16px;text-align:left;
   background:rgba(0,212,255,.6);clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
 .console__mid::before{content:"";position:absolute;inset:1px;z-index:0;background:rgba(2,8,18,.86);clip-path:polygon(calc(var(--cut) - 1px) 0,100% 0,100% calc(100% - var(--cut) + 1px),calc(100% - var(--cut) + 1px) 100%,0 100%,0 calc(var(--cut) - 1px))}
@@ -204,19 +187,80 @@ main{padding-bottom:84px}
 .step:hover::before,.step:focus-visible::before{background:var(--hud)}
 .step:hover svg,.step:focus-visible svg{stroke:#03121c}
 .step:focus-visible{outline:none}
-.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(10px,2.6vw,34px) + env(safe-area-inset-bottom) - 8px);margin:0;width:max-content;max-width:86vw;text-align:center;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:rgba(234,255,255,.55);text-shadow:none}
-.down{position:absolute;z-index:6;right:clamp(18px,4vw,50px);bottom:calc(clamp(34px,5.5vw,70px) + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(0,10,22,.5);border:1.5px solid rgba(0,212,255,.55);cursor:pointer;padding:0;display:grid;place-items:center;box-shadow:0 0 12px rgba(0,212,255,.3);transition:opacity .4s}
 .down svg{width:22px;height:22px;fill:none;stroke:#eaffff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-phase="plotting"] .nav,body[data-phase="warping"] .nav{opacity:0;pointer-events:none}
 .nav{transition:opacity .4s}
 @media (max-width:700px){
   .hud dl{top:calc(92px + env(safe-area-inset-top));font-size:15px}
-  .tape{top:calc(158px + env(safe-area-inset-top))}
-  .console{gap:6px;bottom:calc(30px + env(safe-area-inset-bottom))}
   .console__mid{padding:12px 14px 14px}
   .step{width:40px;height:56px}.step svg{width:20px;height:20px}.down{display:none}
+  .console strong{font-size:clamp(34px,9.4vw,46px)}.engage{height:44px}
 }
 @media (max-height:560px){.console small,.hud dl{display:none}}
+
+/* ---- cockpit: the window is split into panes by canopy struts; instruments sit on the deck below ---- */
+.window{position:relative;flex:1 1 auto;min-height:340px;overflow:hidden;background:#000}
+.cockpit{--m:clamp(8px,2.2vw,28px);position:absolute;inset:0;z-index:3;pointer-events:none}
+.cockpit::before{content:"";position:absolute;left:var(--m);right:var(--m);top:var(--m);bottom:0;border-radius:clamp(18px,4vw,56px) clamp(18px,4vw,56px) 0 0;border:1px solid rgba(0,212,255,.35);border-bottom:0;
+  box-shadow:0 0 0 96px #000,inset 0 0 90px 10px rgba(0,0,0,.65),inset 0 0 0 5px rgba(2,8,18,.7),inset 0 0 24px rgba(0,212,255,.18),0 0 26px rgba(0,212,255,.25)}
+.cockpit i{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a5a6e,#0b121b);box-shadow:0 0 0 1px #000}
+.cockpit i:nth-of-type(1){left:calc(var(--m) / 2 - 4px);top:calc(var(--m) / 2 - 4px)}
+.cockpit i:nth-of-type(2){right:calc(var(--m) / 2 - 4px);top:calc(var(--m) / 2 - 4px)}
+.cockpit i:nth-of-type(3){left:calc(var(--m) / 2 - 4px);bottom:8px}
+.cockpit i:nth-of-type(4){right:calc(var(--m) / 2 - 4px);bottom:8px}
+.strut{position:absolute;top:0;bottom:0;width:clamp(12px,3vw,26px);background:linear-gradient(90deg,#04070c,#1b2636 40%,#0c121c 70%,#04070c);box-shadow:0 0 22px rgba(0,0,0,.85)}
+.strut::after{content:"";position:absolute;top:10%;bottom:0;left:50%;width:2px;margin-left:-1px;background:linear-gradient(var(--hud),transparent);opacity:.55}
+.strut--l{left:17%;transform:skewX(-7deg)}.strut--r{right:17%;transform:skewX(7deg)}
+@media (min-width:900px){.strut--l{left:25%}.strut--r{right:25%}}
+.window .down{right:clamp(18px,4vw,50px);bottom:16px}
+
+.deck{position:relative;flex:none;z-index:5;display:grid;gap:8px 10px;align-items:center;padding:16px clamp(12px,3vw,34px) calc(12px + env(safe-area-inset-bottom));
+  grid-template-columns:88px minmax(0,1fr) 88px;grid-template-areas:"con con con" "tape tape tape" "radar foot sys";
+  background:linear-gradient(#0d1420,#070b12 45%,#04070b);border-top:3px solid #1b2636;box-shadow:0 -1px 0 rgba(0,212,255,.4),0 -22px 40px rgba(0,0,0,.75);
+  background-image:linear-gradient(#0d1420,#070b12 45%,#04070b),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 7px);background-blend-mode:normal}
+.deck>.console{grid-area:con}.deck>.tape{grid-area:tape}.deck>.radar{grid-area:radar}.deck>.sys{grid-area:sys}.deck>.deck__foot{grid-area:foot}
+.console{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;max-width:640px;margin:0 auto}
+.tape{display:flex;margin:0;padding:0 2px;list-style:none;width:100%;max-width:640px;justify-self:center}
+.tape li{flex:1;min-width:0}
+.tape button{position:relative;display:block;width:100%;height:32px;padding:0;background:none;border:0;cursor:pointer}
+.tape button::before{content:"";position:absolute;left:50%;bottom:4px;width:1px;height:8px;background:rgba(0,212,255,.5);transition:height .25s,width .25s,background .25s}
+.tape button.on::before{width:2px;height:18px;background:var(--hud);box-shadow:0 0 10px var(--hud)}
+.tape button.on::after{content:"";position:absolute;left:50%;bottom:24px;margin-left:-4px;border:4px solid transparent;border-top:5px solid var(--hud);border-bottom:0}
+.tape button:focus-visible{outline:1px solid var(--hud);outline-offset:-3px}
+.deck button:disabled{cursor:default}
+.deck--plotting .step,.deck--warping .step,.deck--plotting .tape,.deck--warping .tape{opacity:.45}
+.engage:disabled{filter:none;animation:charge .5s steps(2) infinite}
+@keyframes charge{50%{background:var(--lock)}}
+.deck__foot{display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}
+.hint{margin:0;font-size:14px;line-height:1.1;letter-spacing:.05em;text-transform:uppercase;text-align:center;color:rgba(223,247,255,.62);text-shadow:none}
+.leds{display:none;gap:6px}
+.leds i{width:8px;height:8px;background:#10304a;box-shadow:inset 0 0 0 1px rgba(0,212,255,.4)}
+.leds i:nth-child(odd){background:var(--hud);box-shadow:0 0 8px var(--hud);animation:led 2.6s steps(2) infinite}
+.leds i:nth-child(3){background:var(--lock);box-shadow:0 0 8px var(--lock);animation-delay:-.9s}.leds i:nth-child(5){animation-delay:-1.7s}
+@keyframes led{50%{opacity:.25}}
+
+.screen{position:relative;overflow:hidden;color:var(--hud);background:radial-gradient(circle at 50% 40%,#082233,#030a12 75%);border:1px solid rgba(0,212,255,.45);border-radius:6px;box-shadow:inset 0 0 18px rgba(0,212,255,.25),0 0 14px rgba(0,212,255,.12);text-shadow:0 0 6px rgba(0,212,255,.5)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+.screen>b{display:none;position:absolute;left:8px;top:4px;font:400 14px var(--mono);letter-spacing:.12em;color:rgba(0,212,255,.7)}
+.radar{width:64px;height:64px;justify-self:center;border-radius:50%}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
+.radar svg circle{fill:none;stroke:rgba(0,212,255,.4);stroke-width:.8}.radar svg path{stroke:rgba(0,212,255,.3);stroke-width:.6}
+.radar svg .blip{fill:var(--hud);stroke:none}.radar svg .blip.on{fill:var(--lock);animation:blip 1s ease-in-out infinite}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(0,212,255,.5),transparent 26%);animation:sweep 4s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}@keyframes blip{50%{opacity:.25}}
+.sys{height:64px;padding:6px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px;letter-spacing:.04em}
+.sys p{margin:0;display:grid;grid-template-columns:2.4em 1fr 1.7em;align-items:center;gap:4px}
+.sys p span{color:rgba(0,212,255,.6)}.sys p u{text-decoration:none;text-align:right;color:#dff7ff}
+.bar{display:block;height:5px;background:rgba(0,212,255,.15)}
+.bar b{display:block;height:100%;background:var(--hud);box-shadow:0 0 8px var(--hud);transition:width .7s ease}
+.bar.a b{animation:drift 4.5s ease-in-out infinite alternate}@keyframes drift{from{opacity:.55}to{opacity:1}}
+@media (min-width:900px){
+  .deck{grid-template-columns:minmax(150px,1fr) minmax(380px,640px) minmax(150px,1fr);grid-template-areas:"radar con sys" "radar tape sys" "foot foot foot";padding-top:20px}
+  .radar{width:min(100%,170px);height:auto;aspect-ratio:1}
+  .sys{height:100%;min-height:150px;max-width:230px;padding:24px 12px 10px;gap:10px;font-size:15px}.sys p{gap:8px}.bar{height:7px}
+  .screen>b{display:block}.leds{display:flex}.hint{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.sweep,.blip.on,.leds i,.bar.a b,.engage:disabled{animation:none!important}}
 
 /* revealed project */
 .arrival{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:calc(14px + env(safe-area-inset-top)) 14px 14px;overflow:auto;background:#02050b}

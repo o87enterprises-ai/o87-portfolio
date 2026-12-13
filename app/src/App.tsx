@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Arrival } from './components/Hud/Arrival'
+import { Deck } from './components/Hud/Deck'
 import { Hud } from './components/Hud/Hud'
 import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
@@ -69,12 +70,15 @@ export default function App() {
         <section className="stage" id="top" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
           <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
           <a className="sr" href="classic.html">Classic list view</a>
-          <Scene stage={stage} />
-          <div className="cockpit" aria-hidden="true"><i /><i /><i /><i /></div>
-          <Hud />
-          <button type="button" className="down" aria-label="Scroll down to all projects" onClick={() => scrollToId('projects')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
+          <div className="window">
+            <Scene stage={stage} />
+            <div className="cockpit" aria-hidden="true"><b className="strut strut--l" /><b className="strut strut--r" /><i /><i /><i /><i /></div>
+            <Hud />
+            <button type="button" className="down" aria-label="Scroll down to all projects" onClick={() => scrollToId('projects')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          </div>
+          <Deck />
         </section>
         <AllProjects />
         <FeaturedTechnologies />
