@@ -58,7 +58,8 @@ export function Intro() {
       ctl = animate(0, 1, { duration: 4.4, ease: 'linear', onUpdate: apply, onComplete: () => setDone(true) })
       setSkip(() => () => ctl?.complete())
     }
-    const img = new Image(); img.onload = start; img.onerror = start; img.src = LOGO.src
+    let n = 0; const one = () => { if (++n === 2) start() }
+    for (const src of [LOGO.src, LOGO.bg]) { const img = new Image(); img.onload = one; img.onerror = one; img.src = src }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') ctl?.complete() }
     window.addEventListener('keydown', key)
     return () => { dead = true; ctl?.stop(); window.removeEventListener('keydown', key); html.classList.remove('intro-on'); html.style.removeProperty('--ip') }
@@ -69,7 +70,7 @@ export function Intro() {
   return createPortal(
     <div className="intro" ref={root} aria-hidden={false} onPointerDown={() => skip?.()}>
       <div className="intro__world" ref={world} style={{ width: W, height: H, left: `calc(50% - ${HOLE_C.x * s}px)`, top: `calc(50% - ${HOLE_C.y * s}px)`, transformOrigin: `${HOLE_C.x * s}px ${HOLE_C.y * s}px` }}>
-        <div className="intro__wall" aria-hidden="true" style={{ left: HOLE_C.x * s - g.Hx, top: HOLE_C.y * s - g.Hy, width: g.Hx * 2, height: g.Hy * 2, WebkitMaskImage: g.mask, maskImage: g.mask, ['--floor' as string]: g.floorPx + 'px' }} />
+        <div className="intro__wall" aria-hidden="true" style={{ backgroundImage: `url(${LOGO.bg})`, left: HOLE_C.x * s - g.Hx, top: HOLE_C.y * s - g.Hy, width: g.Hx * 2, height: g.Hy * 2, WebkitMaskImage: g.mask, maskImage: g.mask, ['--floor' as string]: g.floorPx + 'px' }} />
         <img className="intro__refl" aria-hidden="true" alt="" src={LOGO.src} draggable={false} style={{ left: 0, top: (2 * LOGO.floor - LOGO.h) * s, width: W, height: H, clipPath: `inset(0 0 ${(LOGO.h - LOGO.floor) * s}px 0)` }} />
         <img className="intro__logo" alt="o87" src={LOGO.src} draggable={false} style={{ width: W, height: H }} />
       </div>

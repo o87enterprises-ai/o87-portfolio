@@ -2,6 +2,7 @@
 export const LOGO = {
   w: 1536, h: 1024,
   src: 'logo-intro.webp',
+  bg: 'galaxy-intro.webp',
   /** centre of the solid artwork */
   cx: 794, cy: 502, solidW: 1036, solidH: 576,
   /** where the stage floor meets the wall, just under the logo */
