@@ -3,10 +3,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { isCoarse } from './config'
 import { initScroll } from './lib/scroll'
-import '@fontsource/b612-mono/latin-400.css'
-import '@fontsource/b612-mono/latin-700.css'
-import '@fontsource/barlow-condensed/latin-600.css'
-import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/vt323/latin-400.css'
+import '@fontsource/press-start-2p/latin-400.css'
 import './styles/app.css'
 
 function hasWebGL() {
