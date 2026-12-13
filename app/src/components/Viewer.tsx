@@ -11,7 +11,7 @@ export function Viewer({ w, close }: { w: Work; close: () => void }) {
     return () => { document.removeEventListener('keydown', key, true); cls.forEach(([el, c]) => el.classList.remove(c)) }
   }, [close])
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={w.title} data-lenis-prevent>
+    <div className="viewer viewer--land" role="dialog" aria-modal="true" aria-label={w.title} data-lenis-prevent>
       <div className="viewer__bar">
         <button type="button" className="btn btn--solid" onClick={close} autoFocus>← Back</button>
         <strong>{w.title}</strong>

@@ -155,12 +155,10 @@ function Flight({ u, reduced }: { u: U; reduced: boolean }) {
     const r = flight.reticle
     if (r) {
       tmp.copy(tg.pos).project(cam)
-      const on = tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15 && s.phase !== 'warping' && s.phase !== 'arrived'
+      const on = tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15 && s.phase !== 'warping' && s.phase !== 'arrived' && s.phase !== 'inside'
       const x = (tmp.x * 0.5 + 0.5) * size.width, y = (-tmp.y * 0.5 + 0.5) * size.height
       r.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
       r.style.opacity = on ? '1' : '0'
-      const c = flight.course
-      if (c) { c.setAttribute('x2', String(x)); c.setAttribute('y2', String(y)); c.setAttribute('x1', String(size.width / 2)); c.setAttribute('y1', String(size.height)) }
     }
   })
   useEffect(() => { inv() }, [phase, inv])
@@ -210,7 +208,7 @@ export function Scene({ stage }: { stage: HTMLElement | null }) {
     io.observe(stage)
     return () => io.disconnect()
   }, [stage])
-  const live = onScreen && phase !== 'arrived' && !reduced
+  const live = onScreen && phase !== 'arrived' && phase !== 'inside' && !reduced
   return (
     <Canvas
       flat
