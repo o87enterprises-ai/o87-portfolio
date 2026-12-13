@@ -6,7 +6,9 @@ import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
 import { FeaturedTechnologies } from './components/Sections/FeaturedTechnologies'
 import { Scene } from './components/Viewport/Scene'
-import { cycle, engage, flight } from './lib/flight'
+import { Viewer } from './components/Viewer'
+import { WORKS } from './data/works'
+import { cycle, engage, flight, leaveSite, resumeFromSite } from './lib/flight'
 import { scrollToId } from './lib/scroll'
 import { getState, useStore } from './lib/store'
 
@@ -43,8 +45,16 @@ function useHelm(stage: HTMLElement | null) {
 export default function App() {
   const [stage, setStage] = useState<HTMLElement | null>(null)
   const phase = useStore((s) => s.phase)
+  const idx = useStore((s) => s.idx)
   const root = useRef<HTMLElement | null>(null)
   useEffect(() => { document.body.dataset.phase = phase }, [phase])
+  // back from a site that was opened in this tab (fresh load, or restored from the back/forward cache)
+  useEffect(() => {
+    resumeFromSite()
+    const show = (e: PageTransitionEvent) => { if (e.persisted) resumeFromSite() }
+    window.addEventListener('pageshow', show)
+    return () => window.removeEventListener('pageshow', show)
+  }, [])
   useEffect(() => {
     if (!stage || !('IntersectionObserver' in window)) return
     const io = new IntersectionObserver((e) => { flight.visible = e[0].isIntersecting })
@@ -71,6 +81,7 @@ export default function App() {
       </main>
       <O87Footer />
       <Arrival />
+      {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
   )
 }

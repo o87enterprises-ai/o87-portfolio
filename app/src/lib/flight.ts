@@ -1,14 +1,13 @@
 import * as THREE from 'three'
 import { PLOT_MS, WARP_MS, prefersReduced } from '../config'
-import { WORKS } from '../data/works'
-import { getState, setState } from './store'
+import { WORKS, type Work } from '../data/works'
+import { getState, setState, type Phase } from './store'
 
 /** Shared, mutable flight data: read every frame by the scene, never triggers a React render. */
 export const flight = {
   warp: 0,                 // 0..1 wormhole intensity
   phaseAt: 0,              // performance.now() when the current phase began
   reticle: null as HTMLElement | null,   // DOM brackets that follow the target on screen
-  course: null as SVGLineElement | null, // plotted course line
   visible: true,
 }
 
@@ -24,7 +23,7 @@ export const TARGETS = WORKS.map((_w, i) => {
 
 let timers: number[] = []
 const clear = () => { timers.forEach(clearTimeout); timers = [] }
-const go = (phase: 'idle' | 'plotting' | 'warping' | 'arrived') => { flight.phaseAt = performance.now(); setState({ phase }) }
+const go = (phase: Phase) => { flight.phaseAt = performance.now(); setState({ phase }) }
 
 export function cycle(dir: 1 | -1) {
   const s = getState()
@@ -37,22 +36,51 @@ export function pick(i: number) {
   setState({ idx: i, touched: true })
 }
 
-/** Plot a course to the selected target, jump through the wormhole, then reveal the project. */
+const RETURN_KEY = 'o87:return'
+const frameable = (w: Work) => w.embed !== false && !w.off
+
+/** The jump is over: land straight on the live site, with no card in between. */
+function land() { flight.warp = 0; openSite() }
+
+function openSite() {
+  const w = WORKS[getState().idx]
+  if (frameable(w)) return go('inside')
+  if (w.off) return go('arrived')            // nothing live to land on: show the card
+  // the site refuses framing: leave in this tab, and the card waits for us on the way back
+  try { sessionStorage.setItem(RETURN_KEY, String(getState().idx)) } catch { /* private mode */ }
+  go('arrived')
+  window.location.assign(w.url)
+}
+
+/** Coming back to the page from a site that could not be framed: show the card, not the cold bridge. */
+export function resumeFromSite() {
+  let v: string | null = null
+  try { v = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY) } catch { /* ignore */ }
+  const i = v === null ? -1 : Number(v)
+  if (Number.isInteger(i) && i >= 0 && i < WORKS.length) { clear(); flight.warp = 0; setState({ idx: i, touched: true }); go('arrived') }
+}
+
+/** Lock on to the selected target, jump through the wormhole, and land on the live site. */
 export function engage() {
   if (getState().phase !== 'idle') return
   setState({ touched: true })
   clear()
-  if (prefersReduced()) {            // no travel animation: a short fade, then the project
+  if (prefersReduced()) {            // no travel animation: a short lock readout, then the site
     go('plotting')
-    timers.push(window.setTimeout(() => { flight.warp = 0; go('arrived') }, 700))
+    timers.push(window.setTimeout(land, 700))
     return
   }
   go('plotting')
   timers.push(window.setTimeout(() => go('warping'), PLOT_MS))
-  timers.push(window.setTimeout(() => { flight.warp = 0; go('arrived') }, PLOT_MS + WARP_MS))
+  timers.push(window.setTimeout(land, PLOT_MS + WARP_MS))
 }
 
-/** Back to the bridge from a revealed project. */
+/** Open the live site again from the card. */
+export const enterSite = openSite
+/** Leave the live site: the card appears now, and only now. */
+export function leaveSite() { go('arrived') }
+
+/** Back to the bridge from the card. */
 export function returnToBridge() {
   clear()
   flight.warp = 0

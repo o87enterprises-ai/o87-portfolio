@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { AUTO_MS } from '../../config'
+import { useAnimate } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { AUTO_MS, PLOT_MS } from '../../config'
 import { SECTIONS, WORKS } from '../../data/works'
 import { TARGETS, cycle, engage, flight, pick } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
@@ -18,8 +19,29 @@ export function Hud() {
   const phase = useStore((s) => s.phase)
   const touched = useStore((s) => s.touched)
   const reduced = useReduced()
-  const ret = useRef<HTMLDivElement>(null), course = useRef<SVGLineElement>(null)
-  useEffect(() => { flight.reticle = ret.current; flight.course = course.current; return () => { flight.reticle = null; flight.course = null } }, [])
+  const ret = useRef<HTMLDivElement>(null)
+  const [frame, animate] = useAnimate<HTMLDivElement>()
+  const [stage, setStage] = useState<'track' | 'search' | 'lock'>('track')
+  useEffect(() => { flight.reticle = ret.current; return () => { flight.reticle = null } }, [])
+  // Missile-lock sequence. SEARCH: wide frame sweeps in. TRACK: it ratchets down in steps. LOCK: it snaps onto the target and flashes.
+  // Idle: a quick re-acquire every time the target changes.
+  useEffect(() => {
+    const f = frame.current
+    if (!f) return
+    const ids: number[] = []
+    const stop: Array<{ stop: () => void }> = []
+    if (phase === 'plotting' && !reduced) {
+      const T = PLOT_MS
+      setStage('search')
+      ids.push(window.setTimeout(() => setStage('track'), T * 0.22), window.setTimeout(() => setStage('lock'), T * 0.66))
+      stop.push(animate(f, { scale: [1.7, 1.7, 1.42, 1.42, 1.2, 1.2, 1.06, 0.93, 1], opacity: [0, 0.75, 0.85, 0.85, 0.95, 1, 1, 1, 1] },
+        { duration: T / 1000, times: [0, 0.12, 0.3, 0.42, 0.52, 0.64, 0.66, 0.72, 0.8], ease: 'easeOut' }))
+    } else if (phase === 'idle' && !reduced) {
+      setStage('track')
+      stop.push(animate(f, { scale: [1.32, 1], opacity: [0.2, 1] }, { duration: 0.42, ease: [0.2, 0.8, 0.2, 1] }))
+    } else { setStage(phase === 'plotting' ? 'lock' : 'track'); f.style.transform = ''; f.style.opacity = '1' }
+    return () => { ids.forEach(clearTimeout); stop.forEach((a) => a.stop()) }
+  }, [idx, phase, reduced, animate, frame])
   // until the visitor takes the helm, the ship cycles through the targets on its own
   useEffect(() => {
     if (touched || reduced) return
@@ -30,16 +52,32 @@ export function Hud() {
   const busy = phase !== 'idle'
   return (
     <div className={'hud hud--' + phase} aria-label="Ship display">
-      <div className="hud__tl" aria-hidden="true"><b>O87 · VESSEL MERIDIAN</b><span>SYS NOMINAL</span><span>DRIVE {phase === 'idle' ? 'STANDBY' : phase === 'plotting' ? 'CHARGING' : 'ENGAGED'}</span></div>
-      <div className="hud__tr" aria-hidden="true"><b>{WORKS.length} CONTACTS</b><span>SECTOR {pad(w.sec + 1)}</span><span>BRG {bearing(idx)}</span></div>
+      <dl className="hud__tl" aria-hidden="true">
+        <div><dt>VSL</dt><dd>MERIDIAN</dd></div>
+        <div><dt>SYS</dt><dd>NOMINAL</dd></div>
+        <div><dt>DRV</dt><dd>{phase === 'idle' ? 'STANDBY' : phase === 'plotting' ? 'CHARGING' : 'ENGAGED'}</dd></div>
+      </dl>
+      <dl className="hud__tr" aria-hidden="true">
+        <div><dt>CTC</dt><dd>{pad(WORKS.length)}</dd></div>
+        <div><dt>SEC</dt><dd>{pad(w.sec + 1)}</dd></div>
+        <div><dt>BRG</dt><dd>{bearing(idx)}</dd></div>
+      </dl>
 
-      <div className="reticle" ref={ret} aria-hidden="true">
-        {w.img ? <img key={w.n} className="reticle__img" src={w.img} alt="" decoding="async" draggable={false} /> : null}
-        <i /><i /><i /><i />
+      <div className={'reticle reticle--' + stage} ref={ret} aria-hidden="true">
+        <div className="reticle__pic">{w.img ? <img key={w.n} className="reticle__img" src={w.img} alt="" decoding="async" draggable={false} /> : null}</div>
+        <div className="lockframe" ref={frame}>
+          <i /><i /><i /><i />
+          <u /><u /><u /><u />
+        </div>
         <span className="reticle__tag">{w.title}</span>
-        <span className="reticle__rng">{t.ly} LY</span>
+        <span className="reticle__rng"><em>{stage === 'lock' ? 'LOCK' : stage === 'search' ? 'SRCH' : 'TRK'}</em> {t.ly} LY</span>
       </div>
-      <svg className="course" aria-hidden="true"><line ref={course} /></svg>
+
+      <ol className="tape" aria-label="Contacts" hidden={busy}>
+        {WORKS.map((x, i) => (
+          <li key={x.n}><button type="button" className={i === idx ? 'on' : ''} aria-label={x.title} aria-current={i === idx} onClick={() => pick(i)} /></li>
+        ))}
+      </ol>
 
       <ol className="rail" aria-label="Targets" hidden={busy}>
         {WORKS.map((x, i) => (
@@ -48,23 +86,23 @@ export function Hud() {
       </ol>
 
       <div className="plot" aria-hidden="true">
-        <p>Target locked · {w.title}</p>
-        <p>Plotting course · {t.ly} light-years</p>
-        <p>Spooling drive</p>
+        <p><span>TGT</span>{w.title}</p>
+        <p><span>RNG</span>{t.ly} light-years</p>
+        <p><span>DRV</span>Spooling</p>
       </div>
       <div className="jump" aria-hidden="true">JUMP</div>
 
       <div className="console" hidden={busy}>
-        <button type="button" className="step" aria-label="Previous target" onClick={() => cycle(-1)}>←</button>
+        <button type="button" className="step" aria-label="Previous target" onClick={() => cycle(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
         <div className="console__mid" aria-live="polite">
-          <small>Target {pad(idx + 1)} / {pad(WORKS.length)} · {sec.name} · {w.tag}</small>
+          <small><b>TGT {pad(idx + 1)}/{pad(WORKS.length)}</b><span>{w.tag}</span></small>
           <strong>{w.title}</strong>
-          <span className="console__meta"><i className={'dot ' + w.st} />{w.st === 'live' ? 'Live' : 'In development'} · {t.ly} LY</span>
-          <button id="engage" type="button" className="engage" onClick={engage}>Plot course &amp; jump</button>
+          <span className="console__meta"><i className={'dot ' + w.st} />{w.st === 'live' ? 'LIVE' : 'IN DEV'}<s />{sec.name}<s />{t.ly} LY</span>
+          <button id="engage" type="button" className="engage" onClick={engage}><span>Lock &amp; jump</span></button>
         </div>
-        <button type="button" className="step" aria-label="Next target" onClick={() => cycle(1)}>→</button>
+        <button type="button" className="step" aria-label="Next target" onClick={() => cycle(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
       </div>
-      <p className="hint" hidden={busy}>{touched ? '← → change target · Enter to jump' : 'Scanning contacts · swipe or use ← → to take the helm'}</p>
+      <p className="hint" hidden={busy}>{touched ? 'SWIPE / ← → SELECT · ENTER LOCK' : 'SCANNING · SWIPE OR ← → TO TAKE THE HELM'}</p>
     </div>
   )
 }
