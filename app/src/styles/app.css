@@ -285,3 +285,53 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 .stage,.stage *{-webkit-tap-highlight-color:transparent}
 .stage ::selection,.hud ::selection{background:transparent}
 .stage canvas{-webkit-user-select:none;user-select:none}
+
+/* ───────── Opening shot: push through the "8" of the logo, from a film set into the cockpit ───────── */
+html.intro-on,html.intro-on body{overflow:hidden;overscroll-behavior:none}
+html.intro-on #root{transform:scale(calc(.55 + .45 * var(--ip,0)));transform-origin:50% 50%;will-change:transform}
+.intro{position:fixed;inset:0;z-index:9000;overflow:hidden;touch-action:none;cursor:pointer;contain:layout paint}
+.intro__world{position:absolute;will-change:transform}
+.intro__wall{position:absolute;will-change:transform;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0) 28%),
+    linear-gradient(180deg,transparent calc(var(--floor) - 2px),#07101a calc(var(--floor) - 2px),#0d1a28 calc(var(--floor) + 40px),#04080e 100%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 190px),
+    radial-gradient(70% 55% at 50% 42%,#162536 0,#0b1522 55%,#060b13 100%);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.intro__logo,.intro__refl{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.intro__refl{transform:scaleY(-1);opacity:.16;filter:blur(1.5px);-webkit-mask-image:linear-gradient(0deg,#000,transparent 70%);mask-image:linear-gradient(0deg,#000,transparent 70%)}
+.intro__fore{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity}
+.intro__fore svg{position:absolute;overflow:visible}
+.lamp{width:min(26vw,150px);height:auto;bottom:-6%}
+.lamp--l{left:-3%;transform:rotate(8deg)}
+.lamp--r{right:-3%;transform:scaleX(-1) rotate(8deg)}
+.lamp path{fill:#05080d;stroke:#1b2a3d;stroke-width:3}
+.lamp .leg{fill:none;stroke:#0b121c;stroke-width:6}
+.lamp .lens{fill:#dff8ff;stroke:none;opacity:0}
+.beam{position:absolute;top:-5%;width:70vw;height:70vh;opacity:0;mix-blend-mode:screen;pointer-events:none;
+  background:conic-gradient(from 180deg at 0% 30%,transparent 0 20deg,rgba(150,220,255,.20) 28deg,transparent 52deg)}
+.beam--l{left:0}
+.beam--r{right:0;transform:scaleX(-1)}
+.boom{width:min(70vw,360px);height:auto;top:6%;right:-6%}
+.boom .pole{stroke:#05080d;stroke-width:5;stroke-linecap:round}
+.boom .mic{fill:#0a0f17;stroke:#26384f;stroke-width:3}
+.slate{position:absolute;left:5%;bottom:5%;padding:8px 12px 9px;border:2px solid #cfe9f7;background:#05080d;color:#cfe9f7;
+  display:grid;gap:4px;font:400 .9rem/1 var(--mono);letter-spacing:.14em;transform:rotate(-4deg);
+  background-image:repeating-linear-gradient(135deg,#cfe9f7 0 10px,#05080d 10px 20px);background-size:100% 10px;background-repeat:no-repeat}
+.slate b{font:400 .6rem/1.3 var(--pixel);margin-top:12px;color:#fff;letter-spacing:.06em}
+.slate span{opacity:.8}
+.rec{display:flex!important;align-items:center;gap:6px;color:#ff5470}
+.rec i{width:9px;height:9px;border-radius:50%;background:#ff3355;animation:introrec 1s steps(2) infinite}
+.intro__vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 45%,rgba(0,0,0,.78) 100%)}
+.intro__boot{position:absolute;inset:0;background:#000;pointer-events:none;opacity:1;transition:opacity .45s ease .05s}
+.intro.live .intro__boot{opacity:0}
+.intro.live .lamp .lens{animation:introlens .5s steps(5,end) .35s forwards}
+.intro.live .beam{animation:introbeam .9s ease-out .4s forwards}
+.intro__skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;
+  background:rgba(2,6,12,.7);color:#cfe9f7;border:1px solid rgba(0,212,255,.55);padding:9px 12px;font:400 .6rem/1 var(--pixel);letter-spacing:.08em;
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));cursor:pointer}
+.intro__skip:focus-visible{outline:2px solid var(--hud);outline-offset:2px}
+@keyframes introlens{0%{opacity:0}30%{opacity:.9}45%{opacity:.2}70%{opacity:1}100%{opacity:1}}
+@keyframes introbeam{0%{opacity:0}35%{opacity:.7}50%{opacity:.35}100%{opacity:1}}
+@keyframes introrec{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.intro{display:none}html.intro-on #root{transform:none}}

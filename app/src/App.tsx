@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Arrival } from './components/Hud/Arrival'
 import { Deck } from './components/Hud/Deck'
+import { Intro } from './components/Intro/Intro'
 import { Hud } from './components/Hud/Hud'
 import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
@@ -85,6 +86,7 @@ export default function App() {
       </main>
       <O87Footer />
       <Arrival />
+      <Intro />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
   )
