@@ -170,7 +170,7 @@ main{padding-bottom:84px}
 .console small{display:flex;justify-content:space-between;gap:10px;font:400 14px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(234,255,255,.62)}
 .console small b{font-weight:400;color:var(--hud)}
 .console small span{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.console strong{font:400 clamp(26px,7.4vw,34px)/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#e8fbff;text-shadow:0 0 6px rgba(0,212,255,.9),0 0 18px rgba(0,212,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.console strong{font:400 clamp(20px,5.8vw,30px)/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#e8fbff;text-shadow:0 0 6px rgba(0,212,255,.9),0 0 18px rgba(0,212,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .console strong::before{content:"> ";color:var(--lock);text-shadow:0 0 8px var(--lock)}
 .console strong::after{content:"";display:inline-block;width:.5em;height:.78em;margin-left:.2em;vertical-align:-.04em;background:var(--hud);box-shadow:0 0 8px var(--hud);animation:cursor 1.05s steps(1) infinite}
 @keyframes cursor{50%{opacity:0}}
@@ -293,7 +293,6 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 
 /* ───────── Opening shot: push through the "8" of the logo, from a film set into the cockpit ───────── */
 html.intro-on,html.intro-on body{overflow:hidden;overscroll-behavior:none}
-html.intro-on #root{transform:scale(calc(.55 + .45 * var(--ip,0)));transform-origin:50% 50%;will-change:transform}
 .intro{position:fixed;inset:0;z-index:9000;overflow:hidden;touch-action:none;cursor:pointer;contain:layout paint}
 .intro__world{position:absolute;will-change:transform}
 .intro__wall{position:absolute;will-change:transform;background-color:#04060d;background-size:cover;background-position:62% 45%;background-repeat:no-repeat;
@@ -317,9 +316,6 @@ html.intro-on #root{transform:scale(calc(.55 + .45 * var(--ip,0)));transform-ori
   background:conic-gradient(from 180deg at 0% 30%,transparent 0 20deg,rgba(150,220,255,.20) 28deg,transparent 52deg)}
 .beam--l{left:0}
 .beam--r{right:0;transform:scaleX(-1)}
-.boom{width:min(70vw,360px);height:auto;top:6%;right:-6%}
-.boom .pole{stroke:#05080d;stroke-width:5;stroke-linecap:round}
-.boom .mic{fill:#0a0f17;stroke:#26384f;stroke-width:3}
 .slate{position:absolute;left:5%;bottom:5%;padding:8px 12px 9px;border:2px solid #cfe9f7;background:#05080d;color:#cfe9f7;
   display:grid;gap:4px;font:400 .9rem/1 var(--mono);letter-spacing:.14em;transform:rotate(-4deg);
   background-image:repeating-linear-gradient(135deg,#cfe9f7 0 10px,#05080d 10px 20px);background-size:100% 10px;background-repeat:no-repeat}
@@ -339,5 +335,5 @@ html.intro-on #root{transform:scale(calc(.55 + .45 * var(--ip,0)));transform-ori
 @keyframes introlens{0%{opacity:0}30%{opacity:.9}45%{opacity:.2}70%{opacity:1}100%{opacity:1}}
 @keyframes introbeam{0%{opacity:0}35%{opacity:.7}50%{opacity:.35}100%{opacity:1}}
 @keyframes introrec{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.intro{display:none}html.intro-on #root{transform:none}}
+@media (prefers-reduced-motion:reduce){.intro{display:none}}
 .deck,.console,.hint{font-family:var(--mono)}

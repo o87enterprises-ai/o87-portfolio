@@ -41,7 +41,7 @@ export function Intro() {
   useEffect(() => {
     if (!play || !g) return
     const html = document.documentElement
-    html.classList.add('intro-on'); html.style.setProperty('--ip', '0')
+    html.classList.add('intro-on')
     try { sessionStorage.setItem(SEEN, '1') } catch { /* private mode */ }
     let ctl: { stop: () => void; complete: () => void } | null = null, dead = false
     const apply = (t: number) => {
@@ -49,7 +49,6 @@ export function Intro() {
       if (world.current) world.current.style.transform = `translate(${g.dx * (1 - m)}px,${g.dy * (1 - m)}px) scale(${k})`
       if (fore.current) { fore.current.style.transform = `scale(${Math.pow(k, 1.7)})`; fore.current.style.opacity = String(1 - smooth(0.06, 0.5, q)) }
       if (vig.current) vig.current.style.opacity = String(1 - smooth(0.3, 0.9, q))
-      html.style.setProperty('--ip', String(e))
     }
     apply(0)
     const start = () => {
@@ -62,7 +61,7 @@ export function Intro() {
     for (const src of [LOGO.src, LOGO.bg]) { const img = new Image(); img.onload = one; img.onerror = one; img.src = src }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') ctl?.complete() }
     window.addEventListener('keydown', key)
-    return () => { dead = true; ctl?.stop(); window.removeEventListener('keydown', key); html.classList.remove('intro-on'); html.style.removeProperty('--ip') }
+    return () => { dead = true; ctl?.stop(); window.removeEventListener('keydown', key); html.classList.remove('intro-on'); window.dispatchEvent(new Event('resize')) }
   }, [play, g])
 
   if (!play || done || !g) return null
@@ -79,7 +78,6 @@ export function Intro() {
         <i className="beam beam--l" /><i className="beam beam--r" />
         <svg className="lamp lamp--l" viewBox="0 0 120 210"><path d="M8 12 114 0v92L8 80Z" /><rect className="lens" x="4" y="16" width="9" height="60" /><path className="leg" d="M62 88v122M62 150 20 208M62 150l42 58" /></svg>
         <svg className="lamp lamp--r" viewBox="0 0 120 210"><path d="M8 12 114 0v92L8 80Z" /><rect className="lens" x="4" y="16" width="9" height="60" /><path className="leg" d="M62 88v122M62 150 20 208M62 150l42 58" /></svg>
-        <svg className="boom" viewBox="0 0 300 80"><path className="pole" d="M300 4 70 44" /><ellipse className="mic" cx="52" cy="48" rx="34" ry="15" /></svg>
         <div className="slate"><span className="rec"><i />REC</span><b>SCENE 87</b><span>TAKE 1 · o87 STUDIOS</span></div>
       </div>
       <div className="intro__vig" ref={vig} aria-hidden="true" />
