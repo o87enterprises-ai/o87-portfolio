@@ -160,6 +160,7 @@ function Flight({ u, reduced }: { u: U; reduced: boolean }) {
       const x = (tmp.x * 0.5 + 0.5) * size.width, y = (-tmp.y * 0.5 + 0.5) * size.height
       r.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
       r.style.opacity = on ? '1' : '0'
+      r.style.pointerEvents = on && s.phase === 'idle' ? 'auto' : 'none'   // tap the target box to jump
     }
   })
   useEffect(() => { inv() }, [phase, inv])

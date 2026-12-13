@@ -19,7 +19,7 @@ export function Hud() {
   const phase = useStore((s) => s.phase)
   const touched = useStore((s) => s.touched)
   const reduced = useReduced()
-  const ret = useRef<HTMLDivElement>(null)
+  const ret = useRef<HTMLDivElement>(null), tap = useRef<{ x: number; y: number } | null>(null)
   const [frame, animate] = useAnimate<HTMLDivElement>()
   const [stage, setStage] = useState<'track' | 'search' | 'lock'>('track')
   useEffect(() => { flight.reticle = ret.current; return () => { flight.reticle = null } }, [])
@@ -63,7 +63,9 @@ export function Hud() {
         <div><dt>BRG</dt><dd>{bearing(idx)}</dd></div>
       </dl>
 
-      <div className={'reticle reticle--' + stage} ref={ret} aria-hidden="true">
+      <div className={'reticle reticle--' + stage} ref={ret} aria-hidden="true"
+        onPointerDown={(e) => { tap.current = { x: e.clientX, y: e.clientY } }}
+        onClick={(e) => { const t = tap.current; if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) engage() }}>
         <div className="reticle__pic">{w.img ? <img key={w.n} className="reticle__img" src={w.img} alt="" decoding="async" draggable={false} /> : null}</div>
         <div className="lockframe" ref={frame}>
           <i /><i /><i /><i />
