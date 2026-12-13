@@ -8,6 +8,7 @@ import { useReduced } from '../../lib/useReduced'
 import { beaconFrag, beaconVert, starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
 import { tunnelFrag, tunnelVert } from '../../shaders/wormhole'
 import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
+import { Galaxies, Planets } from './Cosmos'
 
 /** Bloom + chromatic aberration are desktop-only, so phones never download them. */
 const Effects = lazy(() => import('./Effects'))
@@ -187,6 +188,8 @@ function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onS
       <Flight u={u} reduced={reduced} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
+      <Galaxies u={u} />
+      <Planets u={u} octaves={mob || low ? 2 : 3} />
       <Stars u={u} count={count} />
       <Beacons u={u} idx={idx} />
       <Tunnel u={u} />
