@@ -75,3 +75,13 @@ void main(){
   float a = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.9, 1.0, t)) * (0.35 + 0.5 * band) * (1.0 - gap * 0.92);
   gl_FragColor = vec4(mix(uA, uB, band) * 0.95, a * 0.9);
 }`
+
+
+/** Round soft points in screen pixels: meteor trails and satellites. */
+export const dotVert = /* glsl */`
+attribute float aSize, aAlpha; attribute vec3 aTint; uniform float uPx; varying float vA; varying vec3 vT;
+void main(){ vA = aAlpha; vT = aTint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uPx; }`
+export const dotFrag = /* glsl */`
+precision highp float;
+varying float vA; varying vec3 vT;
+void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vT * (0.6 + a), a * a * vA); }`

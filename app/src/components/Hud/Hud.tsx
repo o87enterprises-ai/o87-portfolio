@@ -1,7 +1,7 @@
 import { useAnimate } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { AUTO_MS, PLOT_MS } from '../../config'
-import { SECTIONS, WORKS } from '../../data/works'
+import { WORKS } from '../../data/works'
 import { TARGETS, cycle, engage, flight, pick } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
@@ -48,7 +48,7 @@ export function Hud() {
     const id = window.setInterval(() => { if (!document.hidden && getState().phase === 'idle' && !getState().touched && flight.visible) cycle(1) }, AUTO_MS)
     return () => clearInterval(id)
   }, [touched, reduced])
-  const w = WORKS[idx], t = TARGETS[idx], sec = SECTIONS[w.sec]
+  const w = WORKS[idx], t = TARGETS[idx]
   const busy = phase !== 'idle'
   return (
     <div className={'hud hud--' + phase} aria-label="Ship display">
@@ -75,12 +75,6 @@ export function Hud() {
         <span className="reticle__rng"><em>{stage === 'lock' ? 'LOCK' : stage === 'search' ? 'SRCH' : 'TRK'}</em> {t.ly} LY</span>
       </div>
 
-      <ol className="tape" aria-label="Contacts" hidden={busy}>
-        {WORKS.map((x, i) => (
-          <li key={x.n}><button type="button" className={i === idx ? 'on' : ''} aria-label={x.title} aria-current={i === idx} onClick={() => pick(i)} /></li>
-        ))}
-      </ol>
-
       <ol className="rail" aria-label="Targets" hidden={busy}>
         {WORKS.map((x, i) => (
           <li key={x.n}><button type="button" className={i === idx ? 'on' : ''} aria-current={i === idx} onClick={() => pick(i)}><b>{pad(i + 1)}</b><span>{x.title}</span></button></li>
@@ -94,17 +88,6 @@ export function Hud() {
       </div>
       <div className="jump" aria-hidden="true">JUMP</div>
 
-      <div className="console" hidden={busy}>
-        <button type="button" className="step" aria-label="Previous target" onClick={() => cycle(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
-        <div className="console__mid" aria-live="polite">
-          <small><b>TGT {pad(idx + 1)}/{pad(WORKS.length)}</b><span>{w.tag}</span></small>
-          <strong>{w.title}</strong>
-          <span className="console__meta"><i className={'dot ' + w.st} />{w.st === 'live' ? 'LIVE' : 'IN DEV'}<s />{sec.name}<s />{t.ly} LY</span>
-          <button id="engage" type="button" className="engage" onClick={engage}><span>Lock &amp; jump</span></button>
-        </div>
-        <button type="button" className="step" aria-label="Next target" onClick={() => cycle(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
-      </div>
-      <p className="hint" hidden={busy}>{touched ? 'SWIPE / ← → SELECT · ENTER LOCK' : 'SCANNING · SWIPE OR ← → TO TAKE THE HELM'}</p>
     </div>
   )
 }
