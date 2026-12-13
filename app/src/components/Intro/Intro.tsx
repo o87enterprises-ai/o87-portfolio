@@ -41,7 +41,7 @@ export function Intro() {
   useEffect(() => {
     if (!play || !g) return
     const html = document.documentElement
-    html.classList.add('intro-on'); html.style.setProperty('--ip', '0')
+    html.classList.add('intro-on')
     try { sessionStorage.setItem(SEEN, '1') } catch { /* private mode */ }
     let ctl: { stop: () => void; complete: () => void } | null = null, dead = false
     const apply = (t: number) => {
@@ -49,7 +49,6 @@ export function Intro() {
       if (world.current) world.current.style.transform = `translate(${g.dx * (1 - m)}px,${g.dy * (1 - m)}px) scale(${k})`
       if (fore.current) { fore.current.style.transform = `scale(${Math.pow(k, 1.7)})`; fore.current.style.opacity = String(1 - smooth(0.06, 0.5, q)) }
       if (vig.current) vig.current.style.opacity = String(1 - smooth(0.3, 0.9, q))
-      html.style.setProperty('--ip', String(e))
     }
     apply(0)
     const start = () => {
@@ -58,10 +57,11 @@ export function Intro() {
       ctl = animate(0, 1, { duration: 4.4, ease: 'linear', onUpdate: apply, onComplete: () => setDone(true) })
       setSkip(() => () => ctl?.complete())
     }
-    const img = new Image(); img.onload = start; img.onerror = start; img.src = LOGO.src
+    let n = 0; const one = () => { if (++n === 2) start() }
+    for (const src of [LOGO.src, LOGO.bg]) { const img = new Image(); img.onload = one; img.onerror = one; img.src = src }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') ctl?.complete() }
     window.addEventListener('keydown', key)
-    return () => { dead = true; ctl?.stop(); window.removeEventListener('keydown', key); html.classList.remove('intro-on'); html.style.removeProperty('--ip') }
+    return () => { dead = true; ctl?.stop(); window.removeEventListener('keydown', key); html.classList.remove('intro-on'); window.dispatchEvent(new Event('resize')) }
   }, [play, g])
 
   if (!play || done || !g) return null
@@ -69,7 +69,7 @@ export function Intro() {
   return createPortal(
     <div className="intro" ref={root} aria-hidden={false} onPointerDown={() => skip?.()}>
       <div className="intro__world" ref={world} style={{ width: W, height: H, left: `calc(50% - ${HOLE_C.x * s}px)`, top: `calc(50% - ${HOLE_C.y * s}px)`, transformOrigin: `${HOLE_C.x * s}px ${HOLE_C.y * s}px` }}>
-        <div className="intro__wall" aria-hidden="true" style={{ left: HOLE_C.x * s - g.Hx, top: HOLE_C.y * s - g.Hy, width: g.Hx * 2, height: g.Hy * 2, WebkitMaskImage: g.mask, maskImage: g.mask, ['--floor' as string]: g.floorPx + 'px' }} />
+        <div className="intro__wall" aria-hidden="true" style={{ backgroundImage: `url(${LOGO.bg})`, left: HOLE_C.x * s - g.Hx, top: HOLE_C.y * s - g.Hy, width: g.Hx * 2, height: g.Hy * 2, WebkitMaskImage: g.mask, maskImage: g.mask, ['--floor' as string]: g.floorPx + 'px' }} />
         <img className="intro__refl" aria-hidden="true" alt="" src={LOGO.src} draggable={false} style={{ left: 0, top: (2 * LOGO.floor - LOGO.h) * s, width: W, height: H, clipPath: `inset(0 0 ${(LOGO.h - LOGO.floor) * s}px 0)` }} />
         <img className="intro__logo" alt="o87" src={LOGO.src} draggable={false} style={{ width: W, height: H }} />
       </div>
@@ -78,7 +78,6 @@ export function Intro() {
         <i className="beam beam--l" /><i className="beam beam--r" />
         <svg className="lamp lamp--l" viewBox="0 0 120 210"><path d="M8 12 114 0v92L8 80Z" /><rect className="lens" x="4" y="16" width="9" height="60" /><path className="leg" d="M62 88v122M62 150 20 208M62 150l42 58" /></svg>
         <svg className="lamp lamp--r" viewBox="0 0 120 210"><path d="M8 12 114 0v92L8 80Z" /><rect className="lens" x="4" y="16" width="9" height="60" /><path className="leg" d="M62 88v122M62 150 20 208M62 150l42 58" /></svg>
-        <svg className="boom" viewBox="0 0 300 80"><path className="pole" d="M300 4 70 44" /><ellipse className="mic" cx="52" cy="48" rx="34" ry="15" /></svg>
         <div className="slate"><span className="rec"><i />REC</span><b>SCENE 87</b><span>TAKE 1 · o87 STUDIOS</span></div>
       </div>
       <div className="intro__vig" ref={vig} aria-hidden="true" />
