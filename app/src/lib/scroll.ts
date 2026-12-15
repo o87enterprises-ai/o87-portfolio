@@ -13,6 +13,12 @@ export function scrollToId(id: string) {
   if (lenis) lenis.scrollTo(el, { duration: prefersReduced() ? 0 : 1.1, immediate: prefersReduced() })
   else el.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth' })
 }
+/** The header logo: rewind the whole opening scene and start again at the logo. */
+export function restartScene() {
+  const screens = window.scrollY / Math.max(1, window.innerHeight)
+  if (lenis && !prefersReduced()) lenis.scrollTo(0, { duration: Math.min(2.6, 0.8 + screens * 0.3) })
+  else window.scrollTo(0, 0)
+}
 export function scrollTop(done?: () => void) {
   if (window.scrollY < 4) { done?.(); return }
   const fin = () => done?.()

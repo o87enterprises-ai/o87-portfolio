@@ -30,8 +30,8 @@ void main(){
   vTint = aTint; vA = (1.0 - aEnd * 0.85) * (0.3 + aSeed * 0.5) * smoothstep(0.0, 500.0, lat) * (1.0 - smoothstep(0.0, 1.0, ahead / 2500.0) * 0.2);
 }`
 export const streakFrag = /* glsl */`
-varying vec3 vTint; varying float vA; uniform float uWarp;
-void main(){ gl_FragColor = vec4(mix(vTint, vec3(0.75,0.9,1.0), uWarp), vA * smoothstep(0.0, 0.15, uWarp)); }`
+varying vec3 vTint; varying float vA; uniform float uWarp; uniform vec3 uColC;
+void main(){ gl_FragColor = vec4(mix(vTint, uColC, uWarp), vA * smoothstep(0.0, 0.15, uWarp)); }`
 
 /** Distant beacons for every project target. */
 export const beaconVert = /* glsl */`
