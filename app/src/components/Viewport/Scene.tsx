@@ -2,7 +2,7 @@ import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest } from '../../config'
-import { TARGETS, flight } from '../../lib/flight'
+import { TARGETS, WARP_COLORS, flight } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
 import { beaconFrag, beaconVert, starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
@@ -24,10 +24,12 @@ const qTarget = new THREE.Quaternion()
 const up = new THREE.Vector3(0, 1, 0)
 const origin = new THREE.Vector3()
 const mouse = { x: 0, y: 0 }
+const WHITE = new THREE.Color(1, 1, 1)
 
 /** Shared uniforms, updated once per frame. */
 function useUniforms() {
-  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) } }), [])
+  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) },
+    uColA: { value: new THREE.Color() }, uColB: { value: new THREE.Color() }, uColC: { value: new THREE.Color() } }), [])
 }
 type U = ReturnType<typeof useUniforms>
 
@@ -101,7 +103,7 @@ function Beacons({ u, idx }: { u: U; idx: number }) {
 
 function Tunnel({ u }: { u: U }) {
   const ref = useRef<THREE.Mesh>(null)
-  const geo = useMemo(() => { const g = new THREE.CylinderGeometry(70, 70, 3000, 56, 1, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -1500); return g }, [])
+  const geo = useMemo(() => { const g = new THREE.CylinderGeometry(70, 70, 3000, 56, 1, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -1440); return g }, [])
   const mat = useMemo(() => sm(tunnelVert, tunnelFrag, u, { side: THREE.BackSide, depthTest: false, blending: THREE.AdditiveBlending }), [u])
   const { camera } = useThree()
   useFrame(() => {
@@ -120,7 +122,7 @@ function Flight({ u, reduced }: { u: U; reduced: boolean }) {
   const cam = camera as THREE.PerspectiveCamera
   const idx = useStore((s) => s.idx)
   const phase = useStore((s) => s.phase)
-  const snapped = useRef(false), base = useRef(new THREE.Quaternion()).current
+  const snapped = useRef(false), base = useRef(new THREE.Quaternion()).current, shownColor = useRef(-1)
   useEffect(() => {
     const move = (e: PointerEvent) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5 }
     window.addEventListener('pointermove', move, { passive: true })
@@ -131,6 +133,14 @@ function Flight({ u, reduced }: { u: U; reduced: boolean }) {
   useFrame((state, dt) => {
     const now = performance.now(), s = getState()
     u.uTime.value = reduced ? 0 : state.clock.elapsedTime
+    // this launch's tunnel colour: the pick, its neighbour on the colour wheel, and a pale tint of it (hex values used as written)
+    if (shownColor.current !== flight.warpColor) {
+      shownColor.current = flight.warpColor
+      const a = u.uColA.value.setStyle(WARP_COLORS[flight.warpColor], THREE.LinearSRGBColorSpace), hsl = { h: 0, s: 0, l: 0 }
+      a.getHSL(hsl, THREE.LinearSRGBColorSpace)
+      u.uColB.value.setHSL((hsl.h + 0.07) % 1, 1, 0.55, THREE.LinearSRGBColorSpace)
+      u.uColC.value.copy(a).lerp(WHITE, 0.72)
+    }
     // warp curve
     const t = (now - flight.phaseAt)
     let warp = 0, flash = 0

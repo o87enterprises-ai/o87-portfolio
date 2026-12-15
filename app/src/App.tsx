@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Arrival } from './components/Hud/Arrival'
 import { Deck } from './components/Hud/Deck'
-import { Intro } from './components/Intro/Intro'
+import { Entry } from './components/Entry/Entry'
 import { Hud } from './components/Hud/Hud'
 import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
@@ -32,7 +32,7 @@ function useHelm(stage: HTMLElement | null) {
       last = now; cycle(e.deltaX > 0 ? 1 : -1)
     }
     const key = (e: KeyboardEvent) => {
-      if (getState().phase !== 'idle' || window.scrollY > 8) return
+      if (getState().phase !== 'idle' || !flight.visible) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (e.key === 'ArrowRight') { cycle(1); e.preventDefault() }
       else if (e.key === 'ArrowLeft') { cycle(-1); e.preventDefault() }
@@ -68,7 +68,8 @@ export default function App() {
     <>
       <FloatingNav />
       <main>
-        <section className="stage" id="top" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
+        <Entry />
+        <section className="stage" id="bridge" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
           <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
           <a className="sr" href="classic.html">Classic list view</a>
           <div className="window">
@@ -86,7 +87,6 @@ export default function App() {
       </main>
       <O87Footer />
       <Arrival />
-      <Intro />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
   )

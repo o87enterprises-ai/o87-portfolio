@@ -34,6 +34,6 @@ void main(){
   #endif
   col += vec3(0.010, 0.018, 0.046) * (0.5 + hue);                              // deep-blue wash so no part is dead black
   col = min(col, vec3(0.78));                                                  // keep the green HUD readable
-  col *= 1.0 + uWarp * 1.6;
+  col *= 1.0 - uWarp * 0.8;   // dim the nebula in warp so the tunnel colour reads
   gl_FragColor = vec4(col, 1.0);
 }`

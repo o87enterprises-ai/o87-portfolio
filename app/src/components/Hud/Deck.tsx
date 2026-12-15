@@ -54,7 +54,7 @@ export function Deck() {
           <strong>{w.title}</strong>
           <span className="console__meta"><i className={'dot ' + w.st} />{w.st === 'live' ? 'LIVE' : 'IN DEV'}<s />{sec.name}<s />{t.ly} LY</span>
           <button id="engage" type="button" className="engage" disabled={busy} onClick={engage}>
-            <span>{phase === 'idle' ? 'Lock & jump' : phase === 'plotting' ? 'Locking' : 'Jumping'}</span>
+            <span>{phase === 'idle' ? 'Lock & jump' : phase === 'plotting' ? 'Locking' : 'Engaged'}</span>
           </button>
         </div>
         <button type="button" className="step" aria-label="Next target" disabled={busy} onClick={() => cycle(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>

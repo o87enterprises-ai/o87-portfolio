@@ -86,7 +86,6 @@ export function Hud() {
         <p><span>RNG</span>{t.ly} light-years</p>
         <p><span>DRV</span>Spooling</p>
       </div>
-      <div className="jump" aria-hidden="true">JUMP</div>
 
     </div>
   )

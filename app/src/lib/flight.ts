@@ -9,6 +9,15 @@ export const flight = {
   phaseAt: 0,              // performance.now() when the current phase began
   reticle: null as HTMLElement | null,   // DOM brackets that follow the target on screen
   visible: true,
+  warpColor: 4,            // index into WARP_COLORS: the tunnel's colour for the current launch
+}
+
+/** The seven basic colours of the rainbow: the warp tunnel takes one of them at random each launch. */
+export const WARP_COLORS = ['#ff2b2b', '#ff8a1f', '#ffe61f', '#1fff5f', '#1f7bff', '#5b2bff', '#c04dff'] as const   // red, orange, yellow, green, blue, indigo, violet
+function pickWarpColor() {
+  let i = Math.floor(Math.random() * WARP_COLORS.length)
+  if (i === flight.warpColor) i = (i + 1 + Math.floor(Math.random() * (WARP_COLORS.length - 1))) % WARP_COLORS.length   // never the same colour twice running
+  flight.warpColor = i
 }
 
 /** One distant target per project, spread over the sky around the ship. */
@@ -65,6 +74,7 @@ export function engage() {
   if (getState().phase !== 'idle') return
   setState({ touched: true })
   clear()
+  pickWarpColor()
   if (prefersReduced()) {            // no travel animation: a short lock readout, then the site
     go('plotting')
     timers.push(window.setTimeout(land, 700))
