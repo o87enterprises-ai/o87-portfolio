@@ -36,6 +36,8 @@ export const WORKS: Work[] = [
     blurb: 'A dashboard that tracks how customers find your business, in search engines and in AI answers.' },
   { n: '024', tag: 'Clipping Network', title: "Clip'd", url: 'https://clipd.pages.dev', img: 'previews/clipd.jpg', st: 'dev', sec: 0,
     blurb: 'Turns long streams and videos into viral short clips, and pays the clippers who make them, per view.' },
+  { n: '025', tag: 'Music Filter', title: 'Aura', url: 'apps/aura/index.html', img: 'previews/aura.jpg', st: 'dev', embed: false, sec: 0,
+    blurb: 'A live camera filter that lights up the people on screen with whatever music is playing: bass runs deep, mids carry color, highs turn light.' },
   { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley', url: 'https://bo-wimbley.pages.dev', img: 'previews/bowimbley.jpg', st: 'live', sec: 1,
     blurb: 'The official website for standup comedian Bo Wimbley.' },
   { n: '016', tag: 'Real Estate', title: 'AddieBear Realty', url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live', sec: 1,
