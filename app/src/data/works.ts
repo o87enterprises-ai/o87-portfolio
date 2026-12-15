@@ -20,6 +20,8 @@ export const SECTIONS = [
 export const WORKS: Work[] = [
   { n: '001', tag: 'Surf Engine', title: 'Truegle', url: 'https://truegle.info', img: 'previews/truegle.jpg', st: 'live', embed: false, sec: 0,
     blurb: 'A privacy-first search engine built as an alternative to the search monopoly. No ads, no cookies, no tracking.' },
+  { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 0,
+    blurb: 'A scroll-driven 3D skincare landing page: a real-time Three.js beauty tub opens to reveal products and glowing ingredient molecules.' },
   { n: '002', tag: 'AI Security', title: 'MonkeyITM-VM', url: 'https://monkeyitm-vm.o87enterprises.workers.dev', img: 'previews/monkeyitm.jpg', st: 'live', sec: 0,
     blurb: 'An AI-security project, packaged as a virtual machine.' },
   { n: '019', tag: 'AI Security', title: 'GenieITB-VM', url: 'apps/genieitb-vm/index.html', img: 'previews/genieitb.jpg', st: 'dev', sec: 0,
@@ -28,8 +30,14 @@ export const WORKS: Work[] = [
     blurb: 'A virtual electronics lab. Build circuits on a 3D breadboard, watch them simulate live, and follow a guided build with a coach.' },
   { n: '008', tag: '3D Build', title: "Bricc'd", url: 'https://briccd.o87enterprises.workers.dev', img: 'previews/briccd.jpg', st: 'live', sec: 0,
     blurb: 'A 3D brick-building studio that runs in the browser, with a WebXR mode where the device supports it.' },
-  { n: '014', tag: 'Campaign', title: 'LeAna Powell', url: 'https://leanaforoaklandschools.com/', img: 'previews/leana.jpg', st: 'live', sec: 1,
-    blurb: 'Campaign website for LeAna Powell and her run for Oakland schools.' },
+  { n: '022', tag: 'Real Estate AI', title: 'GenieList', url: 'https://genielist-demo.o87enterprises.workers.dev', img: 'previews/genielist.jpg', st: 'dev', sec: 0,
+    blurb: 'Turns a listing\'s photos and floor plan into an interactive 3D tour, with a site, leads, ads and mail for agents in one place.' },
+  { n: '023', tag: 'SEO / AEO / GEO', title: 'Optimo Prim3', url: 'https://optimo-prim3.o87enterprises.workers.dev', img: 'previews/optimo-prim3.jpg', st: 'live', sec: 0,
+    blurb: 'A dashboard that tracks how customers find your business, in search engines and in AI answers.' },
+  { n: '024', tag: 'Clipping Network', title: "Clip'd", url: 'https://clipd.pages.dev', img: 'previews/clipd.jpg', st: 'dev', sec: 0,
+    blurb: 'Turns long streams and videos into viral short clips, and pays the clippers who make them, per view.' },
+  { n: '025', tag: 'Music Filter', title: 'Aura', url: 'apps/aura/index.html', img: 'previews/aura.jpg', st: 'dev', embed: false, sec: 0,
+    blurb: 'A live camera filter that lights up the people on screen with whatever music is playing: bass runs deep, mids carry color, highs turn light.' },
   { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley', url: 'https://bo-wimbley.pages.dev', img: 'previews/bowimbley.jpg', st: 'live', sec: 1,
     blurb: 'The official website for standup comedian Bo Wimbley.' },
   { n: '016', tag: 'Real Estate', title: 'AddieBear Realty', url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live', sec: 1,
@@ -42,8 +50,6 @@ export const WORKS: Work[] = [
     blurb: 'A preview site for Chelle Shock: survival gear and alternative housing for an uncertain future.' },
   { n: '018', tag: 'Barbershop', title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', sec: 2,
     blurb: 'A demo website for a barbershop, built as a pitch for the business.' },
-  { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 2,
-    blurb: 'A scroll-driven 3D skincare landing page: a real-time Three.js beauty tub opens to reveal products and glowing ingredient molecules.' },
 ]
 
 export const N = WORKS.length
