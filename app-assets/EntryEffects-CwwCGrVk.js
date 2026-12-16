@@ -1,0 +1,1 @@
+import{j as s}from"./index-DHM8ze0m.js";import{E as e,B as r}from"./index-CU186QL7.js";function n(){return s.jsx(e,{multisampling:4,enableNormalPass:!1,children:s.jsx(r,{mipmapBlur:!0,intensity:.85,luminanceThreshold:.95,luminanceSmoothing:.25,radius:.7})})}export{n as default};

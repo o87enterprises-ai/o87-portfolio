@@ -22,6 +22,8 @@ export const WORKS: Work[] = [
     blurb: 'A privacy-first search engine built as an alternative to the search monopoly. No ads, no cookies, no tracking.' },
   { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 0,
     blurb: 'A scroll-driven 3D skincare landing page: a real-time Three.js beauty tub opens to reveal products and glowing ingredient molecules.' },
+  { n: '026', tag: 'Dating Coach', title: 'Munch', url: 'https://munch-1a7.pages.dev', img: 'previews/munch.jpg', st: 'live', embed: false, sec: 0,
+    blurb: 'A texting coach for dating. Upload a screenshot of a chat and get a read on her interest, a coaching tip and replies worth sending.' },
   { n: '002', tag: 'AI Security', title: 'MonkeyITM-VM', url: 'https://monkeyitm-vm.o87enterprises.workers.dev', img: 'previews/monkeyitm.jpg', st: 'live', sec: 0,
     blurb: 'An AI-security project, packaged as a virtual machine.' },
   { n: '019', tag: 'AI Security', title: 'GenieITB-VM', url: 'apps/genieitb-vm/index.html', img: 'previews/genieitb.jpg', st: 'dev', sec: 0,
