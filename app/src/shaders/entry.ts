@@ -7,25 +7,29 @@ export const skyVert = /* glsl */`
 varying vec3 vDir;
 void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-/** Alien desert night: fluorescent aurora curtains, and a black hole and a dwarf star orbiting each other. */
-export const skyFrag = /* glsl */`
+/** Alien desert night: fluorescent aurora curtains. The black hole, star and planets are models (SkyBricks). */
+export const skyBakeFrag = /* glsl */`
 precision highp float;
-varying vec3 vDir; uniform float uTime;
+const float uTime = 0.0;              // the sky is painted once, so it holds still
 uniform vec3 cHor, cLow, cMid, cHigh, cZen;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 void main(){
-  vec3 d = normalize(vDir); float e = d.y, t = clamp(e, 0.0, 1.0);
+  // pixel art: one texel per square cell, 720 round the compass and 360 from floor to zenith
+  vec2 cell = floor(gl_FragCoord.xy) - vec2(360.0, 180.0);
+  vec2 ang = (cell + 0.5) * 0.0087266;
+  vec3 d = vec3(sin(ang.x) * cos(ang.y), sin(ang.y), -cos(ang.x) * cos(ang.y));
+  float e = d.y, t = clamp(e, 0.0, 1.0);
   vec3 col = mix(cHor, cLow, smoothstep(0.0, 0.045, t));
   col = mix(col, cMid, smoothstep(0.03, 0.13, t));
   col = mix(col, cHigh, smoothstep(0.1, 0.34, t));
   col = mix(col, cZen, smoothstep(0.3, 1.0, t));
   if (e < 0.0) col = mix(cHor, cLow * 0.85, clamp(-e * 6.0, 0.0, 1.0));
-  // stars
-  vec2 sp = d.xz / (abs(d.y) + 0.55) * 260.0; vec2 id = floor(sp), f = fract(sp) - 0.5; float r = h21(id);
-  float star = step(0.982, r) * smoothstep(0.24, 0.0, length(f)) * smoothstep(0.06, 0.3, e);
-  col += vec3(0.95, 0.9, 1.0) * star * (0.6 + 0.4 * sin(uTime * 2.0 + r * 60.0));
+  // stars: single cells
+  float r = h21(cell);
+  float star = step(0.994, r) * smoothstep(0.06, 0.3, e);
+  col += vec3(0.95, 0.9, 1.0) * star * (0.3 + 0.55 * step(0.0, sin(uTime * 2.0 + r * 900.0)));
   // aurora: three waving curtains, sampled round the compass so there is no seam
   vec2 az = d.xz / max(length(d.xz), 0.001);
   for (int i = 0; i < 3; i++) {
@@ -36,38 +40,25 @@ void main(){
     float curtain = smoothstep(-0.012, 0.006, h) * exp(-max(h, 0.0) * (13.0 - fi * 2.0)) * smoothstep(0.0, 0.03, e);
     float fold = vn(az * 7.0 + vec2(uTime * 0.12, fi * 3.0));
     float rays = 0.3 + 0.7 * vn(az * 55.0 + vec2(fold * 7.0 + uTime * 0.2, fi * 11.0));
-    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.45 + 0.75 * fold);
+    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.3 + 0.5 * fold);
   }
-  // the pair, orbiting their common centre: the heavy black hole swings less than the star
-  vec3 C = normalize(vec3(0.0, 0.165, -1.0)), R = normalize(cross(C, vec3(0.0, 1.0, 0.0))), U = cross(R, C);
-  float k = dot(d, C);
-  if (k > 0.8) {
-    vec2 p = (floor(vec2(dot(d, R), dot(d, U)) / k * 320.0) + 0.5) / 320.0 / 2.4;   // chunky pixels, to sit with the bricks
-    float a = uTime * 0.16 + 0.5;
-    vec2 off = vec2(cos(a), sin(a) * 0.35), H = -off * 0.04, S = off * 0.105;
-    float rh = 0.04, rs = 0.012;
-    vec2 q = p - H, s = p - S; float rr = length(q) / rh;
-    col += vec3(0.5, 0.25, 1.0) * exp(-max(rr - 1.0, 0.0) * 1.1) * 0.35;
-    // matter pulled off the star
-    vec2 ab = H - S; float h = clamp(dot(s, ab) / dot(ab, ab), 0.0, 1.0);
-    vec2 w = s - ab * h - normalize(vec2(-ab.y, ab.x)) * sin(h * 3.14159) * 0.025;
-    col += vec3(0.6, 0.85, 1.0) * exp(-length(w) / (0.0035 + 0.004 * (1.0 - h))) * (0.65 + 0.35 * sin(h * 34.0 - uTime * 6.0)) * smoothstep(1.4, 2.6, rr);
-    // accretion disk, the lensed arc over the top, the photon ring and the event horizon
-    vec2 dq = vec2(q.x, (q.y + q.x * 0.12) / 0.24) / rh; float rl = length(dq);
-    float disk = smoothstep(1.25, 1.55, rl) * (1.0 - smoothstep(2.1, 3.0, rl));
-    float swirl = 0.65 + 0.35 * sin(rl * 13.0 - atan(dq.y, dq.x) * 3.0 - uTime * 3.0);
-    vec3 dc = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.35, 0.6), smoothstep(1.4, 2.7, rl)) * swirl * 1.25;
-    float arc = smoothstep(1.08, 1.2, rr) * (1.0 - smoothstep(1.3, 1.6, rr)) * smoothstep(-0.2, 0.5, q.y / length(q + 1e-5));
-    col = mix(col, vec3(1.0, 0.65, 0.35) * 1.15, arc * 0.9);
-    col = mix(col, dc, disk * step(0.0, dq.y));
-    col = mix(col, vec3(0.0), 1.0 - smoothstep(0.96, 1.04, rr));
-    col += vec3(1.0, 0.75, 0.5) * exp(-abs(rr - 1.08) * 16.0);
-    col = mix(col, dc, disk * (1.0 - step(0.0, dq.y)));
-    // the dwarf star
-    float sl = length(s) / rs;
-    col += vec3(0.45, 0.7, 1.0) * (exp(-max(sl - 1.0, 0.0) * 1.3) * 0.75 + exp(-abs(s.y) / 0.0022 - abs(s.x) / 0.035) * 0.6);
-    col = mix(col, vec3(0.96, 0.99, 1.0), 1.0 - smoothstep(0.85, 1.15, sl));
-  }
+  // a short palette with a soft 4x4 ordered dither; kept under the bloom threshold so it stays crisp
+  vec2 b2 = mod(cell, 2.0), b4 = mod(floor(cell / 2.0), 2.0);
+  float bayer = (4.0 * mod(2.0 * b2.x + 3.0 * b2.y, 4.0) + mod(2.0 * b4.x + 3.0 * b4.y, 4.0) + 0.5) / 16.0;
+  col = min(floor(col * 8.0 + 0.5 + (bayer - 0.5) * 0.6) / 8.0, vec3(0.9));
+  gl_FragColor = vec4(col, 1.0);
+}`
+
+export const skyBakeVert = /* glsl */`
+void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`
+
+/** The sky each frame: one look-up into the painted picture. */
+export const skyFrag = /* glsl */`
+precision highp float;
+varying vec3 vDir; uniform sampler2D uSky;
+void main(){
+  vec3 v = normalize(vDir);
+  vec3 col = texture2D(uSky, vec2(atan(v.x, -v.z) / 6.2831853 + 0.5, asin(clamp(v.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
   ${OUT}
 }`
 

@@ -181,7 +181,7 @@ export function Pilot() {
   const fore = useMemo(() => build([box(0, 3.4, 0, 4, 6.8, 4.2, SKIN), box(0, 8.6, 0, 4.4, 3.6, 2.6, SKIN, true), box(-2.8, 7.8, 0, 1.4, 2, 2.2, SKIN)], 0.3), [])
   const elbow = useRef<THREE.Group>(null), face = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
+    const t = clock.elapsedTime
     if (elbow.current) elbow.current.rotation.z = -0.15 + Math.sin(t * 4.2) * 0.42
     if (face.current) face.current.rotation.z = Math.sin(t * 2.1) * 0.05
   })

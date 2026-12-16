@@ -1,7 +1,7 @@
-import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { blobFrag, floorFrag, hallFrag, reactorFrag, skyFrag, skyVert, worldVert } from '../../shaders/entry'
+import { blobFrag, floorFrag, hallFrag, reactorFrag, skyBakeFrag, skyBakeVert, skyFrag, skyVert, worldVert } from '../../shaders/entry'
 import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
 import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain } from './world'
@@ -15,13 +15,24 @@ const { cz, R, G } = SAUCER
 
 /* ───────────────────────── sky and ground ───────────────────────── */
 
-export function Sky({ u }: { u: U }) {
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: {
-      uTime: u.uTime, cHor: { value: raw(PAL.horizon) }, cLow: { value: raw(PAL.low) }, cMid: { value: raw(PAL.mid) }, cHigh: { value: raw(PAL.high) }, cZen: { value: raw(PAL.zenith) },
-    },
-  }), [u])
+export function Sky() {
+  const gl = useThree((s) => s.gl), invalidate = useThree((s) => s.invalidate)
+  const target = useMemo(() => new THREE.WebGLRenderTarget(720, 360, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: false }), [])
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uSky: { value: target.texture } } }), [target])
+  // paint the sky once; again only if the phone throws the graphics context away
+  useEffect(() => {
+    const paint = () => {
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        vertexShader: skyBakeVert, fragmentShader: skyBakeFrag, depthTest: false,
+        uniforms: { cHor: { value: raw(PAL.horizon) }, cLow: { value: raw(PAL.low) }, cMid: { value: raw(PAL.mid) }, cHigh: { value: raw(PAL.high) }, cZen: { value: raw(PAL.zenith) } },
+      }))
+      gl.setRenderTarget(target); gl.render(quad, new THREE.Camera()); gl.setRenderTarget(null)
+      quad.geometry.dispose(); quad.material.dispose(); invalidate()
+    }
+    paint()
+    gl.domElement.addEventListener('webglcontextrestored', paint)
+    return () => { gl.domElement.removeEventListener('webglcontextrestored', paint); target.dispose() }
+  }, [gl, target, invalidate])
   const ref = useRef<THREE.Mesh>(null)
   useFrame(({ camera }) => { ref.current?.position.copy(camera.position) })
   return <mesh ref={ref} renderOrder={-10} frustumCulled={false} material={mat}><sphereGeometry args={[2500, 32, 20]} /></mesh>
@@ -180,7 +191,7 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
   const rings = useRef<THREE.Group>(null)
   const col = useMemo(() => new THREE.Color(), [])
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
+    const t = clock.elapsedTime
     const rm = rim.m
     rim.keep.forEach((deg, i) => {
       const w = 0.5 + 0.5 * Math.sin(deg * 0.12 - t * 3.2)
