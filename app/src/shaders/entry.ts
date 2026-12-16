@@ -32,7 +32,8 @@ void main(){
   vec3 P = normalize(uPlanet), R = normalize(cross(vec3(0.0, 1.0, 0.0), P)), U = cross(P, R);
   float k = dot(d, P);
   if (k > 0.2) {
-    vec2 q = vec2(dot(d, R), dot(d, U)) / k / 0.135; float l = length(q);
+    vec2 q0 = vec2(dot(d, R), dot(d, U)) / k / 0.135;
+    vec2 q = (floor(q0 * 16.0) + 0.5) / 16.0; float l = length(q);              // the planet is a brick mosaic
     float band = sin(q.y * 11.0 + vn(q * 3.0) * 2.5) * 0.5 + 0.5;
     vec3 pc = mix(vec3(0.16, 0.78, 0.72), vec3(0.78, 0.3, 0.82), band);
     pc = mix(pc, vec3(1.0, 0.82, 0.5), smoothstep(0.65, 0.95, vn(q * 5.0 + 3.0)) * 0.55);
@@ -45,6 +46,7 @@ void main(){
     vec3 rc = vec3(0.98, 0.84, 0.62) * (0.65 + 0.35 * clamp(ring, 0.0, 1.0));
     if (l < 1.0) col = mix(col, pc, smoothstep(1.0, 0.97, l));
     if (ring > 0.0 && (rq.y < 0.0 || l > 1.0)) col = mix(col, rc, clamp(ring, 0.0, 0.92));
+    if (l < 1.0) { float sr = length(fract(q0 * 16.0) - 0.5); col *= 1.0 + 0.22 * smoothstep(0.34, 0.28, sr) - 0.12 * smoothstep(0.34, 0.38, sr) * smoothstep(0.46, 0.4, sr); }
   }
   // small cratered moon
   vec3 M = normalize(uMoon), MR = normalize(cross(vec3(0.0, 1.0, 0.0), M)), MU = cross(M, MR);
@@ -81,6 +83,10 @@ void main(){
   col += pulse * vec3(1.0, 0.35, 0.8) * 0.9;
   float band = smoothstep(0.012, 0.0, abs(vUv.y - 0.57)) + smoothstep(0.01, 0.0, abs(vUv.y - 0.43));
   col += band * vec3(0.3, 0.95, 1.0) * (0.7 + 0.3 * sin(uTime * 2.0 + vUv.x * 40.0));
+  vec2 brick = vec2(vUv.x * 190.0 + step(0.5, fract(vUv.y * 40.0)) * 0.5, vUv.y * 80.0);   // the walls are courses of bricks
+  vec2 bf = fract(brick);
+  col *= 1.0 - 0.45 * (step(bf.x, 0.06) + step(bf.y, 0.12));
+  col += smoothstep(0.22, 0.18, length((bf - 0.5) * vec2(1.0, 0.8))) * 0.05;
   float dist = length(cameraPosition - vW);
   col *= mix(0.4, 1.0, exp(-dist * 0.006));
   ${OUT}
@@ -96,6 +102,8 @@ void main(){
   float line = 1.0 - smoothstep(0.0, 0.2, min(f.x, f.y));
   vec3 col = vec3(0.015, 0.025, 0.07);
   col += line * vec3(0.1, 0.75, 0.95) * 0.5;
+  vec2 st = fract(g / 3.0) - 0.5;                                             // studs on the deck
+  col += smoothstep(0.3, 0.26, length(st)) * vec3(0.04, 0.09, 0.16) * (1.0 + st.y * 2.0);
   float dc = length(g - uCore.xz);
   col += vec3(0.1, 0.7, 1.0) * exp(-dc * 0.035) * 0.55;
   col += (1.0 - smoothstep(0.0, 0.12, abs(fract(dc * 0.06 - uTime * 0.12) - 0.5) - 0.44)) * vec3(0.8, 0.3, 0.95) * 0.35 * exp(-dc * 0.02);

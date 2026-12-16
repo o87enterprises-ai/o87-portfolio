@@ -3,7 +3,8 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { blobFrag, floorFrag, hallFrag, reactorFrag, skyFrag, skyVert, worldVert } from '../../shaders/entry'
 import type { Mosaic } from './mosaic'
-import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, boulders, buildTerrain } from './world'
+import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
+import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain } from './world'
 
 type U = { uTime: { value: number } }
 /** A colour that the shaders read as it is written (display colours). */
@@ -29,20 +30,11 @@ export function Sky({ u }: { u: U }) {
 
 export function Ground({ low }: { low: boolean }) {
   const geo = useMemo(() => (low ? buildTerrain(100, 150) : buildTerrain(120, 176)), [low])
-  const rocks = useMemo(() => {
-    const list = boulders(low ? 170 : 380)
-    const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), list.length)
-    const d = new THREE.Object3D(), c = new THREE.Color()
-    list.forEach((b, i) => {
-      d.position.set(b.x, b.y + b.s * 0.25, b.z); d.rotation.set(b.rot * 0.3, b.rot, 0); d.scale.set(b.s, b.s * 0.62, b.s * 0.9); d.updateMatrix()
-      m.setMatrixAt(i, d.matrix); m.setColorAt(i, c.set(b.c))
-    })
-    return m
-  }, [low])
   return (
     <>
-      <mesh geometry={geo} frustumCulled={false}><meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} /></mesh>
-      <primitive object={rocks} />
+      {/* the smooth land only shows beyond the brick-built ground, so it sits just under it */}
+      <mesh geometry={geo} position={[0, -3.4, 0]} frustumCulled={false}><meshStandardMaterial vertexColors roughness={1} metalness={0} side={THREE.DoubleSide} flatShading /></mesh>
+      <BrickGround low={low} />
     </>
   )
 }
@@ -136,30 +128,11 @@ function buildHull(segs: number) {
   return g
 }
 
-function Strut({ a, b, r, color }: { a: THREE.Vector3; b: THREE.Vector3; r: number; color: string }) {
-  const { pos, quat, len } = useMemo(() => {
-    const d = b.clone().sub(a), len = d.length()
-    return { pos: a.clone().add(b).multiplyScalar(0.5), quat: new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), len }
-  }, [a, b])
-  return <mesh position={pos} quaternion={quat}><cylinderGeometry args={[r, r, len, 14]} /><meshStandardMaterial color={color} roughness={0.45} metalness={0.25} /></mesh>
-}
-
 const polar = (r: number, deg: number, y: number) => V(r * Math.sin((deg * Math.PI) / 180), y, cz + r * Math.cos((deg * Math.PI) / 180))
 
 function Gear({ deg }: { deg: number }) {
-  const [top, foot, mid, brA, brB] = useMemo(() => {
-    const top = polar(88, deg, G + 6.5), foot = polar(113, deg, 2.2)
-    return [top, foot, top.clone().lerp(foot, 0.5), polar(64, deg, G + 3.2), top.clone().lerp(foot, 0.62)]
-  }, [deg])
-  return (
-    <group>
-      <Strut a={top} b={foot} r={3.4} color="#5a4d8a" />
-      <Strut a={mid} b={foot} r={2.2} color="#cfc6f0" />
-      <Strut a={brA} b={brB} r={1.3} color="#4a3d78" />
-      <mesh position={[foot.x, 1.2, foot.z]}><cylinderGeometry args={[9, 10.5, 2.4, 24]} /><meshStandardMaterial color="#6a5aa0" roughness={0.6} /></mesh>
-      <mesh position={[top.x, top.y, top.z]}><sphereGeometry args={[4.6, 16, 12]} /><meshStandardMaterial color="#8f84c0" roughness={0.4} /></mesh>
-    </group>
-  )
+  const [top, foot] = useMemo(() => [polar(88, deg, G + 6.5), polar(113, deg, 2.2)], [deg])
+  return <BrickLeg a={top} b={foot} />
 }
 
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
@@ -171,19 +144,13 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
   const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: V(0, FLOOR_Y, cz) } } }), [u])
   const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime } }), [u])
 
-  const ramp = useMemo(() => {
-    const sill = V(0, FLOOR_Y, RAMP.sillZ), foot = V(0, 0.4, RAMP.footZ), d = foot.clone().sub(sill)
-    const len = d.length(), dir = d.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir)
-    return { pos: sill.clone().add(foot).multiplyScalar(0.5).add(V(0, -0.6, 0)), q, len, dir, sill }
-  }, [])
-
   // rim lights, ring of running colour round the edge (not across the doorway)
   const rim = useMemo(() => {
-    const n = 84, m = new THREE.InstancedMesh(new THREE.SphereGeometry(1.5, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), n), d = new THREE.Object3D()
+    const n = 84, m = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), new THREE.MeshBasicMaterial({ toneMapped: false }), n), d = new THREE.Object3D()
     const keep: number[] = []
     for (let i = 0; i < n; i++) {
       const deg = (i / n) * 360; if (deg < 11 || deg > 349) continue
-      d.position.copy(polar(136, deg, G + 17.4)); d.updateMatrix(); m.setMatrixAt(keep.length, d.matrix); keep.push(deg)
+      d.position.copy(polar(139, deg, G + 17.4)); d.updateMatrix(); m.setMatrixAt(keep.length, d.matrix); keep.push(deg)
     }
     m.count = keep.length
     return { m, keep }
@@ -231,20 +198,15 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
   })
 
   const post = (x: number, hgt: number) => <mesh position={[x, FLOOR_Y + hgt / 2, cz + R + 0.7]}><boxGeometry args={[1.4, hgt, 1.4]} /><meshBasicMaterial color={hex('#ff5fd2', 2)} toneMapped={false} /></mesh>
-  const railM = <meshBasicMaterial color={hex('#46f0ff', 2)} toneMapped={false} />
   return (
     <group>
-      <mesh geometry={hull} position={[0, 0, cz]}><meshStandardMaterial vertexColors roughness={0.42} metalness={0.15} emissive="#1d1440" emissiveIntensity={0.6} /></mesh>
+      <BrickHull low={low} />
       <mesh geometry={hull} material={hall} position={[0, 0, cz]} />
       {/* deck, and the doorway threshold */}
       <mesh position={[0, FLOOR_Y, cz]} rotation={[-Math.PI / 2, 0, 0]} material={floorM}><circleGeometry args={[127, 72]} /></mesh>
       <mesh position={[0, FLOOR_Y - 0.47, cz + 132.3]}><boxGeometry args={[26, 1, 10.6]} /><meshStandardMaterial color="#4a4084" roughness={0.5} metalness={0.2} /></mesh>
-      {/* ramp */}
-      <group position={ramp.pos} quaternion={ramp.q}>
-        <mesh><boxGeometry args={[24, 1.2, ramp.len]} /><meshStandardMaterial color="#3a3068" roughness={0.55} metalness={0.2} /></mesh>
-        {Array.from({ length: 14 }, (_, i) => <mesh key={i} position={[0, 0.65, -ramp.len / 2 + (i + 0.5) * (ramp.len / 14)]}><boxGeometry args={[22.6, 0.14, 0.9]} /><meshStandardMaterial color="#201a40" roughness={0.8} /></mesh>)}
-        {[-11.8, 11.8].map((x) => <mesh key={x} position={[x, 0.9, 0]}><boxGeometry args={[0.6, 0.6, ramp.len]} />{railM}</mesh>)}
-      </group>
+      <BrickRamp />
+      <Pilot />
       {/* doorway trim */}
       {post(-14.2, 16.5)}{post(14.2, 16.5)}
       <mesh position={[0, G + 26.3, cz + R + 0.7]}><boxGeometry args={[29.5, 1.1, 1.4]} /><meshBasicMaterial color={hex('#ff5fd2', 2)} toneMapped={false} /></mesh>
