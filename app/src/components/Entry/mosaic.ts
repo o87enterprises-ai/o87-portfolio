@@ -13,6 +13,12 @@ export type Mosaic = {
 const CELL = 10, COVER = 0.35
 /** Brick colours: the logo's neon blues and purples, snapped to a handful of plastic-looking shades. */
 const PALETTE = ['#e6fbff', '#a6ecff', '#58d6ff', '#2aa8ee', '#6f86ff', '#8a5cff', '#b06cff', '#d6a2ff', '#4a2fd0'].map((h) => new THREE.Color(h))
+/** The artwork draws the 7 as two outlines with a see-through middle; this outline (in logo pixels) makes it solid. */
+const SEVEN: [number, number][] = [[1013, 303], [1310, 303], [1074, 706], [1055, 706], [1064, 678], [1008, 670], [1190, 379], [1027, 379]]
+const inside = (x: number, y: number) => SEVEN.reduce((hit, [ax, ay], i) => {
+  const [bx, by] = SEVEN[(i + 1) % SEVEN.length]
+  return (ay > y) !== (by > y) && x < ax + ((bx - ax) * (y - ay)) / (by - ay) ? !hit : hit
+}, false)
 const nearest = (r: number, g: number, b: number) => {
   let best = PALETTE[0], bd = 1e9
   for (const p of PALETTE) { const d = (p.r - r) ** 2 + (p.g - g) ** 2 + (p.b - b) ** 2; if (d < bd) { bd = d; best = p } }
@@ -35,7 +41,11 @@ export async function buildMosaic(): Promise<Mosaic> {
       const i = ((gy * CELL + y) * W + gx * CELL + x) * 4, al = px[i + 3]
       a += al; r += px[i] * al; g += px[i + 1] * al; b += px[i + 2] * al
     }
-    if (a / (CELL * CELL * 255) < COVER) continue
+    if (a / (CELL * CELL * 255) < COVER) {
+      const s = LOGO.w / W
+      if (inside((gx + 0.5) * CELL * s, (gy + 0.5) * CELL * s)) raw.push({ gx, gy, c: PALETTE[6] })
+      continue
+    }
     lin.setRGB(r / a / 255, g / a / 255, b / a / 255, THREE.SRGBColorSpace)     // artwork colour, in linear light
     raw.push({ gx, gy, c: nearest(lin.r, lin.g, lin.b) })
   }
