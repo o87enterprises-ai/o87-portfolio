@@ -7,59 +7,66 @@ export const skyVert = /* glsl */`
 varying vec3 vDir;
 void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-/** Dusk sky of a distant moon: amber horizon, rose, violet, deep indigo; a ringed planet, a small moon and stars. */
+/** Alien desert night: fluorescent aurora curtains, and a black hole and a dwarf star orbiting each other. */
 export const skyFrag = /* glsl */`
 precision highp float;
 varying vec3 vDir; uniform float uTime;
-uniform vec3 cHor, cLow, cMid, cHigh, cZen, uSun, uPlanet, uMoon;
+uniform vec3 cHor, cLow, cMid, cHigh, cZen;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 void main(){
   vec3 d = normalize(vDir); float e = d.y, t = clamp(e, 0.0, 1.0);
-  vec3 col = mix(cHor, cLow, smoothstep(0.0, 0.07, t));
-  col = mix(col, cMid, smoothstep(0.05, 0.26, t));
-  col = mix(col, cHigh, smoothstep(0.2, 0.55, t));
-  col = mix(col, cZen, smoothstep(0.45, 1.0, t));
+  vec3 col = mix(cHor, cLow, smoothstep(0.0, 0.045, t));
+  col = mix(col, cMid, smoothstep(0.03, 0.13, t));
+  col = mix(col, cHigh, smoothstep(0.1, 0.34, t));
+  col = mix(col, cZen, smoothstep(0.3, 1.0, t));
   if (e < 0.0) col = mix(cHor, cLow * 0.85, clamp(-e * 6.0, 0.0, 1.0));
-  float sd = max(dot(d, normalize(uSun)), 0.0);
-  col += vec3(1.0, 0.62, 0.34) * (pow(sd, 90.0) * 0.8 + pow(sd, 7.0) * 0.22);
-  // stars, only in the upper sky
+  // stars
   vec2 sp = d.xz / (abs(d.y) + 0.55) * 260.0; vec2 id = floor(sp), f = fract(sp) - 0.5; float r = h21(id);
-  float star = step(0.985, r) * smoothstep(0.24, 0.0, length(f)) * smoothstep(0.1, 0.5, e);
+  float star = step(0.982, r) * smoothstep(0.24, 0.0, length(f)) * smoothstep(0.06, 0.3, e);
   col += vec3(0.95, 0.9, 1.0) * star * (0.6 + 0.4 * sin(uTime * 2.0 + r * 60.0));
-  // ringed planet
-  vec3 P = normalize(uPlanet), R = normalize(cross(vec3(0.0, 1.0, 0.0), P)), U = cross(P, R);
-  float k = dot(d, P);
-  if (k > 0.2) {
-    vec2 q0 = vec2(dot(d, R), dot(d, U)) / k / 0.135;
-    vec2 q = (floor(q0 * 16.0) + 0.5) / 16.0; float l = length(q);              // the planet is a brick mosaic
-    float band = sin(q.y * 11.0 + vn(q * 3.0) * 2.5) * 0.5 + 0.5;
-    vec3 pc = mix(vec3(0.16, 0.78, 0.72), vec3(0.78, 0.3, 0.82), band);
-    pc = mix(pc, vec3(1.0, 0.82, 0.5), smoothstep(0.65, 0.95, vn(q * 5.0 + 3.0)) * 0.55);
-    float lit = clamp(dot(normalize(vec3(q, sqrt(max(1.0 - l*l, 0.0)))), normalize(vec3(-0.55, 0.45, 0.7))) * 0.9 + 0.12, 0.05, 1.0);
-    pc *= lit;
-    float ca = 0.38, cs = cos(ca), sn = sin(ca);
-    vec2 rq = vec2(q.x * cs + q.y * sn, (-q.x * sn + q.y * cs) / 0.26); float rl = length(rq);
-    float ring = smoothstep(1.32, 1.38, rl) * (1.0 - smoothstep(2.1, 2.16, rl)) * (0.45 + 0.55 * sin(rl * 46.0) * sin(rl * 17.0));
-    ring *= 1.0 - smoothstep(1.7, 1.78, rl) * 0.6 * step(1.7, rl) * step(rl, 1.84);
-    vec3 rc = vec3(0.98, 0.84, 0.62) * (0.65 + 0.35 * clamp(ring, 0.0, 1.0));
-    if (l < 1.0) col = mix(col, pc, smoothstep(1.0, 0.97, l));
-    if (ring > 0.0 && (rq.y < 0.0 || l > 1.0)) col = mix(col, rc, clamp(ring, 0.0, 0.92));
-    if (l < 1.0) { float sr = length(fract(q0 * 16.0) - 0.5); col *= 1.0 + 0.22 * smoothstep(0.34, 0.28, sr) - 0.12 * smoothstep(0.34, 0.38, sr) * smoothstep(0.46, 0.4, sr); }
+  // aurora: three waving curtains, sampled round the compass so there is no seam
+  vec2 az = d.xz / max(length(d.xz), 0.001);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec3 ac = i == 0 ? vec3(0.1, 1.0, 0.55) : (i == 1 ? vec3(0.05, 0.85, 1.0) : vec3(1.0, 0.15, 0.85));
+    float base = 0.045 + 0.1 * fi + 0.13 * (vn(az * 2.4 + vec2(fi * 7.0, uTime * 0.06)) - 0.35);
+    float h = e - base;
+    float curtain = smoothstep(-0.012, 0.006, h) * exp(-max(h, 0.0) * (13.0 - fi * 2.0)) * smoothstep(0.0, 0.03, e);
+    float fold = vn(az * 7.0 + vec2(uTime * 0.12, fi * 3.0));
+    float rays = 0.3 + 0.7 * vn(az * 55.0 + vec2(fold * 7.0 + uTime * 0.2, fi * 11.0));
+    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.45 + 0.75 * fold);
   }
-  // small cratered moon
-  vec3 M = normalize(uMoon), MR = normalize(cross(vec3(0.0, 1.0, 0.0), M)), MU = cross(M, MR);
-  float mk = dot(d, M);
-  if (mk > 0.5) {
-    vec2 mq = vec2(dot(d, MR), dot(d, MU)) / mk / 0.045; float ml = length(mq);
-    if (ml < 1.0) {
-      float cr = vn(mq * 4.0 + 9.0), cr2 = vn(mq * 9.0);
-      vec3 mc = mix(vec3(0.96, 0.9, 1.0), vec3(0.55, 0.48, 0.7), smoothstep(0.5, 0.75, cr) * 0.8 + cr2 * 0.15);
-      float ph = clamp(dot(normalize(vec3(mq, sqrt(max(1.0 - ml*ml, 0.0)))), normalize(vec3(0.6, 0.35, 0.7))) * 1.1 + 0.08, 0.0, 1.0);
-      col = mix(col, mc * ph, smoothstep(1.0, 0.94, ml));
-    }
-    col += vec3(0.6, 0.5, 0.9) * exp(-max(ml - 1.0, 0.0) * 5.0) * 0.12 * step(1.0, ml);
+  // the pair, orbiting their common centre: the heavy black hole swings less than the star
+  vec3 C = normalize(vec3(0.0, 0.165, -1.0)), R = normalize(cross(C, vec3(0.0, 1.0, 0.0))), U = cross(R, C);
+  float k = dot(d, C);
+  if (k > 0.8) {
+    vec2 p = (floor(vec2(dot(d, R), dot(d, U)) / k * 320.0) + 0.5) / 320.0 / 2.4;   // chunky pixels, to sit with the bricks
+    float a = uTime * 0.16 + 0.5;
+    vec2 off = vec2(cos(a), sin(a) * 0.35), H = -off * 0.04, S = off * 0.105;
+    float rh = 0.04, rs = 0.012;
+    vec2 q = p - H, s = p - S; float rr = length(q) / rh;
+    col += vec3(0.5, 0.25, 1.0) * exp(-max(rr - 1.0, 0.0) * 1.1) * 0.35;
+    // matter pulled off the star
+    vec2 ab = H - S; float h = clamp(dot(s, ab) / dot(ab, ab), 0.0, 1.0);
+    vec2 w = s - ab * h - normalize(vec2(-ab.y, ab.x)) * sin(h * 3.14159) * 0.025;
+    col += vec3(0.6, 0.85, 1.0) * exp(-length(w) / (0.0035 + 0.004 * (1.0 - h))) * (0.65 + 0.35 * sin(h * 34.0 - uTime * 6.0)) * smoothstep(1.4, 2.6, rr);
+    // accretion disk, the lensed arc over the top, the photon ring and the event horizon
+    vec2 dq = vec2(q.x, (q.y + q.x * 0.12) / 0.24) / rh; float rl = length(dq);
+    float disk = smoothstep(1.25, 1.55, rl) * (1.0 - smoothstep(2.1, 3.0, rl));
+    float swirl = 0.65 + 0.35 * sin(rl * 13.0 - atan(dq.y, dq.x) * 3.0 - uTime * 3.0);
+    vec3 dc = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.35, 0.6), smoothstep(1.4, 2.7, rl)) * swirl * 1.25;
+    float arc = smoothstep(1.08, 1.2, rr) * (1.0 - smoothstep(1.3, 1.6, rr)) * smoothstep(-0.2, 0.5, q.y / length(q + 1e-5));
+    col = mix(col, vec3(1.0, 0.65, 0.35) * 1.15, arc * 0.9);
+    col = mix(col, dc, disk * step(0.0, dq.y));
+    col = mix(col, vec3(0.0), 1.0 - smoothstep(0.96, 1.04, rr));
+    col += vec3(1.0, 0.75, 0.5) * exp(-abs(rr - 1.08) * 16.0);
+    col = mix(col, dc, disk * (1.0 - step(0.0, dq.y)));
+    // the dwarf star
+    float sl = length(s) / rs;
+    col += vec3(0.45, 0.7, 1.0) * (exp(-max(sl - 1.0, 0.0) * 1.3) * 0.75 + exp(-abs(s.y) / 0.0022 - abs(s.x) / 0.035) * 0.6);
+    col = mix(col, vec3(0.96, 0.99, 1.0), 1.0 - smoothstep(0.85, 1.15, sl));
   }
   ${OUT}
 }`

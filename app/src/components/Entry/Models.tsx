@@ -20,7 +20,6 @@ export function Sky({ u }: { u: U }) {
     vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: {
       uTime: u.uTime, cHor: { value: raw(PAL.horizon) }, cLow: { value: raw(PAL.low) }, cMid: { value: raw(PAL.mid) }, cHigh: { value: raw(PAL.high) }, cZen: { value: raw(PAL.zenith) },
-      uSun: { value: V(-0.5, 0.16, 0.8) }, uPlanet: { value: V(0.46, 0.22, -0.86).normalize() }, uMoon: { value: V(-0.6, 0.4, -0.69).normalize() },
     },
   }), [u])
   const ref = useRef<THREE.Mesh>(null)

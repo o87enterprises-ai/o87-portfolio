@@ -161,7 +161,7 @@ export function Entry() {
   const getP = () => {
     const el = sec.current
     if (!el) return 0
-    const r = el.getBoundingClientRect(), range = r.height - window.innerHeight
+    const r = el.getBoundingClientRect(), range = r.height - (el.firstElementChild as HTMLElement).offsetHeight
     return range > 0 ? clamp(-r.top / range, 0, 1) : 0
   }
   const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get fade() { return fade.current } }), [])

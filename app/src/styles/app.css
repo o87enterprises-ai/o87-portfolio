@@ -290,8 +290,10 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 
 /* ───────── Opening scene: scroll to fly through the brick o87 into the saucer ───────── */
 .entry{position:relative;height:520vh;height:520svh;background:#150a2e}
-.entry__pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;touch-action:pan-y;background:#150a2e;-webkit-tap-highlight-color:transparent}
+.entry__pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;touch-action:pan-y;background:#150a2e;-webkit-tap-highlight-color:transparent}
 .entry canvas{display:block;outline:none;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* what sits at the bottom stays above the address bar while it is showing */
+.entry__hint,.entry__skip{margin-bottom:calc(100lvh - 100dvh)}
 .entry__boot{position:absolute;inset:0;background:#150a2e;pointer-events:none;transition:opacity .9s ease}
 .entry__boot.off{opacity:0}
 .entry__fade{position:absolute;inset:0;pointer-events:none;opacity:0;background:#000}

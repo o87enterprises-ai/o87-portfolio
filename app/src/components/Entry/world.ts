@@ -12,8 +12,8 @@ export const PILOT = { z: -27, s: 1.15 }                          // where the p
 
 /** Warm and cool colours of the world, all in one place so sky, fog and terrain agree. */
 export const PAL = {
-  fog: '#e59a86',
-  horizon: '#f6b08f', low: '#ff8a5c', mid: '#c2407e', high: '#4a1a70', zenith: '#0a0524',
+  fog: '#d2946a',
+  horizon: '#eeb078', low: '#a55a68', mid: '#2f1f60', high: '#100b38', zenith: '#04030f',
 }
 
 export function rng(seed: number) {
@@ -33,34 +33,6 @@ export function vnoise(x: number, y: number) {
 function fbm(x: number, y: number, oct: number) { let a = 0.5, f = 1, s = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f); f *= 2.03; a *= 0.5 } return s }
 function ridged(x: number, y: number, oct: number) { let a = 0.5, f = 1, s = 0; for (let i = 0; i < oct; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += a * n * n; f *= 2.1; a *= 0.5 } return s }
 
-/** Impact craters, scattered outside the landing zone. */
-type Crater = { x: number; z: number; r: number; depth: number }
-const CRATERS: Crater[] = (() => {
-  const r = rng(87), out: Crater[] = []
-  for (let i = 0; i < 90 && out.length < 54; i++) {
-    const ang = r() * Math.PI * 2, dist = 120 + Math.pow(r(), 0.8) * 1250
-    const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist - 60
-    const rad = 14 + Math.pow(r(), 1.6) * (40 + dist * 0.09)
-    if (Math.hypot(x, z - SAUCER.cz) < SAUCER.R + rad + 30) continue
-    if (Math.abs(x) < rad + 120 && z > -80 && z < 640 + rad) continue
-    out.push({ x, z, r: rad, depth: rad * (0.22 + r() * 0.18) })
-  }
-  return out
-})()
-
-function craters(x: number, z: number) {
-  let h = 0, bowl = 0
-  for (const c of CRATERS) {
-    const dx = x - c.x, dz = z - c.z
-    if (Math.abs(dx) > c.r * 1.7 || Math.abs(dz) > c.r * 1.7) continue
-    const d = Math.hypot(dx, dz) / (c.r * (1 + 0.16 * (vnoise(x * 0.05, z * 0.05) - 0.5)))     // ragged outline
-    if (d < 1) { const b = 1 - sm(d); h -= c.depth * b; bowl = Math.max(bowl, b) }
-    const t = (d - 1) / 0.24
-    h += c.depth * 0.6 * Math.exp(-t * t) + c.depth * 0.18 * Math.exp(-Math.max(0, d - 1) * 1.4) * (d > 1 ? 1 : 0)
-  }
-  return { h, bowl }
-}
-
 /** 0 where the ground is level (landing zone, logo, ramp), 1 out in the wild. */
 export function wildness(x: number, z: number) {
   const f1 = smoothstep(SAUCER.R + 14, SAUCER.R + 95, Math.hypot(x, z - SAUCER.cz))
@@ -71,25 +43,24 @@ export function wildness(x: number, z: number) {
 }
 
 export function terrain(x: number, z: number) {
-  const w = wildness(x, z)
-  const near = smoothstep(120, 460, Math.hypot(x, z)) * 0.8 + 0.2
-  let h = (fbm(x * 0.006 + 11, z * 0.006 + 7, 5) - 0.45) * 70 * near
-  h += (ridged(x * 0.011 + 3, z * 0.011 + 9, 4) - 0.32) * 26 * near
-  h += craters(x, z).h
+  const w = wildness(x, z), far = Math.hypot(x, z)
+  const near = smoothstep(120, 460, far) * 0.75 + 0.25
+  const s = (x * 0.45 + z * 0.9) * 0.011 + fbm(x * 0.004 + 11, z * 0.004 + 7, 3) * 3.2
+  const f = s - Math.floor(s), dune = f < 0.72 ? sm(f / 0.72) : 1 - sm((f - 0.72) / 0.28)     // long windward slope, short slip face
+  let h = (dune - 0.4) * 22 * near + (fbm(x * 0.005 + 3, z * 0.005 + 9, 4) - 0.45) * 34 * near
+  h += smoothstep(0.66, 0.71, vnoise(x * 0.0045 + 5, z * 0.0045 + 2)) * smoothstep(380, 620, far) * 75     // flat-topped mesas far off
   h *= w
-  h += (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 2.4 * smoothstep(0, 0.55, w)
+  h += (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 1.6 * smoothstep(0, 0.55, w)
   return h
 }
 
 export function terrainColor(x: number, z: number, h: number, out: THREE.Color) {
-  const { bowl } = craters(x, z)
   const n = fbm(x * 0.02 + 40, z * 0.02 + 8, 3), n2 = vnoise(x * 0.35, z * 0.35)
-  out.set('#cf8f55').lerp(TMP.set('#eebd7c'), clamp(n * 1.5 - 0.3))                              // ochre dust, paler on the high ground
-  out.lerp(TMP.set('#c45c86'), clamp((h - 6) / 24) * 0.8)                                         // mounds blush rose
-  out.lerp(TMP.set('#6a3a8c'), clamp(0.5 - n) * 0.5)                                             // violet in the hollows
-  out.lerp(TMP.set(n2 > 0.5 ? '#2c9aa0' : '#3a62a8'), clamp(bowl * 1.2) * 0.85)                  // mineral teal and cobalt on crater floors
-  out.lerp(TMP.set('#f6dcae'), clamp((h * 0.5) / 12) * 0.2 * n2)
-  out.multiplyScalar(0.9 + n2 * 0.2)
+  out.set('#d39253').lerp(TMP.set('#f0c27c'), clamp(n * 1.6 - 0.35))                             // sand, paler in drifts
+  out.lerp(TMP.set('#f8d99c'), clamp((h - 3) / 18) * 0.6)                                        // sunlit crests
+  out.lerp(TMP.set('#a5643f'), clamp(-h / 14) * 0.6 + clamp(0.45 - n) * 0.5)                     // shade in the troughs
+  out.lerp(TMP.set('#9c4f38'), clamp((h - 30) / 20))                                             // red rock on the mesas
+  out.multiplyScalar(0.92 + n2 * 0.16)
   return out
 }
 const TMP = new THREE.Color()
@@ -130,7 +101,7 @@ export function buildTerrain(rings: number, segs: number) {
 /** Scattered boulders: position, size, colour. Kept clear of the landing zone. */
 export function boulders(count: number) {
   const r = rng(9), out: { x: number; y: number; z: number; s: number; rot: number; c: string }[] = []
-  const cols = ['#6b3d5c', '#8a4f4f', '#a0643f', '#4d3a6e', '#b0764a', '#5a4a86']
+  const cols = ['#8a4a35', '#a0643f', '#b0764a', '#7a4030', '#c28a55', '#93553a']
   for (let tries = 0; tries < count * 6 && out.length < count; tries++) {
     const ang = r() * Math.PI * 2, dist = 28 + Math.pow(r(), 1.5) * 1150
     const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist - 40
