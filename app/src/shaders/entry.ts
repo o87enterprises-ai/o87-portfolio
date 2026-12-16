@@ -39,10 +39,10 @@ void main(){
     col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.45 + 0.75 * fold);
   }
   // the pair, orbiting their common centre: the heavy black hole swings less than the star
-  vec3 C = normalize(vec3(0.0, 0.155, -1.0)), R = normalize(cross(C, vec3(0.0, 1.0, 0.0))), U = cross(R, C);
+  vec3 C = normalize(vec3(0.0, 0.165, -1.0)), R = normalize(cross(C, vec3(0.0, 1.0, 0.0))), U = cross(R, C);
   float k = dot(d, C);
   if (k > 0.8) {
-    vec2 p = (floor(vec2(dot(d, R), dot(d, U)) / k * 320.0) + 0.5) / 320.0;   // chunky pixels, to sit with the bricks
+    vec2 p = (floor(vec2(dot(d, R), dot(d, U)) / k * 320.0) + 0.5) / 320.0 / 2.4;   // chunky pixels, to sit with the bricks
     float a = uTime * 0.16 + 0.5;
     vec2 off = vec2(cos(a), sin(a) * 0.35), H = -off * 0.04, S = off * 0.105;
     float rh = 0.04, rs = 0.012;
