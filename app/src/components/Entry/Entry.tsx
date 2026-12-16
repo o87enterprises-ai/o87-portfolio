@@ -5,6 +5,8 @@ import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry } from '../../lib/entry'
 import { scrollToId } from '../../lib/scroll'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
+import { SkyBricks } from './SkyBricks'
+import { Tagline } from './Tagline'
 import { buildMosaic, type Mosaic } from './mosaic'
 import { BASE, FLOOR_Y, PAL, PILOT, SAUCER, rampY, smoothstep, terrain } from './world'
 
@@ -120,11 +122,13 @@ function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; 
       <directionalLight position={[-190, 150, 260]} color="#fff1de" intensity={2.4} />
       <directionalLight position={[160, 90, -300]} color="#6fc8ff" intensity={0.9} />
       <Rig m={m} getP={getP} ui={ui} u={u} ready={ready} />
-      <Sky u={u} />
+      <Sky />
+      <SkyBricks />
       <Ground low={low} />
       <Blob x={0} z={SAUCER.cz} w={SAUCER.R * 2.5} d={SAUCER.R * 2.5} amt={0.6} />
       <Blob x={9} z={-14} w={120} d={40} amt={0.4} />
       <Logo m={m} />
+      <Tagline />
       <Saucer u={u} low={low} />
       {fx ? <Suspense fallback={null}><EntryFx /></Suspense> : null}
     </>
@@ -173,7 +177,7 @@ export function Entry() {
         {m ? (
           <Canvas
             flat
-            frameloop={live ? 'always' : 'never'}
+            frameloop="never"
             dpr={mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
             gl={{ antialias: !fx, alpha: false, powerPreference: 'high-performance' }}
             camera={{ fov: 46, near: 0.5, far: 6000, position: [0, 9, 150] }}
@@ -183,6 +187,7 @@ export function Entry() {
           >
             <Content m={m} low={low || mob} fx={fx} u={u} getP={getP} ui={ui} ready={() => setShown(true)} />
             <Watchdog onSlow={() => setLow(true)} />
+            {live ? <Pace /> : null}
           </Canvas>
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
@@ -196,6 +201,24 @@ export function Entry() {
       </div>
     </section>
   )
+}
+
+/** Full frame rate while the visitor is scrolling or looking about, 30 a second otherwise: easier on phones. */
+function Pace() {
+  const advance = useThree((s) => s.advance)
+  useEffect(() => {
+    let id = 0, last = 0, busy = performance.now() + 1500
+    const poke = () => { busy = performance.now() + 1200 }
+    const events = ['scroll', 'pointermove', 'pointerdown', 'touchmove', 'wheel', 'resize']
+    events.forEach((e) => window.addEventListener(e, poke, { passive: true }))
+    const tick = (now: number) => {
+      id = requestAnimationFrame(tick)
+      if (now < busy || now - last >= 1000 / 30 - 2) { last = now; advance(now / 1000) }
+    }
+    id = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(id); events.forEach((e) => window.removeEventListener(e, poke)) }
+  }, [advance])
+  return null
 }
 
 /** Drops the post-processing pass when frames stay slower than about 24fps. */
