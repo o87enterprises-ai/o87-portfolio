@@ -6,7 +6,8 @@ import { Hud } from './components/Hud/Hud'
 import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
-import { FeaturedTechnologies } from './components/Sections/FeaturedTechnologies'
+import { HubSection } from './components/Sections/HubSection'
+import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
 import { Viewer } from './components/Viewer'
 import { WORKS } from './data/works'
@@ -76,14 +77,15 @@ export default function App() {
             <Scene stage={stage} />
             <div className="cockpit" aria-hidden="true"><b className="strut strut--l" /><b className="strut strut--r" /><i /><i /><i /><i /></div>
             <Hud />
-            <button type="button" className="down" aria-label="Scroll down to all projects" onClick={() => scrollToId('projects')}>
+            <button type="button" className="down" aria-label="Scroll down to mission control" onClick={() => scrollToId('hub')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           </div>
           <Deck />
         </section>
+        <HubSection />
         <AllProjects />
-        <FeaturedTechnologies />
+        <Prim3Offer />
       </main>
       <O87Footer />
       <Arrival />
