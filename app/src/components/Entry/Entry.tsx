@@ -25,7 +25,7 @@ type Ui = { hint: HTMLElement | null; fade: HTMLElement | null }
  * The camera. Scrolling is the throttle: the camera flies from a low shot of the brick o87 logo, through the lower loop of
  * the 8 and up the ramp into the saucer parked behind it. The mouse (or a sideways drag) turns the view the whole way.
  */
-function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui; u: { uTime: { value: number } }; ready: () => void }) {
+function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; getP: () => number; ui: Ui; u: { uTime: { value: number } }; ready: () => void }) {
   const { camera, size } = useThree()
   const cam = camera as THREE.PerspectiveCamera
   const aspect = size.width / size.height
@@ -54,6 +54,7 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
       { p: 0.87, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
       { p: 1.0, v: new THREE.Vector3(0, FLOOR_Y + 5.5, SAUCER.cz + 34) },
     ]
+    gate.copy(key[1].v)                                     // the tagline hangs here, so the camera flies through it
     const curve = new THREE.CatmullRomCurve3(key.map((k) => k.v), false, 'centripetal')
     const cum = [0]; for (let i = 1; i < key.length; i++) cum.push(cum[i - 1] + key[i].v.distanceTo(key[i - 1].v))
     const us = cum.map((c) => c / cum[cum.length - 1])
@@ -115,20 +116,21 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
 }
 
 function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; fx: boolean; u: { uTime: { value: number } }; getP: () => number; ui: Ui; ready: () => void }) {
+  const gate = useMemo(() => new THREE.Vector3(), [])
   return (
     <>
       <fog attach="fog" args={[PAL.fog, 150, 1500]} />
       <hemisphereLight args={['#8a6fd0', '#b8683e', 1.25]} />
       <directionalLight position={[-190, 150, 260]} color="#fff1de" intensity={2.4} />
       <directionalLight position={[160, 90, -300]} color="#6fc8ff" intensity={0.9} />
-      <Rig m={m} getP={getP} ui={ui} u={u} ready={ready} />
+      <Rig gate={gate} m={m} getP={getP} ui={ui} u={u} ready={ready} />
       <Sky />
       <SkyBricks />
       <Ground low={low} />
       <Blob x={0} z={SAUCER.cz} w={SAUCER.R * 2.5} d={SAUCER.R * 2.5} amt={0.6} />
       <Blob x={9} z={-14} w={120} d={40} amt={0.4} />
       <Logo m={m} />
-      <Tagline />
+      <Tagline gate={gate} />
       <Saucer u={u} low={low} />
       {fx ? <Suspense fallback={null}><EntryFx /></Suspense> : null}
     </>
