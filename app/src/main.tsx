@@ -10,8 +10,7 @@ import './styles/app.css'
 function hasWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
 }
-if (!hasWebGL()) location.replace('classic.html')
-else {
+if (hasWebGL()) {
   if (isCoarse()) document.body.classList.add('coarse')
   initScroll()
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

@@ -72,7 +72,6 @@ export default function App() {
         <Entry />
         <section className="stage" id="bridge" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
           <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
-          <a className="sr" href="classic.html">Classic list view</a>
           <div className="window">
             <Scene stage={stage} />
             <div className="cockpit" aria-hidden="true"><b className="strut strut--l" /><b className="strut strut--r" /><i /><i /><i /><i /></div>
