@@ -9,11 +9,12 @@ function Radar({ idx }: { idx: number }) {
   return (
     <div className="screen radar" aria-hidden="true">
       <svg viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="46" /><circle cx="50" cy="50" r="30" /><circle cx="50" cy="50" r="14" />
+        <rect x="4" y="4" width="92" height="92" /><rect x="20" y="20" width="60" height="60" /><rect x="36" y="36" width="28" height="28" />
         <path d="M50 4v92M4 50h92" />
         {TARGETS.map((t, i) => {
           const az = Math.atan2(t.dir.x, -t.dir.z), r = 12 + 32 * ((t.dist - 1500) / 900)
-          return <circle key={i} className={i === idx ? 'blip on' : 'blip'} cx={50 + r * Math.sin(az)} cy={50 - r * Math.cos(az)} r={i === idx ? 3.2 : 1.6} />
+          const s = i === idx ? 7 : 4
+          return <rect key={i} className={i === idx ? 'blip on' : 'blip'} x={50 + r * Math.sin(az) - s / 2} y={50 - r * Math.cos(az) - s / 2} width={s} height={s} />
         })}
       </svg>
       <i className="sweep" />

@@ -305,3 +305,89 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 @keyframes entrybob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media (max-width:720px){.entry{height:460vh;height:460svh}.entry__hint{bottom:max(64px,calc(env(safe-area-inset-bottom) + 50px))}}
 @media (prefers-reduced-motion:reduce){.entry{display:none}}
+
+/* ───────── 8-bit HUD: the instruments and lettering as an old console game drew them. Flat colours, hard pixel
+   borders, no glows or gradients. The viewport, targets, cockpit frame and struts are left as they were. ───────── */
+.hud,.deck{--w:#fcfcfc;--blue:#3cbcfc;--red:#e40058;--gold:#f8b800;--green:#58d854;--ink:#000;
+  /* a text box with its corners knocked off, drawn with shadows so any size works */
+  --box:0 -4px 0 var(--w),0 4px 0 var(--w),-4px 0 0 var(--w),4px 0 0 var(--w),0 -8px 0 var(--ink),0 8px 0 var(--ink),-8px 0 0 var(--ink),8px 0 0 var(--ink);
+  font-family:var(--pixel);image-rendering:pixelated}
+.hud{color:var(--w);text-shadow:2px 2px 0 var(--ink)}
+.hud dl{gap:8px;font-size:9px;letter-spacing:0;line-height:1.3}
+.hud dt{width:auto;min-width:3ch;color:var(--gold)}
+.hud dd{color:var(--w)}
+.reticle__pic{border:3px solid var(--w)}
+.lockframe{inset:-10px}
+.lockframe i{width:18px;height:18px;border-width:5px;border-color:var(--w);filter:none}
+.lockframe u{background:var(--w);opacity:1}
+.lockframe u:nth-of-type(1),.lockframe u:nth-of-type(2){height:5px;width:10px;margin-top:-3px}
+.lockframe u:nth-of-type(3),.lockframe u:nth-of-type(4){display:none}   /* they would sit on the lettering */
+.reticle__tag{top:-32px;font:400 12px/1.6 var(--pixel);letter-spacing:0}
+.reticle__rng{bottom:-34px;font-size:10px;letter-spacing:0;color:var(--w)}
+.reticle__rng em{font-size:9px;background:var(--blue);color:var(--ink);box-shadow:none;text-shadow:none}
+.reticle--lock .reticle__pic{border-color:var(--gold)}
+.reticle--lock .lockframe i{border-color:var(--gold);filter:none}
+.reticle--lock .lockframe u{background:var(--gold)}
+.reticle--lock .reticle__rng{color:var(--gold)}
+.reticle--lock .reticle__rng em{background:var(--gold);box-shadow:none}
+.rail{gap:0;max-height:calc(100% - 220px);top:auto;bottom:24px;transform:none}
+.rail button{font:400 8px/1.5 var(--pixel);letter-spacing:0;border-left:0;padding:2px 6px;color:#bcbcbc;flex:none}
+.rail button b{color:var(--gold)}
+.rail button::before{content:"▶";visibility:hidden;color:var(--w)}
+.rail button.on{background:none;color:var(--w);text-shadow:2px 2px 0 var(--ink)}
+.rail button.on::before,.rail button:hover::before,.rail button:focus-visible::before{visibility:visible}
+.plot{font-size:9px;letter-spacing:0;background:var(--ink);box-shadow:var(--box);padding:6px 10px}
+.plot p{border-bottom:2px dotted #7c7c7c;color:var(--w)}
+.plot p:last-child{border-bottom:0}
+.plot p span{color:var(--gold)}
+
+/* the name card: an adventure-game dialogue box */
+.console{gap:14px}
+.console__mid{clip-path:none;background:var(--ink);box-shadow:var(--box);gap:8px;margin:8px 4px;padding:10px 10px 12px}
+.console__mid::before,.console__mid::after{display:none}
+.console small{font:400 8px/1.4 var(--pixel);letter-spacing:0;color:#bcbcbc}
+.console small b{color:var(--gold)}
+.console strong{font:400 clamp(14px,4.6vw,24px)/1.35 var(--pixel);letter-spacing:0;color:var(--w);text-shadow:3px 3px 0 #0058f8;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.console strong::before{content:"▶ ";color:var(--w);text-shadow:none;animation:cursor 1.05s steps(1) infinite}
+.console strong::after{display:none}
+.console__meta{font-size:8px;letter-spacing:0;color:var(--blue);gap:6px 8px}
+.console__meta s{width:4px;height:4px;background:#7c7c7c}
+.dot{width:8px;height:8px;background:var(--gold);box-shadow:none;transform:none;opacity:1}.dot.live{background:var(--green)}
+.engage{clip-path:none;margin-top:2px;background:var(--red);color:var(--w);font-size:10px;text-shadow:2px 2px 0 var(--ink);
+  box-shadow:inset -4px -4px 0 #88002c,inset 4px 4px 0 #ff7aa8}
+.engage span::after{content:"▶"}
+.engage:hover,.engage:focus-visible{background:var(--gold);filter:none}
+.engage:active{box-shadow:inset 4px 4px 0 #88002c}
+.engage:disabled{animation:charge8 .4s steps(1) infinite}
+@keyframes charge8{50%{background:var(--gold)}}
+/* the arrows: controller buttons */
+.step,.step:last-child{clip-path:none;width:36px;background:#bcbcbc;box-shadow:inset -4px -4px 0 #7c7c7c,inset 4px 4px 0 var(--w),0 0 0 3px var(--ink)}
+.step::before,.step:last-child::before{display:none}
+.step svg,.step:hover svg,.step:focus-visible svg{stroke:var(--ink);stroke-width:4;width:20px;height:20px}
+.step:hover,.step:focus-visible{background:var(--gold);outline:none}
+.step:active{box-shadow:inset 4px 4px 0 #7c7c7c,0 0 0 3px var(--ink)}
+.tape button::before{width:4px;height:6px;bottom:4px;background:#7c7c7c;margin-left:-2px;transition:none;box-shadow:none}
+.tape button.on::before{width:8px;height:16px;margin-left:-4px;background:var(--gold);box-shadow:none}
+.tape button.on::after{display:none}
+
+/* scope, energy bars and messages */
+.screen{background:var(--ink);border:3px solid var(--w);border-radius:0;box-shadow:0 0 0 3px var(--ink);color:var(--w);text-shadow:none}
+.screen::after{display:none}
+.screen>b{font:400 7px var(--pixel);letter-spacing:0;color:var(--gold)}
+.radar{border-radius:0}
+.radar svg{shape-rendering:crispEdges}
+.radar svg rect{fill:none;stroke:#0058f8;stroke-width:2}.radar svg path{stroke:#0058f8;stroke-width:2}
+.radar svg rect.blip{fill:var(--w);stroke:none}.radar svg rect.blip.on{fill:var(--red);animation:blip 1s steps(1) infinite}
+.sweep{display:none}
+.sys{font-size:7px;letter-spacing:0;padding:5px 6px}
+.sys p{grid-template-columns:3.2em 1fr 3em}
+.sys p span{color:var(--gold)}.sys p u{color:var(--w)}
+.bar{height:8px;background:repeating-linear-gradient(90deg,#303030 0 4px,transparent 4px 6px)}
+.bar b,.bar.a b{background:none;box-shadow:none;animation:none;transition:width .5s steps(8);
+  background-image:repeating-linear-gradient(90deg,var(--green) 0 4px,transparent 4px 6px)}
+.sys p:nth-of-type(2) .bar b{background-image:repeating-linear-gradient(90deg,var(--blue) 0 4px,transparent 4px 6px)}
+.sys p:nth-of-type(3) .bar b{background-image:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 6px)}
+.hint{font:400 7px/1.8 var(--pixel);letter-spacing:0;color:var(--w)}
+.leds i,.leds i:nth-child(odd),.leds i:nth-child(3){box-shadow:none}
+@media (max-width:700px){.hud dl{font-size:8px}.console__mid{padding:12px 10px 14px}.console strong{font-size:clamp(17px,5.4vw,26px)}.step{width:34px}}
+@media (min-width:900px){.sys{font-size:9px;gap:12px}.bar{height:12px}.hint{font-size:8px}}

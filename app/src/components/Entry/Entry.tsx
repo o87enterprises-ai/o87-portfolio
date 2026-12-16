@@ -6,7 +6,7 @@ import { entry } from '../../lib/entry'
 import { scrollToId } from '../../lib/scroll'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { buildMosaic, type Mosaic } from './mosaic'
-import { BASE, FLOOR_Y, PAL, SAUCER, smoothstep, terrain } from './world'
+import { BASE, FLOOR_Y, PAL, PILOT, SAUCER, rampY, smoothstep, terrain } from './world'
 
 const EntryFx = lazy(() => import('./EntryEffects'))
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -32,17 +32,24 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
   const path = useMemo(() => {
     const W = m.maxX - m.minX                                               // width of the logo in studs
     const f = THREE.MathUtils.lerp(0.8, 0.42, smoothstep(0.6, 1.5, aspect)) // share of the screen it fills at the start
-    const d0 = clamp(W / f / 2 / (Math.tan((46 * Math.PI) / 360) * aspect), 120, 340)
+    // Tall screens get a wider lens and stand further back, so the whole saucer is in frame from the first shot.
+    const tall = 1 - smoothstep(0.75, 1.25, aspect)
+    const fov0 = THREE.MathUtils.lerp(46, 60, tall)
+    const half = Math.tan((fov0 * Math.PI) / 360) * aspect
+    const d0 = Math.max(clamp(W / f / 2 / half, 120, 340), SAUCER.cz + (SAUCER.R * 1.08) / half)
     const hy = m.holeY, cx = (m.minX + m.maxX) / 2          // the logo's own centre, left of the hole
+    const legs = rampY(PILOT.z) + 9 * PILOT.s                // between the pilot's legs, under the hips
+    const y0 = THREE.MathUtils.lerp(46, 92, tall)            // high enough to see the pilot over the logo
     const key: { p: number; v: THREE.Vector3 }[] = [
-      { p: 0.0, v: new THREE.Vector3(cx, 9, d0) },
-      { p: 0.27, v: new THREE.Vector3(cx * 0.35, 11.5, d0 * 0.3) },
+      { p: 0.0, v: new THREE.Vector3(cx, y0, d0) },
+      { p: 0.27, v: new THREE.Vector3(cx * 0.35, 20, Math.min(d0 * 0.3, 70)) },
       { p: 0.4, v: new THREE.Vector3(0, hy - 0.8, 12) },
       { p: 0.47, v: new THREE.Vector3(0, hy, -1.5) },
-      { p: 0.53, v: new THREE.Vector3(0, hy + 1, -9) },
-      { p: 0.64, v: new THREE.Vector3(0, 24, -26) },
-      { p: 0.72, v: new THREE.Vector3(0, FLOOR_Y + 3.4, -41) },
-      { p: 0.86, v: new THREE.Vector3(0, FLOOR_Y + 5, -88) },
+      { p: 0.55, v: new THREE.Vector3(0, legs - 1, -12) },
+      { p: 0.62, v: new THREE.Vector3(0, legs, PILOT.z) },
+      { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
+      { p: 0.75, v: new THREE.Vector3(0, FLOOR_Y + 3.4, -44) },
+      { p: 0.87, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
       { p: 1.0, v: new THREE.Vector3(0, FLOOR_Y + 5.5, SAUCER.cz + 34) },
     ]
     const curve = new THREE.CatmullRomCurve3(key.map((k) => k.v), false, 'centripetal')
@@ -52,7 +59,7 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
       for (let i = 1; i < key.length; i++) if (p <= key[i].p) return THREE.MathUtils.lerp(us[i - 1], us[i], (p - key[i - 1].p) / (key[i].p - key[i - 1].p))
       return 1
     }
-    return { curve, mapP, d0, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2, 0), holeC: new THREE.Vector3(0, hy, -1.5), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
+    return { curve, mapP, fov0, tall, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, 0), holeC: new THREE.Vector3(0, hy, -1.5), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
   useEffect(() => {
@@ -82,8 +89,8 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
     const uu = path.mapP(p)
     path.curve.getPointAt(uu, pos)
     path.curve.getTangentAt(Math.min(uu, 0.999), ahead).multiplyScalar(40).add(pos)
-    tgt.copy(path.logoC).lerp(path.holeC, smoothstep(0.04, 0.38, p)).lerp(path.doorC, smoothstep(0.42, 0.55, p)).lerp(ahead, smoothstep(0.68, 0.8, p))
-    const free = 1 - 0.85 * smoothstep(0.3, 0.4, p) * (1 - smoothstep(0.52, 0.58, p))     // keep clear of the bricks at the hole
+    tgt.copy(path.logoC).lerp(path.holeC, smoothstep(0.04, 0.38, p)).lerp(path.pilotC, smoothstep(0.44, 0.54, p)).lerp(path.doorC, smoothstep(0.63, 0.7, p)).lerp(ahead, smoothstep(0.72, 0.83, p))
+    const free = 1 - 0.85 * smoothstep(0.3, 0.4, p) * (1 - smoothstep(0.66, 0.72, p))     // keep clear of the logo hole and the pilot's legs
     const amp = THREE.MathUtils.lerp(5, 2.2, smoothstep(0, 0.3, p)) * free
     pos.x += look.x * amp; pos.y -= look.y * amp * 0.5
     pos.y = Math.max(pos.y, terrain(pos.x, pos.z) + 2.5)
@@ -91,7 +98,7 @@ function Rig({ m, getP, ui, u, ready }: { m: Mosaic; getP: () => number; ui: Ui;
     cam.rotateY(-look.x * 0.5); cam.rotateX(-look.y * 0.3)
     const t = state.clock.elapsedTime
     cam.rotateZ(Math.sin(t * 0.4) * 0.004); cam.rotateY(Math.sin(t * 0.27) * 0.004)
-    const fov = 46 + 18 * smoothstep(0.1, 0.5, p) - 4 * smoothstep(0.6, 0.9, p)
+    const fov = THREE.MathUtils.lerp(path.fov0, 64, smoothstep(0.1, 0.5, p)) - 4 * smoothstep(0.6, 0.9, p) + 14 * path.tall * smoothstep(0.42, 0.52, p) * (1 - smoothstep(0.64, 0.72, p))
     if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix() }
 
     const h = ui.hint; if (h) h.style.opacity = String(1 - smoothstep(0, 0.04, p))

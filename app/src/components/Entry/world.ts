@@ -7,6 +7,8 @@ export const BASE = 3                                   // height of the logo's 
 export const SAUCER = { cz: -172, R: 135, G: 16 }       // centre z, hull radius, height of the underside on its landing gear
 export const FLOOR_Y = SAUCER.G + 9.5                   // the floor inside the ship, level with the door sill
 export const RAMP = { sillZ: -37, footZ: -8 }           // the ramp runs from the door sill down to the ground
+export const rampY = (z: number) => 0.4 + (FLOOR_Y - 0.4) * Math.min(1, Math.max(0, (RAMP.footZ - z) / (RAMP.footZ - RAMP.sillZ)))
+export const PILOT = { z: -27, s: 1.15 }                          // where the pilot stands on the ramp
 
 /** Warm and cool colours of the world, all in one place so sky, fog and terrain agree. */
 export const PAL = {
@@ -40,7 +42,7 @@ const CRATERS: Crater[] = (() => {
     const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist - 60
     const rad = 14 + Math.pow(r(), 1.6) * (40 + dist * 0.09)
     if (Math.hypot(x, z - SAUCER.cz) < SAUCER.R + rad + 30) continue
-    if (Math.abs(x) < rad + 90 && z > -80 && z < 260 + rad) continue
+    if (Math.abs(x) < rad + 120 && z > -80 && z < 640 + rad) continue
     out.push({ x, z, r: rad, depth: rad * (0.22 + r() * 0.18) })
   }
   return out
@@ -64,7 +66,8 @@ export function wildness(x: number, z: number) {
   const f1 = smoothstep(SAUCER.R + 14, SAUCER.R + 95, Math.hypot(x, z - SAUCER.cz))
   const zc = clamp(z, -60, 40)
   const f2 = smoothstep(70, 175, Math.hypot(x, z - zc))
-  return Math.min(f1, f2)
+  const lane = z > -20 && z < 640 ? smoothstep(90, 220, Math.abs(x)) : 1     // level ground for the long shot on tall screens
+  return Math.min(f1, f2, lane)
 }
 
 export function terrain(x: number, z: number) {
