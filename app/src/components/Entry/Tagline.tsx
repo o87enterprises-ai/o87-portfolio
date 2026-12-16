@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 
-/* "Imagine the possibilities", hovering over the logo in little bricks. */
+/* "Imagine the possibilities", hovering in front of the logo in little bricks, on the camera's way in. */
 
 /** 5 x 7 brick letters, one number per row, the left column in the highest bit. */
 const FONT: Record<string, number[]> = {
@@ -19,7 +19,7 @@ function build() {
   LINES.forEach(([text, c], line) => {
     const left = -(text.length * 6 - 1) / 2
     ;[...text].forEach((ch, i) => FONT[ch]?.forEach((bits, row) => {
-      for (let col = 0; col < 5; col++) if (bits & (16 >> col)) cells.push({ x: left + i * 6 + col, y: (1 - line) * 9 + 6 - row, c })
+      for (let col = 0; col < 5; col++) if (bits & (16 >> col)) cells.push({ x: left + i * 6 + col, y: (1 - line) * 11 + 6 - row, c })
     }))
   })
   const group = new THREE.Group(), d = new THREE.Object3D(), colour = new THREE.Color()
@@ -37,11 +37,12 @@ function build() {
   return group
 }
 
-export function Tagline() {
+export function Tagline({ gate }: { gate: THREE.Vector3 }) {
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const wide = THREE.MathUtils.clamp((aspect - 0.8) / 0.5, 0, 1)      // above the pilot on tall screens, beside him on wide ones
+  const scale = THREE.MathUtils.lerp(0.8, 0.6, THREE.MathUtils.clamp((aspect - 0.8) / 0.5, 0, 1))
   const text = useMemo(build, [])
   const ref = useRef<THREE.Group>(null)
-  useFrame(({ clock }) => { if (ref.current) ref.current.position.y = THREE.MathUtils.lerp(94, 54, wide) + Math.sin(clock.elapsedTime * 0.6) * 0.8 })
-  return <group ref={ref} position={[66 * wide, 94, 0]} scale={THREE.MathUtils.lerp(1, 0.62, wide)}><primitive object={text} /></group>
+  // the camera crosses `gate` through the gap between the two lines (8.5 bricks up)
+  useFrame(({ clock }) => { ref.current?.position.set(gate.x, gate.y - 8.5 * S * scale + Math.sin(clock.elapsedTime * 0.6) * 0.3, gate.z) })
+  return <group ref={ref} scale={scale}><primitive object={text} /></group>
 }
