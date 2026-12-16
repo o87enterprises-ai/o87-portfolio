@@ -10,6 +10,10 @@ export function initScroll() {
 export function scrollToId(id: string) {
   const el = document.getElementById(id)
   if (!el) return
+  if (el.closest('[data-gate]')) {
+    document.querySelectorAll('[data-gate]').forEach((g) => g.removeAttribute('hidden'))
+    lenis?.resize()
+  }
   if (lenis) lenis.scrollTo(el, { duration: prefersReduced() ? 0 : 1.1, immediate: prefersReduced() })
   else el.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth' })
 }

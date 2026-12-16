@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { WORKS } from '../../data/works'
 import { cycle, engage } from '../../lib/flight'
 import { useStore } from '../../lib/store'
@@ -6,58 +5,15 @@ import { scrollToId } from '../../lib/scroll'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Full-viewport interstitial between the cockpit stage and the projects list.
- *  Scroll is gated here — only the "Keep Scrolling" button advances past. */
+/** Full-viewport interstitial between the cockpit stage and the projects list. */
 export function HubSection() {
   const idx = useStore((s) => s.idx)
   const phase = useStore((s) => s.phase)
-  const ref = useRef<HTMLElement>(null)
-  const [inView, setInView] = useState(false)
-  const [unlocked, setUnlocked] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.6 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
-  // Gate: while the hub is in view and not yet unlocked, eat downward scroll attempts
-  useEffect(() => {
-    if (!inView || unlocked) return
-    const onWheel = (e: WheelEvent) => { if (e.deltaY > 0) e.preventDefault() }
-    const onKey = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) e.preventDefault()
-    }
-    let t0 = 0, y0 = 0
-    const onTouchStart = (e: TouchEvent) => { t0 = e.touches[0].clientX; y0 = e.touches[0].clientY }
-    const onTouchMove = (e: TouchEvent) => {
-      const dy = e.touches[0].clientY - y0
-      if (dy < -20) e.preventDefault()
-    }
-    window.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchmove', onTouchMove, { passive: false })
-    return () => {
-      window.removeEventListener('wheel', onWheel)
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchmove', onTouchMove)
-    }
-  }, [inView, unlocked])
-
-  function keepScrolling() {
-    setUnlocked(true)
-    setTimeout(() => scrollToId('projects'), 50)
-  }
-
   const w = WORKS[idx]
   const busy = phase !== 'idle'
 
   return (
-    <section ref={ref} id="hub" className={'hub' + (busy ? ' hub--busy' : '')} aria-label="Mission control">
+    <section id="hub" className={'hub' + (busy ? ' hub--busy' : '')} aria-label="Mission control">
       {/* corner HUD readouts */}
       <div className="hub__tl" aria-hidden="true">
         <b>O87 · VESSEL MERIDIAN</b>
@@ -91,12 +47,12 @@ export function HubSection() {
         <button type="button" className="step" aria-label="Next target" onClick={() => cycle(1)}>→</button>
       </div>
 
-      {/* scroll gate button */}
+      {/* on to the list */}
       <button
         type="button"
         className="hub__scroll"
         aria-label="Continue to all projects"
-        onClick={keepScrolling}
+        onClick={() => scrollToId('projects')}
       >
         Keep Scrolling
         <svg viewBox="0 0 24 24" aria-hidden="true">
