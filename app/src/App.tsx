@@ -76,17 +76,21 @@ export default function App() {
             <Scene stage={stage} />
             <div className="cockpit" aria-hidden="true"><b className="strut strut--l" /><b className="strut strut--r" /><i /><i /><i /><i /></div>
             <Hud />
-            <button type="button" className="down" aria-label="Scroll down to mission control" onClick={() => scrollToId('hub')}>
+            <button type="button" className="down" aria-label="Keep scrolling" onClick={() => scrollToId('hub')}>
+              <span>Keep Scrolling</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           </div>
           <Deck />
         </section>
-        <HubSection />
-        <AllProjects />
-        <Prim3Offer />
+        {/* hard stop: the page ends at the cockpit until something calls scrollToId past it */}
+        <div data-gate hidden>
+          <HubSection />
+          <AllProjects />
+          <Prim3Offer />
+        </div>
       </main>
-      <O87Footer />
+      <div data-gate hidden><O87Footer /></div>
       <Arrival />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
