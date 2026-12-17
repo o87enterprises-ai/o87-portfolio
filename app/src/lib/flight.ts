@@ -43,13 +43,13 @@ function syncScroll(i: number) {
   const r = el.getBoundingClientRect()
   if (r.top <= 1) window.scrollTo(0, window.scrollY + r.top + (r.height - pin.offsetHeight) * i / (WORKS.length - 1))
 }
-export function cycle(dir: 1 | -1) {
+export function cycle(dir: 1 | -1, keepScroll = false) {
   const s = getState()
   if (s.phase !== 'idle') return
   const n = WORKS.length
   const i = (s.idx + dir + n) % n
   setState({ idx: i, touched: true })
-  syncScroll(i)
+  if (!keepScroll) syncScroll(i)
 }
 export function pick(i: number) {
   if (getState().phase !== 'idle') return

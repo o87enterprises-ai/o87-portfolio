@@ -190,6 +190,17 @@ main{padding-bottom:84px}main:has([data-gate][hidden]){padding-bottom:0}
 .step:hover svg,.step:focus-visible svg{stroke:#03121c}
 .step:focus-visible{outline:none}
 .down svg{width:22px;height:22px;fill:none;stroke:#eaffff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.window .down--nudge{animation:downtwitch .9s ease-in-out infinite;border-color:#4dff9d;color:#fff;background:rgba(2,24,18,.92)}
+.window .down--nudge span::after{content:" · click";color:#4dff9d}
+@keyframes downtwitch{
+  0%,100%{transform:translate(0,0) scale(1);box-shadow:0 0 0 rgba(77,255,157,0)}
+  8%{transform:translate(-6px,0) scale(1.06);box-shadow:0 0 34px rgba(77,255,157,.95)}
+  16%{transform:translate(6px,0) scale(1.06)}
+  24%{transform:translate(-4px,-3px) scale(1.1);box-shadow:0 0 44px rgba(255,255,255,.9)}
+  32%{transform:translate(4px,2px) scale(1.06)}
+  40%{transform:translate(0,0) scale(1);box-shadow:0 0 12px rgba(77,255,157,.4)}
+}
+@media (prefers-reduced-motion:reduce){.window .down--nudge{animation:none;box-shadow:0 0 30px rgba(77,255,157,.9)}}
 body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-phase="plotting"] .nav,body[data-phase="warping"] .nav{opacity:0;pointer-events:none}
 .nav{transition:opacity .4s}
 @media (max-width:700px){
