@@ -82,8 +82,8 @@ export async function teleportToOffer() {
   const btn = document.querySelector('.entry__offer') as HTMLElement | null, beam = tp.beam
   // "beam me up": a shimmering column of light forms round the sign, and only the sign dematerialises
   if (btn && beam) {
-    const r = btn.getBoundingClientRect(), w = Math.max(r.width * 0.95, 150), h = 230
-    Object.assign(beam.style, { left: r.left + r.width / 2 - w / 2 + 'px', top: r.top + r.height / 2 - h * 0.55 + 'px', width: w + 'px', height: h + 'px' })
+    const r = btn.getBoundingClientRect(), w = Math.max(r.width * 1.1, 170), h = r.top + r.height / 2 + 60    // from the very top of the screen down to just below the sign
+    Object.assign(beam.style, { left: r.left + r.width / 2 - w / 2 + 'px', top: '0px', width: w + 'px', height: h + 'px' })
     beam.classList.add('beam--on')
   }
   btn?.classList.add('entry__offer--beam')
