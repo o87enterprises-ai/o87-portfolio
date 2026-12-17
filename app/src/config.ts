@@ -1,8 +1,8 @@
 /** Viewport configuration + device checks. */
 export const FOV = 62
 export const WARP_FOV = 48          // extra field of view at full warp
-export const PLOT_MS = 1900         // course plotting
-export const WARP_MS = 2600         // wormhole jump
+export const PLOT_MS = 2600         // lock-on: the other viewports vanish, the walls open
+export const WARP_MS = 3000        // wormhole jump
 export const AUTO_MS = 7000         // idle auto-cycle of targets
 
 export const isCoarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches

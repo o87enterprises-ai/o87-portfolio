@@ -2,7 +2,7 @@ import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest } from '../../config'
-import { WARP_COLORS, flight } from '../../lib/flight'
+import { WARP_COLORS, engage, flight, pick } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
 import { starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
@@ -11,8 +11,8 @@ import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
 import { hallFrag, worldVert } from '../../shaders/entry'
 import { buildHull } from '../Entry/Models'
 import { BrickHull } from '../Entry/Bricks'
-import { PAL, SAUCER } from '../Entry/world'
-import { Hall, hallPose } from '../Hall/Hall'
+import { FLOOR_Y, PAL, SAUCER } from '../Entry/world'
+import { BAY, Hall, hallPose, hallTurn } from '../Hall/Hall'
 import { Galaxies, Planets, Traffic } from './Cosmos'
 
 /** Bloom + chromatic aberration are desktop-only, so phones never download them. */
@@ -28,7 +28,7 @@ const WHITE = new THREE.Color(1, 1, 1)
 
 /** Shared uniforms, updated once per frame. */
 function useUniforms() {
-  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) },
+  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0.3, 0.3) }, uGrow: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) },
     uColA: { value: new THREE.Color() }, uColB: { value: new THREE.Color() }, uColC: { value: new THREE.Color() } }), [])
 }
 type U = ReturnType<typeof useUniforms>
@@ -95,9 +95,10 @@ function Tunnel({ u }: { u: U }) {
 }
 
 /** The camera stands in the hall where the fly-in left it; runs the warp curve and opens the walls. */
-function Flight({ u, reduced, open }: { u: U; reduced: boolean; open: { value: number } }) {
+function Flight({ u, reduced, open, eng, win }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number } }) {
   const { camera, gl, size, invalidate: inv } = useThree()
   const cam = camera as THREE.PerspectiveCamera
+  const push = useRef(0), c4 = useMemo(() => new THREE.Vector3(), [])
   const idx = useStore((s) => s.idx)
   const phase = useStore((s) => s.phase)
   const shownColor = useRef(-1)
@@ -120,14 +121,21 @@ function Flight({ u, reduced, open }: { u: U; reduced: boolean; open: { value: n
       u.uColB.value.setHSL((hsl.h + 0.07) % 1, 1, 0.55, THREE.LinearSRGBColorSpace)
       u.uColC.value.copy(a).lerp(WHITE, 0.72)
     }
-    // walls open while the jump is plotted, then warp
+    // Lock-on: every viewport but the front one vanishes, the walls open to space, the front picture clears to a window.
+    // Jump: the camera drifts towards that window; the warp starts inside it and widens until it is the whole view.
     const t = now - flight.phaseAt
-    let warp = 0, flash = 0
-    if (s.phase === 'warping') { const k = Math.min(1, t / WARP_MS); warp = sstep(0, 0.32, k) * (1 - sstep(0.94, 1, k) * 0.2); flash = sstep(0.86, 1, k) }
-    else if (s.phase === 'plotting' && !reduced) warp = 0.06 * sstep(0.6, 1, Math.min(1, t / PLOT_MS))
-    flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash
-    open.value = reduced ? 0 : s.phase === 'plotting' ? sstep(0, 0.85, t / PLOT_MS) : s.phase === 'idle' ? Math.max(0, open.value - dt * 1.5) : 1
-    cam.position.copy(pose.pos); cam.lookAt(pose.look)
+    let warp = 0, flash = 0, grow = 0
+    const p = Math.min(1, t / PLOT_MS)
+    if (s.phase === 'warping') {
+      const k = Math.min(1, t / WARP_MS)
+      warp = sstep(0, 0.4, k) * (1 - sstep(0.94, 1, k) * 0.2); flash = sstep(0.86, 1, k); grow = 3 * sstep(0.3, 0.88, k); push.current = sstep(0, 0.9, k)
+    } else if (s.phase === 'plotting' && !reduced) { warp = 0.06 * sstep(0.6, 1, p); push.current = 0 }
+    else if (s.phase === 'inside' || s.phase === 'arrived') { grow = 3; push.current = 1 }
+    else push.current = Math.max(0, push.current - dt * 1.2)
+    flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash; u.uGrow.value = grow
+    const ease = (v: { value: number }, to: number) => { v.value = reduced ? 0 : s.phase === 'plotting' ? to : s.phase === 'idle' ? Math.max(0, v.value - dt * 1.5) : 1 }
+    ease(eng, sstep(0.05, 0.55, p)); ease(open, sstep(0.35, 0.9, p)); ease(win, sstep(0.7, 1, p))
+    cam.position.copy(pose.pos); cam.position.z -= push.current * 62; cam.lookAt(pose.look)
     if (!reduced) {                                                  // bridge sway, mouse look, jump shake
       const sw = state.clock.elapsedTime
       cam.rotateX(Math.sin(sw * 0.31) * 0.004 - mouse.y * 0.05 + (Math.random() - 0.5) * 0.012 * warp)
@@ -137,6 +145,23 @@ function Flight({ u, reduced, open }: { u: U; reduced: boolean; open: { value: n
     const fov = pose.fov + WARP_FOV * warp
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
     cam.getWorldDirection(u.uFwd.value)
+
+    // Where the front viewport is on screen: the warp mask follows it, and so do the lock brackets.
+    cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert()
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9
+    for (let k = 0; k < 4; k++) {
+      c4.set(k & 1 ? BAY.w / 2 : -BAY.w / 2, FLOOR_Y + BAY.y + (k & 2 ? BAY.h / 2 : -BAY.h / 2), SAUCER.cz - BAY.r).project(cam)
+      x0 = Math.min(x0, c4.x); x1 = Math.max(x1, c4.x); y0 = Math.min(y0, c4.y); y1 = Math.max(y1, c4.y)
+    }
+    u.uWin.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * 0.97, (y1 - y0) / 2 * 0.97)
+    const rt = flight.reticle, host = rt?.offsetParent as HTMLElement | null
+    if (rt && host) {
+      const cr = gl.domElement.getBoundingClientRect(), hr = host.getBoundingClientRect()
+      rt.style.left = cr.left - hr.left + ((x0 + x1) / 4 + 0.5) * cr.width + 'px'
+      rt.style.top = cr.top - hr.top + (0.5 - (y0 + y1) / 4) * cr.height + 'px'
+      rt.style.width = (x1 - x0) / 2 * cr.width + 'px'; rt.style.height = (y1 - y0) / 2 * cr.height + 'px'
+      rt.style.opacity = hallTurn.d > 0.05 ? '0' : ''                 // hidden while the ring is still turning to the chosen viewport
+    }
   })
   return null
 }
@@ -174,14 +199,20 @@ function Watchdog({ onSlow }: { onSlow: () => void }) {
 
 function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onSlow: () => void }) {
   const u = useUniforms()
-  const open = useMemo(() => ({ value: 0 }), [])
+  const open = useMemo(() => ({ value: 0 }), []), eng = useMemo(() => ({ value: 0 }), []), win = useMemo(() => ({ value: 0 }), [])
   const mob = isMobile(), modest = isModest()
   const count = mob || low ? 700 : modest ? 1100 : 1900
+  // a click on a viewport: the front one engages; another one is turned to the front first
+  const choose = (i: number) => {
+    if (getState().phase !== 'idle') return
+    if (i === getState().idx) engage()
+    else { pick(i); window.setTimeout(engage, 700) }
+  }
   return (
     <>
-      <Flight u={u} reduced={reduced} open={open} />
+      <Flight u={u} reduced={reduced} open={open} eng={eng} win={win} />
       <Walls u={u} open={open} low={mob || low} />
-      <Hall u={u} low={mob || low} open={open} />
+      <Hall u={u} low={mob || low} eng={eng} win={win} onPick={choose} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
       <Galaxies u={u} />
