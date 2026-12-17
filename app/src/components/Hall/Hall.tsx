@@ -17,6 +17,8 @@ export const BAY = { w: 31, h: 20.5, y: 11, r: 101, rim: 0.7 }
 const sstep = (a: number, b: number, x: number) => smoothstep(a, b, x)
 /** How far (radians) the ring still has to turn to bring the chosen viewport to the front. */
 export const hallTurn = { d: 0 }
+/** Where the ring of bays has turned to (radians), so anything that points at a bay can find it. */
+export const hallRing = { rot: 0 }
 
 /** Where the fly-in ends and the cockpit sits: just past the power rod, facing the front viewport. Tall screens get a wider lens. */
 export function hallPose(aspect: number) {
@@ -78,7 +80,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
     if (g) {                                                      // turn the chosen bay to the far wall, the short way round
       const d = Math.atan2(Math.sin(getState().idx * STEP - g.rotation.y), Math.cos(getState().idx * STEP - g.rotation.y))
       g.rotation.y += Math.abs(d) < 0.001 ? d : d * (1 - Math.exp(-Math.min(dt, 0.1) * 5))
-      hallTurn.d = Math.abs(d)
+      hallTurn.d = Math.abs(d); hallRing.rot = g.rotation.y
     }
     const dis = dissolve ? dissolve() : 1                         // the power rod: whole in the opening scene until the camera nears it, then gone
     if (rod.current) rod.current.visible = dis < 0.995
