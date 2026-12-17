@@ -1,7 +1,9 @@
 /** Viewport configuration + device checks. */
 export const FOV = 62
 export const WARP_FOV = 48          // extra field of view at full warp
-export const PLOT_MS = 2600         // lock-on: the other viewports vanish, the walls open
+/** Stretches the lock-on and the jump (1 = normal). The auto tour slows them for a cinematic push-in. */
+export const pace = { k: 1 }
+export const PLOT_MS = 2600        // lock-on: the other viewports vanish, the walls open
 export const WARP_MS = 3000        // wormhole jump
 export const AUTO_MS = 7000         // idle auto-cycle of targets
 
