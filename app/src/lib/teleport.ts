@@ -1,5 +1,5 @@
 /** A full-screen veil for teleport-style cuts: the component registers its element, and flight code fades it. */
-export const tp = { el: null as HTMLElement | null }
+export const tp = { el: null as HTMLElement | null, beam: null as HTMLElement | null }
 
 export function tpFade(to: 0 | 1, ms: number, color?: string): Promise<void> {
   const el = tp.el

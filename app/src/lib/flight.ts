@@ -3,7 +3,7 @@ import { PLOT_MS, WARP_MS, prefersReduced } from '../config'
 import { WORKS, type Work } from '../data/works'
 import { jumpToId, jumpToY } from './scroll'
 import { getState, setState, type Phase } from './store'
-import { tpFade } from './teleport'
+import { tp, tpFade } from './teleport'
 
 /** Shared, mutable flight data: read every frame by the scene, never triggers a React render. */
 export const flight = {
@@ -80,9 +80,15 @@ export async function teleportToOffer() {
   teleporting = true
   const red = prefersReduced(), i = WORKS.findIndex((w) => w.offer), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
   const entry = document.querySelector('.entry')
+  const btn = document.querySelector('.entry__offer')
+  btn?.classList.add('entry__offer--gone')               // the button phases out first
+  await pause(600)
+  tp.beam?.classList.add('beam--on')                      // then a beam of light comes down over the scene
   entry?.classList.add('entry--leaving')
-  await pause(850)
-  await tpFade(1, red ? 0 : 260, '#eafcff')
+  await pause(1500)
+  await tpFade(1, red ? 0 : 320, '#d6efff')
+  tp.beam?.classList.remove('beam--on')
+  btn?.classList.remove('entry__offer--gone')
   const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
   if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
   setState({ idx: i, touched: true })

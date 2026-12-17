@@ -19,6 +19,9 @@ export const SECTIONS = [
 ] as const
 
 export const WORKS: Work[] = [
+  // first card in the ship; not a site: the jump lands on the sign-up form further down this page
+  { n: '000', tag: 'Free Offer', title: 'Free Website', url: '#offer', img: 'previews/free-website.svg', st: 'live', sec: 0, offer: true,
+    blurb: 'We design and host your site at no cost. Jump in and claim it.' },
   { n: '001', tag: 'Surf Engine', title: 'Truegle', url: 'https://truegle.info', img: 'previews/truegle.jpg', st: 'live', embed: false, sec: 0,
     blurb: 'A privacy-first search engine built as an alternative to the search monopoly. No ads, no cookies, no tracking.' },
   { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 0,
@@ -53,9 +56,6 @@ export const WORKS: Work[] = [
     blurb: 'A preview site for Chelle Shock: survival gear and alternative housing for an uncertain future.' },
   { n: '018', tag: 'Barbershop', title: 'Golden State Barbershop', url: 'demos/golden-state/', img: 'previews/goldenstate.jpg', st: 'dev', sec: 2,
     blurb: 'A demo website for a barbershop, built as a pitch for the business.' },
-  // not a site: the jump lands on the sign-up form further down this page
-  { n: '000', tag: 'Free Offer', title: 'Free Website', url: '#offer', img: 'previews/free-website.svg', st: 'live', sec: 0, offer: true,
-    blurb: 'We design and host your site at no cost. Jump in and claim it.' },
 ]
 
 export const N = WORKS.length
