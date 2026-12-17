@@ -12,14 +12,23 @@ const cz = SAUCER.cz
 const TEAL = new THREE.Color('#4df0ff')
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
 
-/** Where the fly-in ends and the cockpit sits. Tall screens stand further back with a wider lens. */
+/** The bays: the viewports in the ring wall. The one the ring has turned to the far end is "front". */
+export const BAY = { w: 31, h: 20.5, y: 11, r: 101, rim: 0.7 }
+const sstep = (a: number, b: number, x: number) => smoothstep(a, b, x)
+/** How far (radians) the ring still has to turn to bring the chosen viewport to the front. */
+export const hallTurn = { d: 0 }
+
+/** Where the fly-in ends and the cockpit sits: just past the power rod, facing the front viewport. Tall screens get a wider lens. */
 export function hallPose(aspect: number) {
   const tall = 1 - smoothstep(0.75, 1.25, aspect)
-  return { pos: new THREE.Vector3(0, FLOOR_Y + 5.5, cz + 34 + 50 * tall), look: new THREE.Vector3(0, FLOOR_Y + 5.9, cz), fov: 60 + 14 * tall }
+  return { pos: new THREE.Vector3(0, FLOOR_Y + 5.5, cz - 24), look: new THREE.Vector3(0, FLOOR_Y + 8.5, cz - BAY.r), fov: 60 + 14 * tall }
 }
 
-/** `open` (0..1) draws the bays down into the deck while the walls open to space. */
-export function Hall({ u, low, open }: { u: { uTime: { value: number } }; low: boolean; open?: { value: number } }) {
+/**
+ * `eng` (0..1) makes every viewport but the front one disappear, farthest first.
+ * `win` (0..1) clears the front viewport's picture so it becomes a window. `onPick` is called with the index of a clicked viewport.
+ */
+export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number } }; low: boolean; eng?: { value: number }; win?: { value: number }; onPick?: (i: number) => void }) {
   const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: new THREE.Vector3(0, FLOOR_Y, cz) } } }), [u])
   const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime } }), [u])
   const strips = useMemo(() => {
@@ -27,10 +36,22 @@ export function Hall({ u, low, open }: { u: { uTime: { value: number } }; low: b
     for (let k = 0; k < 18; k++) [-6, 6].forEach((x, j) => { d.position.set(x, FLOOR_Y + 0.12, -52 - k * 6); d.updateMatrix(); m.setMatrixAt(k * 2 + j, d.matrix) })
     return m
   }, [])
-  const pics = useMemo(() => WORKS.map((w) => { const t = new THREE.TextureLoader().load(w.img); t.colorSpace = THREE.SRGBColorSpace; return t }), [])
-  useEffect(() => () => pics.forEach((t) => t.dispose()), [pics])
+  const pics = useMemo(() => WORKS.map((w) => {
+    const t = new THREE.TextureLoader().load(w.img); t.colorSpace = THREE.SRGBColorSpace
+    return new THREE.MeshBasicMaterial({ map: t, color: '#d8d8e8', transparent: true })
+  }), [])
+  useEffect(() => () => pics.forEach((m) => { m.map?.dispose(); m.dispose() }), [pics])
+  const frameGeo = useMemo(() => {                                // a picture frame: the rim only, so the middle can open onto space
+    const hw = BAY.w / 2, hh = BAY.h / 2, s = new THREE.Shape(), h = new THREE.Path()
+    s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.closePath()
+    const iw = hw - BAY.rim, ih = hh - BAY.rim
+    h.moveTo(-iw, -ih); h.lineTo(-iw, ih); h.lineTo(iw, ih); h.lineTo(iw, -ih); h.closePath()
+    s.holes.push(h)
+    return new THREE.ShapeGeometry(s)
+  }, [])
+  const frameM = useMemo(() => new THREE.MeshBasicMaterial({ color: hex('#46f0ff', 1.4), toneMapped: false }), [])
 
-  const ring = useRef<THREE.Group>(null), bays = useRef<THREE.Group>(null), rings = useRef<THREE.Group>(null)
+  const ring = useRef<THREE.Group>(null), bays = useRef<THREE.Group>(null), posts = useRef<THREE.Group>(null), rings = useRef<THREE.Group>(null)
   const col = useMemo(() => new THREE.Color(), [])
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
@@ -44,31 +65,47 @@ export function Hall({ u, low, open }: { u: { uTime: { value: number } }; low: b
     if (g) {                                                      // turn the chosen bay to the far wall, the short way round
       const d = Math.atan2(Math.sin(-getState().idx * STEP - g.rotation.y), Math.cos(-getState().idx * STEP - g.rotation.y))
       g.rotation.y += Math.abs(d) < 0.001 ? d : d * (1 - Math.exp(-Math.min(dt, 0.1) * 5))
+      hallTurn.d = Math.abs(d)
     }
-    if (bays.current) bays.current.position.y = -(open?.value ?? 0) * 26
-  })
+    const idx = getState().idx, e = eng?.value ?? 0, wv = win?.value ?? 0
+    const shrink = (from: number) => {                            // 1 → 0 as the jump is engaged; the farther from the front, the sooner
+      const d = Math.abs(from - idx) % N, far = Math.min(d, N - d) / (N / 2), lo = 0.5 * (1 - far)
+      return 1 - sstep(lo, lo + 0.45, e)
+    }
+    bays.current?.children.forEach((b, i) => {
+      const s = i === idx ? 1 : shrink(i)
+      b.visible = s > 0.01; b.scale.setScalar(Math.max(s, 0.001))
+    })
+    posts.current?.children.forEach((p, i) => { const s = shrink(i + 0.5); p.visible = s > 0.01; p.scale.setScalar(Math.max(s, 0.001)) })
+    pics.forEach((m, i) => { m.opacity = i === idx ? 1 - wv : 1 })
+    frameM.color.set('#46f0ff').multiplyScalar(1.4 + wv * 2.2)  })
 
   return (
     <group>
       <mesh position={[0, FLOOR_Y, cz]} rotation={[-Math.PI / 2, 0, 0]} material={floorM}><circleGeometry args={[127, 72]} /></mesh>
       <primitive object={strips} />
       <group ref={ring} position={[0, 0, cz]}>
-        {WORKS.map((w, i) => {                                     // pillars between the bays
-          const a = Math.PI + (i + 0.5) * STEP
-          return (
-            <group key={w.n} position={[104 * Math.sin(a), FLOOR_Y + 9.7, 104 * Math.cos(a)]} rotation={[0, a, 0]}>
-              <mesh><boxGeometry args={[3.2, 19.4, 3.2]} /><meshBasicMaterial color="#261a58" /></mesh>
-              <mesh position={[0, 0, -1.9]}><boxGeometry args={[0.7, 17, 0.7]} /><meshBasicMaterial color={hex('#46f0ff', 2.2)} toneMapped={false} /></mesh>
-            </group>
-          )
-        })}
+        <group ref={posts}>
+          {WORKS.map((w, i) => {                                   // pillars between the bays
+            const a = Math.PI + (i + 0.5) * STEP
+            return (
+              <group key={w.n} position={[104 * Math.sin(a), FLOOR_Y + 9.7, 104 * Math.cos(a)]} rotation={[0, a, 0]}>
+                <mesh><boxGeometry args={[3.2, 19.4, 3.2]} /><meshBasicMaterial color="#261a58" /></mesh>
+                <mesh position={[0, 0, -1.9]}><boxGeometry args={[0.7, 17, 0.7]} /><meshBasicMaterial color={hex('#46f0ff', 2.2)} toneMapped={false} /></mesh>
+              </group>
+            )
+          })}
+        </group>
         <group ref={bays}>
           {Array.from({ length: N }, (_, i) => {
             const a = Math.PI + i * STEP
             return (
-              <group key={i} position={[101 * Math.sin(a), FLOOR_Y + 11, 101 * Math.cos(a)]} rotation={[0, a + Math.PI, 0]}>
-                <mesh><planeGeometry args={[31, 20.5]} /><meshBasicMaterial color={hex('#46f0ff', 1.4)} toneMapped={false} /></mesh>
-                <mesh position={[0, 0, 0.3]}><planeGeometry args={[29.6, 19.1]} /><meshBasicMaterial map={pics[i]} color="#d8d8e8" /></mesh>
+              <group key={i} position={[BAY.r * Math.sin(a), FLOOR_Y + BAY.y, BAY.r * Math.cos(a)]} rotation={[0, a + Math.PI, 0]}
+                onClick={onPick ? (ev) => { ev.stopPropagation(); onPick(i) } : undefined}
+                onPointerOver={onPick ? () => { document.body.style.cursor = 'pointer' } : undefined}
+                onPointerOut={onPick ? () => { document.body.style.cursor = '' } : undefined}>
+                <mesh geometry={frameGeo} material={frameM} />
+                <mesh position={[0, 0, 0.3]} material={pics[i]}><planeGeometry args={[BAY.w - 2 * BAY.rim, BAY.h - 2 * BAY.rim]} /></mesh>
               </group>
             )
           })}

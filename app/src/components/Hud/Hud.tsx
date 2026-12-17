@@ -2,7 +2,7 @@ import { useAnimate } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { PLOT_MS } from '../../config'
 import { WORKS } from '../../data/works'
-import { TARGETS, engage, pick } from '../../lib/flight'
+import { TARGETS, engage, flight, pick } from '../../lib/flight'
 import { useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
 
@@ -39,10 +39,10 @@ export function Hud() {
   const busy = phase !== 'idle'
   return (
     <div className={'hud hud--' + phase} aria-label="Ship display">
-      <div className={'reticle reticle--' + stage} aria-hidden="true"
+      <div className={'reticle reticle--' + stage} aria-hidden="true" ref={(el) => { flight.reticle = el }}
         onPointerDown={(e) => { tap.current = { x: e.clientX, y: e.clientY } }}
         onClick={(e) => { const t = tap.current; if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) < 12) engage() }}>
-        <div className="reticle__pic">{w.img ? <img key={w.n} className="reticle__img" src={w.img} alt="" decoding="async" draggable={false} /> : null}</div>
+        <div className="reticle__pic" />
         <div className="lockframe" ref={frame}>
           <i /><i /><i /><i />
           <u /><u /><u /><u />

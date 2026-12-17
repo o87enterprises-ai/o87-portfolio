@@ -52,8 +52,9 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       { p: 0.62, v: new THREE.Vector3(0, legs, PILOT.z) },
       { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
       { p: 0.75, v: new THREE.Vector3(0, FLOOR_Y + 3.4, -44) },
-      { p: 0.87, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
-      { p: 1.0, v: hallPose(aspect).pos },
+      { p: 0.85, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
+      { p: 0.94, v: new THREE.Vector3(27, FLOOR_Y + 5.3, SAUCER.cz + 6) },   // swings wide of the power rod, which stands at the centre of the hall
+      { p: 1.0, v: hallPose(aspect).pos },                                 // and settles just past it, facing the front viewport
     ]
     gate.copy(key[1].v)                                     // the tagline hangs here, so the camera flies through it
     const curve = new THREE.CatmullRomCurve3(key.map((k) => k.v), false, 'centripetal')
@@ -63,7 +64,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       for (let i = 1; i < key.length; i++) if (p <= key[i].p) return THREE.MathUtils.lerp(us[i - 1], us[i], (p - key[i - 1].p) / (key[i].p - key[i - 1].p))
       return 1
     }
-    return { curve, mapP, fov0, tall, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, 0), holeC: new THREE.Vector3(0, hy, -1.5), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
+    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, 0), holeC: new THREE.Vector3(0, hy, -1.5), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
   useEffect(() => {
@@ -93,7 +94,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const uu = path.mapP(p)
     path.curve.getPointAt(uu, pos)
     path.curve.getTangentAt(Math.min(uu, 0.999), ahead).multiplyScalar(40).add(pos)
-    tgt.copy(path.logoC).lerp(path.holeC, smoothstep(0.04, 0.38, p)).lerp(path.pilotC, smoothstep(0.44, 0.54, p)).lerp(path.doorC, smoothstep(0.63, 0.7, p)).lerp(ahead, smoothstep(0.72, 0.83, p))
+    tgt.copy(path.logoC).lerp(path.holeC, smoothstep(0.04, 0.38, p)).lerp(path.pilotC, smoothstep(0.44, 0.54, p)).lerp(path.doorC, smoothstep(0.63, 0.7, p)).lerp(ahead, smoothstep(0.72, 0.83, p)).lerp(path.hallLook, smoothstep(0.9, 1, p))
     const free = 1 - 0.85 * smoothstep(0.3, 0.4, p) * (1 - smoothstep(0.66, 0.72, p))     // keep clear of the logo hole and the pilot's legs
     const amp = THREE.MathUtils.lerp(5, 2.2, smoothstep(0, 0.3, p)) * free
     pos.x += look.x * amp; pos.y -= look.y * amp * 0.5
