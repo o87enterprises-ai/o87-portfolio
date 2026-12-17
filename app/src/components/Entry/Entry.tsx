@@ -5,7 +5,7 @@ import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry, navIn } from '../../lib/entry'
 import { NavPad } from './NavPad'
 import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
-import { ProjectCards, cardSpot } from './ProjectCards'
+import { HallTouch, bayPoint } from './HallTouch'
 import { scrollToId } from '../../lib/scroll'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
@@ -141,8 +141,8 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       }
       if (entry.locking >= 0) {                                                    // a card was touched: glide up to it and look straight into it, then the page takes over with the warp
         if (!fly.lock) {
-          const c = cardSpot(entry.locking), d = new THREE.Vector3(cam.position.x - c.x, 0, cam.position.z - c.z).normalize()
-          const p1 = c.clone().addScaledVector(d, 10), t = new THREE.PerspectiveCamera()
+          const c = bayPoint(entry.locking), d = new THREE.Vector3(-c.x, 0, SAUCER.cz - c.z).normalize()   // from the bay in towards the middle of the hall
+          const p1 = c.clone().addScaledVector(d, 34), t = new THREE.PerspectiveCamera()
           t.position.copy(p1); t.lookAt(c)
           fly.lock = { t: 0, p0: cam.position.clone(), p1, q0: cam.quaternion.clone(), q1: t.quaternion.clone(), sent: false }
         }
@@ -235,7 +235,7 @@ function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; 
       <Blob x={9} z={LOGO_Z - 14} w={120} d={40} amt={0.4} />
       <Logo m={m} />
       <Tagline gate={gate} />
-      <ProjectCards />
+      <HallTouch />
       <Saucer u={u} low={low} />
       {fx ? <Suspense fallback={null}><EntryFx /></Suspense> : null}
     </>
@@ -330,7 +330,7 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · tap a project card' : 'WASD walk · mouse look · shift run · click a project card · Esc exit'}</div> : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
       </div>
     </section>
