@@ -6,7 +6,7 @@ import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
 import { Hall } from '../Hall/Hall'
 import { entry } from '../../lib/entry'
-import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain, smoothstep } from './world'
+import { BASE, FLOOR_Y, LOGO_Z, PAL, RAMP, SAUCER, buildTerrain, smoothstep } from './world'
 
 type U = { uTime: { value: number } }
 /** A colour that the shaders read as it is written (display colours). */
@@ -87,7 +87,7 @@ export function Logo({ m }: { m: Mosaic }) {
     g.add(plate, ps)
     return g
   }, [m])
-  return <primitive object={obj} />
+  return <primitive object={obj} position={[0, 0, LOGO_Z]} />
 }
 
 /* ───────────────────────── the saucer ───────────────────────── */

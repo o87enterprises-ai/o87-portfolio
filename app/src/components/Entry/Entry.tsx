@@ -4,20 +4,22 @@ import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry, navIn } from '../../lib/entry'
 import { NavPad } from './NavPad'
-import { teleportToOffer } from '../../lib/flight'
+import { openProject, teleportToOffer } from '../../lib/flight'
+import { WORKS } from '../../data/works'
 import { scrollToId } from '../../lib/scroll'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
 import { Tagline } from './Tagline'
 import { buildMosaic, type Mosaic } from './mosaic'
-import { BASE, FLOOR_Y, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, terrain } from './world'
+import { BASE, FLOOR_Y, LOGO_Z, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, terrain } from './world'
 
 const EntryFx = lazy(() => import('./EntryEffects'))
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
 /** Hardware floor for the 3D opening: no WebGL, a software renderer, or a very small device skips straight to the bridge. */
 function capable() {
+  if (/[?&]force3d\b/.test(location.search)) return true                   // testing override: ?force3d
   try {
     const cv = document.createElement('canvas')
     const gl = (cv.getContext('webgl2') || cv.getContext('webgl')) as WebGLRenderingContext | null
@@ -64,10 +66,10 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const legs = rampY(PILOT.z) + 9 * PILOT.s                // between the pilot's legs, under the hips
     const y0 = THREE.MathUtils.lerp(46, 92, tall)            // high enough to see the pilot over the logo
     const key: { p: number; v: THREE.Vector3 }[] = [
-      { p: 0.0, v: new THREE.Vector3(cx, y0, d0) },
-      { p: 0.27, v: new THREE.Vector3(cx * 0.35, 20, Math.min(d0 * 0.3, 70)) },
-      { p: 0.4, v: new THREE.Vector3(0, hy - 0.8, 12) },
-      { p: 0.47, v: new THREE.Vector3(0, hy, -1.5) },
+      { p: 0.0, v: new THREE.Vector3(cx, y0, d0 + LOGO_Z) },
+      { p: 0.27, v: new THREE.Vector3(cx * 0.35, 20, Math.min(d0 * 0.3, 70) + LOGO_Z) },
+      { p: 0.4, v: new THREE.Vector3(0, hy - 0.8, 12 + LOGO_Z) },
+      { p: 0.47, v: new THREE.Vector3(0, hy, -1.5 + LOGO_Z) },
       { p: 0.55, v: new THREE.Vector3(0, legs - 1, -12) },
       { p: 0.62, v: new THREE.Vector3(0, legs, PILOT.z) },
       { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
@@ -83,7 +85,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       for (let i = 1; i < key.length; i++) if (p <= key[i].p) return THREE.MathUtils.lerp(us[i - 1], us[i], (p - key[i - 1].p) / (key[i].p - key[i - 1].p))
       return 1
     }
-    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, 0), holeC: new THREE.Vector3(0, hy, -1.5), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
+    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, LOGO_Z), holeC: new THREE.Vector3(0, hy, -1.5 + LOGO_Z), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
   // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
@@ -134,8 +136,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
         cam.getWorldDirection(ahead)
         fly.yaw = Math.atan2(-ahead.x, -ahead.z); fly.pitch = Math.asin(clamp(ahead.y, -1, 1))
         fly.x = cam.position.x; fly.z = cam.position.z; fly.on = true
-        fly.y = terrain(fly.x, fly.z) + ROAM.eye + 170; fly.vy = 0; fly.air = true; fly.kick = 0   // drop in from the sky
-        fly.pitch = Math.min(fly.pitch, -0.35); fly.in = false                                    // looking down at the landing
+        fly.y = cam.position.y; fly.vy = 70; fly.air = true; fly.kick = 0; fly.in = false        // pushes off from exactly where the viewer is looking, then falls to the ground
         if (import.meta.env.DEV) (window as unknown as { __fly: unknown }).__fly = fly
       }
       const K = (k: string) => (fly.keys.has(k) ? 1 : 0)
@@ -162,7 +163,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
         else fly.x = clamp(fly.x, -11, 11)
         push(0, cz, 8, false)
       }
-      const x0 = m.minX - 5, x1 = m.maxX + 5, z0 = -12, z1 = 12
+      const x0 = m.minX - 5, x1 = m.maxX + 5, z0 = LOGO_Z - 7, z1 = LOGO_Z + 7
       if (fly.x > x0 && fly.x < x1 && fly.z > z0 && fly.z < z1) {
         const l = fly.x - x0, r = x1 - fly.x, b = fly.z - z0, t = z1 - fly.z, mn = Math.min(l, r, b, t)
         if (mn === l) fly.x = x0; else if (mn === r) fly.x = x1; else if (mn === b) fly.z = z0; else fly.z = z1
@@ -218,7 +219,7 @@ function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; 
       <SkyBricks />
       <Ground low={low} />
       <Blob x={0} z={SAUCER.cz} w={SAUCER.R * 2.5} d={SAUCER.R * 2.5} amt={0.6} />
-      <Blob x={9} z={-14} w={120} d={40} amt={0.4} />
+      <Blob x={9} z={LOGO_Z - 14} w={120} d={40} amt={0.4} />
       <Logo m={m} />
       <Tagline gate={gate} />
       <Saucer u={u} low={low} />
@@ -235,7 +236,7 @@ export function Entry() {
   const [live, setLive] = useState(true)
   const [shown, setShown] = useState(false)
   const [low, setLow] = useState(false)
-  const [nav, setNav] = useState(false)
+  const [nav, setNav] = useState(false), [menu, setMenu] = useState(false)
   const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), navBtn = useRef<HTMLButtonElement>(null)
   const u = useMemo(() => ({ uTime: { value: 0 } }), [])
   const mob = isMobile(), modest = isModest()
@@ -267,18 +268,26 @@ export function Entry() {
     if (!nav) { navIn.mx = navIn.mz = navIn.lx = navIn.ly = 0; return }
     const root = document.documentElement, was = root.style.overflow
     root.style.overflow = 'hidden'
-    const lock = () => { if (!document.pointerLockElement) setNav(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
-    document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
+    // losing the mouse (Esc, or P to ask for it) opens the menu: the projects, resume, exit
+    const lock = () => { if (!document.pointerLockElement) { window.dispatchEvent(new Event('blur')); setMenu(true) } }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { if (document.pointerLockElement) return; setMenu((m) => { if (m) setNav(false); return !m }) }
+      else if (e.key.toLowerCase() === 'p' || e.key === 'Tab') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); else setMenu((m) => !m) }
+    }
+    document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', key)
     return () => {
-      root.style.overflow = was; entry.nav = false
-      document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', esc)
+      root.style.overflow = was; entry.nav = false; setMenu(false)
+      document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', key)
       if (document.pointerLockElement) document.exitPointerLock()
     }
   }, [nav])
-  const enterNav = () => {
-    if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } }
-    setNav(true)
+  const grab = () => { if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } } }
+  const enterNav = () => { grab(); setMenu(false); setNav(true) }
+  const resume = () => { setMenu(false); grab() }
+  const view = (i: number) => {
+    const w = WORKS[i]
+    if (w.offer) { setNav(false); void teleportToOffer(); return }
+    setMenu(false); openProject(i)
   }
   const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get nav() { return navBtn.current } }), [])
   if (!on || !ok) return null
@@ -311,8 +320,19 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look' : 'WASD walk · mouse look · shift run · Esc exit'}</div> : null}
-        {nav && isCoarse() ? <NavPad /> : null}
+        {nav && !menu ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look' : 'WASD walk · mouse look · shift run · P projects'}</div> : null}
+        {nav && !menu && isCoarse() ? <NavPad /> : null}
+        {nav ? <button type="button" className="entry__projects" onClick={() => setMenu((m) => !m)}>☰ Projects</button> : null}
+        {nav && menu ? (
+          <div className="navmenu" role="dialog" aria-label="Projects">
+            <div className="navmenu__head"><strong>Projects</strong><button type="button" onClick={resume}>▶ Resume</button><button type="button" onClick={() => setNav(false)}>✕ Exit</button></div>
+            <ul>
+              {WORKS.map((w, i) => (
+                <li key={w.n}><button type="button" disabled={!!w.off} onClick={() => view(i)}><b>{w.title}</b><span>{w.offer ? 'Get yours' : w.off ? 'Offline' : w.embed === false ? 'Open ↗' : 'View'}</span></button></li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   )

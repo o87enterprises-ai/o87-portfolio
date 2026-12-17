@@ -91,7 +91,7 @@ export function BlackHole() {
     // the shadow: near-black with the faintest violet
     const hole = bricks(ball(N, (x, y, z) => pick(['#030108', '#06020d', '#020106'], x + y * 2 + z * 3)), 'z', false, B, SHADOW)
     // photon ring: a thin, near-white circle hugging the shadow
-    const photon = bricks(facing(N + 2.2, -1, (r, a) => (r >= N + 0.7 ? (a > 0 ? '#fffdf0' : '#ffe9a8') : null)), 'z', false, B, BACK)
+    const photon = bricks(facing(N + 2.2, -1, (r, a) => (r >= N + 0.7 && r <= N + 2.2 ? (a > 0 ? '#fffdf0' : '#ffe9a8') : null)), 'z', false, B, BACK)
     // lensed far side of the disk, bent up over the top, and the near side bent under the bottom
     const arcs = bricks(facing(N + 12, -1, (r, a) => {
       const s = Math.sin(a)
