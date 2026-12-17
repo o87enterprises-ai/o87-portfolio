@@ -7,6 +7,7 @@ import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
 import { MusicPlayer } from './components/Hud/MusicPlayer'
+import { TourButton } from './components/Hud/TourButton'
 import { TeleportVeil } from './components/Hud/TeleportVeil'
 import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
@@ -134,6 +135,7 @@ export default function App() {
       <Arrival />
       <TeleportVeil />
       <MusicPlayer />
+      <TourButton />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
   )

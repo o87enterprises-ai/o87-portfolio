@@ -2,7 +2,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
-import { entry } from '../../lib/entry'
+import { entry, navIn } from '../../lib/entry'
+import { NavPad } from './NavPad'
 import { teleportToOffer } from '../../lib/flight'
 import { scrollToId } from '../../lib/scroll'
 import { hallPose } from '../Hall/Hall'
@@ -10,18 +11,36 @@ import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
 import { Tagline } from './Tagline'
 import { buildMosaic, type Mosaic } from './mosaic'
-import { BASE, FLOOR_Y, PAL, PILOT, SAUCER, rampY, smoothstep, terrain } from './world'
+import { BASE, FLOOR_Y, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, terrain } from './world'
 
 const EntryFx = lazy(() => import('./EntryEffects'))
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
-/** Only for visitors who have not just come back from a project, and who have not asked for less motion. */
+/** Hardware floor for the 3D opening: no WebGL, a software renderer, or a very small device skips straight to the bridge. */
+function capable() {
+  try {
+    const cv = document.createElement('canvas')
+    const gl = (cv.getContext('webgl2') || cv.getContext('webgl')) as WebGLRenderingContext | null
+    if (!gl) return false
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return false
+  } catch { return false }
+  const n = navigator as Navigator & { deviceMemory?: number }
+  return (n.deviceMemory ?? 8) > 1 && (n.hardwareConcurrency || 8) > 2
+}
+
+/** Only for visitors who have not just come back from a project, who have not asked for less motion, and whose device can draw it. */
 function wanted() {
-  if (typeof window === 'undefined' || prefersReduced()) return false
+  if (typeof window === 'undefined' || prefersReduced() || !capable()) return false
   try { return !sessionStorage.getItem('o87:return') } catch { return true }
 }
 
-type Ui = { hint: HTMLElement | null }
+type Ui = { hint: HTMLElement | null; nav: HTMLElement | null }
+
+/** Walk mode: how far from the middle of the desert you may roam, and how tall the eyes are. */
+const ROAM = { cx: 0, cz: -60, r: 430, eye: 9, speed: 38 }
 
 /**
  * The camera. Scrolling is the throttle: the camera flies from a low shot of the brick o87 logo, through the lower loop of
@@ -67,6 +86,25 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, 0), holeC: new THREE.Vector3(0, hy, -1.5), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
+  // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
+  const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>() }).current
+  useEffect(() => {
+    const key = (e: KeyboardEvent, down: boolean) => {
+      if (!entry.nav) return
+      const k = e.key.toLowerCase()
+      if (down) fly.keys.add(k); else fly.keys.delete(k)
+      if (k.startsWith('arrow') || k === ' ') e.preventDefault()
+    }
+    const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false)
+    const mm = (e: MouseEvent) => {
+      if (!entry.nav || !(document.pointerLockElement || e.buttons & 1)) return
+      fly.yaw -= e.movementX * 0.0022; fly.pitch = clamp(fly.pitch - e.movementY * 0.0022, -1.2, 1.2)
+    }
+    const blur = () => fly.keys.clear()
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('mousemove', mm); window.addEventListener('blur', blur)
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm); window.removeEventListener('blur', blur) }
+  }, [fly])
+
   useEffect(() => {
     let x0 = 0, y0 = 0
     const down = (e: PointerEvent) => { x0 = e.clientX; y0 = e.clientY }
@@ -91,6 +129,61 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k
     u.uTime.value = state.clock.elapsedTime
 
+    if (entry.nav) {
+      if (!fly.on) {                                                               // start from wherever the fly-in camera stands, looking where it looks
+        cam.getWorldDirection(ahead)
+        fly.yaw = Math.atan2(-ahead.x, -ahead.z); fly.pitch = Math.asin(clamp(ahead.y, -1, 1))
+        fly.x = cam.position.x; fly.z = cam.position.z; fly.on = true
+        fly.y = terrain(fly.x, fly.z) + ROAM.eye + 170; fly.vy = 0; fly.air = true; fly.kick = 0   // drop in from the sky
+        fly.pitch = Math.min(fly.pitch, -0.35); fly.in = false                                    // looking down at the landing
+        if (import.meta.env.DEV) (window as unknown as { __fly: unknown }).__fly = fly
+      }
+      const K = (k: string) => (fly.keys.has(k) ? 1 : 0)
+      let f = K('w') + K('arrowup') - K('s') - K('arrowdown') + navIn.mz, s = K('d') - K('a') + navIn.mx
+      const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag }
+      fly.yaw += (K('q') + K('arrowleft') - K('e') - K('arrowright')) * 1.7 * dt - navIn.lx * 2 * dt
+      fly.pitch = clamp(fly.pitch + navIn.ly * 1.4 * dt, -1.2, 1.2)
+      const v = ROAM.speed * (fly.keys.has('shift') ? 2.2 : 1) * Math.min(dt, 0.1)
+      fly.x += (-Math.sin(fly.yaw) * f + Math.cos(fly.yaw) * s) * v
+      fly.z += (-Math.cos(fly.yaw) * f - Math.sin(fly.yaw) * s) * v
+      // the edge of the world, the saucer's hull and the logo's plinth are solid
+      const push = (cx: number, cz: number, r: number, inside: boolean) => {
+        const dx = fly.x - cx, dz = fly.z - cz, d = Math.hypot(dx, dz) || 1
+        if (inside ? d > r : d < r) { fly.x = cx + (dx / d) * r; fly.z = cz + (dz / d) * r }
+      }
+      push(ROAM.cx, ROAM.cz, ROAM.r, true)
+      // the saucer: solid from outside except through the doorway; once aboard, the hall's ring wall and the power rod are solid
+      const cz = SAUCER.cz, R = SAUCER.R, dd = Math.hypot(fly.x, fly.z - cz), gap = Math.abs(fly.x) < 11 && fly.z > cz
+      if (dd > R - 4 && dd < R + 3 && !(Math.abs(fly.x) < 12 && fly.z > cz)) push(0, cz, fly.in ? R - 4 : R + 3, false)
+      else if (dd < R - 4 || (dd < R + 3 && gap)) fly.in = true
+      if (dd >= R + 3) fly.in = false
+      if (fly.in) {
+        if (!gap || dd < 98) push(0, cz, 97, true)
+        else fly.x = clamp(fly.x, -11, 11)
+        push(0, cz, 8, false)
+      }
+      const x0 = m.minX - 5, x1 = m.maxX + 5, z0 = -12, z1 = 12
+      if (fly.x > x0 && fly.x < x1 && fly.z > z0 && fly.z < z1) {
+        const l = fly.x - x0, r = x1 - fly.x, b = fly.z - z0, t = z1 - fly.z, mn = Math.min(l, r, b, t)
+        if (mn === l) fly.x = x0; else if (mn === r) fly.x = x1; else if (mn === b) fly.z = z0; else fly.z = z1
+      }
+      const onRamp = Math.abs(fly.x) < 13 && fly.z < RAMP.footZ && fly.z > RAMP.sillZ
+      const floor = fly.in ? FLOOR_Y : onRamp ? rampY(fly.z) : terrain(fly.x, fly.z)
+      const gy = floor + ROAM.eye, d = Math.min(dt, 0.05)
+      if (fly.air) {                                                               // falling: gravity, then a heavy landing
+        fly.vy -= 140 * d; fly.y += fly.vy * d
+        if (fly.y <= gy) { fly.kick = Math.min(5, -fly.vy * 0.04); fly.y = gy; fly.vy = 0; fly.air = false }
+      } else fly.y += (gy - fly.y) * (1 - Math.exp(-d * 14))
+      // the step: a bob and a little sway while moving, easing out when you stop; the landing dip springs back
+      fly.mv += ((fly.air ? 0 : Math.min(1, mag)) - fly.mv) * (1 - Math.exp(-d * 8))
+      fly.bob += v * Math.min(1, mag) * 0.12 * (fly.air ? 0 : 1)
+      fly.kick *= Math.exp(-d * 5)
+      const bobY = Math.sin(fly.bob * 2) * 0.55 * fly.mv, sway = Math.cos(fly.bob) * 0.0055 * fly.mv
+      cam.position.set(fly.x, fly.y + bobY - fly.kick, fly.z); cam.rotation.set(fly.pitch, fly.yaw, sway, 'YXZ')
+      if (Math.abs(cam.fov - 62) > 0.02) { cam.fov += (62 - cam.fov) * (1 - Math.exp(-Math.min(dt, 0.1) * 6)); cam.updateProjectionMatrix() }
+      return
+    } else fly.on = false
+
     const uu = path.mapP(p)
     path.curve.getPointAt(uu, pos)
     path.curve.getTangentAt(Math.min(uu, 0.999), ahead).multiplyScalar(40).add(pos)
@@ -107,6 +200,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix() }
 
     const h = ui.hint; if (h) h.style.opacity = String(1 - smoothstep(0, 0.04, p))
+    const n = ui.nav; if (n) { n.style.opacity = String(1 - smoothstep(0.02, 0.08, p)); n.style.pointerEvents = p > 0.06 ? 'none' : '' }
   })
   return null
 }
@@ -141,7 +235,8 @@ export function Entry() {
   const [live, setLive] = useState(true)
   const [shown, setShown] = useState(false)
   const [low, setLow] = useState(false)
-  const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null)
+  const [nav, setNav] = useState(false)
+  const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), navBtn = useRef<HTMLButtonElement>(null)
   const u = useMemo(() => ({ uTime: { value: 0 } }), [])
   const mob = isMobile(), modest = isModest()
 
@@ -166,11 +261,30 @@ export function Entry() {
     const r = el.getBoundingClientRect(), range = r.height - (el.firstElementChild as HTMLElement).offsetHeight
     return range > 0 ? clamp(-r.top / range, 0, 1) : 0
   }
-  const ui = useMemo<Ui>(() => ({ get hint() { return hint.current } }), [])
+  // walk mode: the page stops scrolling, the mouse is captured (Esc gives it back and leaves), and the scene is always drawn at full rate
+  useEffect(() => {
+    entry.nav = nav
+    if (!nav) { navIn.mx = navIn.mz = navIn.lx = navIn.ly = 0; return }
+    const root = document.documentElement, was = root.style.overflow
+    root.style.overflow = 'hidden'
+    const lock = () => { if (!document.pointerLockElement) setNav(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
+    document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
+    return () => {
+      root.style.overflow = was; entry.nav = false
+      document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', esc)
+      if (document.pointerLockElement) document.exitPointerLock()
+    }
+  }, [nav])
+  const enterNav = () => {
+    if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } }
+    setNav(true)
+  }
+  const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get nav() { return navBtn.current } }), [])
   if (!on || !ok) return null
   const fx = !mob && !modest && !low
   return (
-    <section className="entry" id="entry" ref={sec} aria-label="Opening scene: scroll to fly through the o87 logo into the ship">
+    <section className={'entry' + (nav ? ' entry--nav' : '')} id="entry" ref={sec} aria-label="Opening scene: scroll to fly through the o87 logo into the ship">
       <div className="entry__pin">
         {m ? (
           <Canvas
@@ -184,7 +298,7 @@ export function Entry() {
             aria-hidden="true"
           >
             <Content m={m} low={low || mob} fx={fx} u={u} getP={getP} ui={ui} ready={() => setShown(true)} />
-            <Watchdog onSlow={() => setLow(true)} />
+            <Watchdog low={low} onSlow={() => setLow(true)} onDead={() => { setNav(false); setOk(false); entry.present = false }} />
             {live ? <Pace /> : null}
           </Canvas>
         ) : null}
@@ -196,6 +310,9 @@ export function Entry() {
         </div>
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
+        <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look' : 'WASD walk · mouse look · shift run · Esc exit'}</div> : null}
+        {nav && isCoarse() ? <NavPad /> : null}
       </div>
     </section>
   )
@@ -211,7 +328,7 @@ function Pace() {
     events.forEach((e) => window.addEventListener(e, poke, { passive: true }))
     const tick = (now: number) => {
       id = requestAnimationFrame(tick)
-      if (now < busy || now - last >= 1000 / 30 - 2) { last = now; advance(now / 1000) }
+      if (entry.nav || now < busy || now - last >= 1000 / 30 - 2) { last = now; advance(now / 1000) }
     }
     id = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(id); events.forEach((e) => window.removeEventListener(e, poke)) }
@@ -219,13 +336,19 @@ function Pace() {
   return null
 }
 
-/** Drops the post-processing pass when frames stay slower than about 24fps. */
-function Watchdog({ onSlow }: { onSlow: () => void }) {
-  const acc = useRef({ n: 0, t: 0 })
+/** Drops the post-processing pass when frames stay slower than about 24fps; if it is still under about 14fps after that, gives the 3D up. */
+function Watchdog({ low, onSlow, onDead }: { low: boolean; onSlow: () => void; onDead: () => void }) {
+  const acc = useRef({ n: 0, t: 0, bad: 0 })
   useFrame((_, dt) => {
     if (dt > 0.25) return
     const a = acc.current; a.n++; a.t += dt
-    if (a.n >= 90) { if (a.t / a.n > 1 / 24) onSlow(); a.n = 0; a.t = 0 }
+    if (a.n >= 90) {
+      const avg = a.t / a.n
+      if (avg > 1 / 24) onSlow()
+      a.bad = low && avg > 1 / 14 ? a.bad + 1 : 0
+      if (a.bad >= 3) onDead()                       // about nine seconds of slideshow
+      a.n = 0; a.t = 0
+    }
   })
   return null
 }

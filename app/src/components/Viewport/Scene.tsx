@@ -11,6 +11,7 @@ import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
 import { hallFrag, worldVert } from '../../shaders/entry'
 import { buildHull } from '../Entry/Models'
 import { BrickHull } from '../Entry/Bricks'
+import { BlackHole } from '../Entry/SkyBricks'
 import { FLOOR_Y, PAL, SAUCER } from '../Entry/world'
 import { BAY, Hall, hallPose, hallTurn } from '../Hall/Hall'
 import { Galaxies, Planets, Traffic } from './Cosmos'
@@ -92,6 +93,17 @@ function Tunnel({ u }: { u: U }) {
   return (
     <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} renderOrder={20} visible={false} />
   )
+}
+
+/** The black hole, seen through the front viewport once it clears; when the jump starts the ship dives into it and the tunnel opens inside. */
+function Wormhole({ u }: { u: U }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const k = Math.min(1, u.uGrow.value / 3), e = k * k
+    g.current?.position.set(0, 80 - 30 * e, THREE.MathUtils.lerp(-1250, -420, e))
+    g.current?.scale.setScalar(THREE.MathUtils.lerp(0.95, 3, e))
+  })
+  return <group ref={g}><BlackHole /></group>
 }
 
 /** The camera stands in the hall where the fly-in left it; runs the warp curve and opens the walls. */
@@ -217,6 +229,7 @@ function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onS
       <Hall u={u} low={mob || low} eng={eng} win={win} fade={fade} onPick={choose} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
+      <Wormhole u={u} />
       <Galaxies u={u} />
       <Planets u={u} octaves={mob || low ? 2 : 3} />
       <Stars u={u} count={count} />

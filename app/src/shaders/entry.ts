@@ -34,13 +34,13 @@ void main(){
   vec2 az = d.xz / max(length(d.xz), 0.001);
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
-    vec3 ac = i == 0 ? vec3(0.1, 1.0, 0.55) : (i == 1 ? vec3(0.05, 0.85, 1.0) : vec3(1.0, 0.15, 0.85));
+    vec3 ac = i == 0 ? vec3(0.25, 0.15, 0.9) : (i == 1 ? vec3(0.1, 0.3, 0.9) : vec3(0.5, 0.1, 0.8));
     float base = 0.045 + 0.1 * fi + 0.13 * (vn(az * 2.4 + vec2(fi * 7.0, uTime * 0.06)) - 0.35);
     float h = e - base;
     float curtain = smoothstep(-0.012, 0.006, h) * exp(-max(h, 0.0) * (13.0 - fi * 2.0)) * smoothstep(0.0, 0.03, e);
     float fold = vn(az * 7.0 + vec2(uTime * 0.12, fi * 3.0));
     float rays = 0.3 + 0.7 * vn(az * 55.0 + vec2(fold * 7.0 + uTime * 0.2, fi * 11.0));
-    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.3 + 0.5 * fold);
+    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.3 + 0.5 * fold) * 0.22;
   }
   // a short palette with a soft 4x4 ordered dither; kept under the bloom threshold so it stays crisp
   vec2 b2 = mod(cell, 2.0), b4 = mod(floor(cell / 2.0), 2.0);

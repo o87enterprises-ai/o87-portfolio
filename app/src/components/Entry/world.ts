@@ -12,8 +12,8 @@ export const PILOT = { z: -27, s: 1.15 }                          // where the p
 
 /** Warm and cool colours of the world, all in one place so sky, fog and terrain agree. */
 export const PAL = {
-  fog: '#d2946a',
-  horizon: '#eeb078', low: '#a55a68', mid: '#2f1f60', high: '#100b38', zenith: '#04030f',
+  fog: '#2a1a55',
+  horizon: '#3a2368', low: '#241552', mid: '#120d3c', high: '#080626', zenith: '#010106',
 }
 
 export function rng(seed: number) {
@@ -48,7 +48,6 @@ export function terrain(x: number, z: number) {
   const s = (x * 0.45 + z * 0.9) * 0.011 + fbm(x * 0.004 + 11, z * 0.004 + 7, 3) * 3.2
   const f = s - Math.floor(s), dune = f < 0.72 ? sm(f / 0.72) : 1 - sm((f - 0.72) / 0.28)     // long windward slope, short slip face
   let h = (dune - 0.4) * 22 * near + (fbm(x * 0.005 + 3, z * 0.005 + 9, 4) - 0.45) * 34 * near
-  h += smoothstep(0.66, 0.71, vnoise(x * 0.0045 + 5, z * 0.0045 + 2)) * smoothstep(380, 620, far) * 75     // flat-topped mesas far off
   h *= w
   h += (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 1.6 * smoothstep(0, 0.55, w)
   return h
