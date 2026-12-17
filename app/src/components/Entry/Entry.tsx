@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry } from '../../lib/entry'
 import { scrollToId } from '../../lib/scroll'
+import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
 import { Tagline } from './Tagline'
@@ -19,7 +20,7 @@ function wanted() {
   try { return !sessionStorage.getItem('o87:return') } catch { return true }
 }
 
-type Ui = { hint: HTMLElement | null; fade: HTMLElement | null }
+type Ui = { hint: HTMLElement | null }
 
 /**
  * The camera. Scrolling is the throttle: the camera flies from a low shot of the brick o87 logo, through the lower loop of
@@ -52,7 +53,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
       { p: 0.75, v: new THREE.Vector3(0, FLOOR_Y + 3.4, -44) },
       { p: 0.87, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
-      { p: 1.0, v: new THREE.Vector3(0, FLOOR_Y + 5.5, SAUCER.cz + 34) },
+      { p: 1.0, v: hallPose(aspect).pos },
     ]
     gate.copy(key[1].v)                                     // the tagline hangs here, so the camera flies through it
     const curve = new THREE.CatmullRomCurve3(key.map((k) => k.v), false, 'centripetal')
@@ -101,16 +102,10 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     cam.rotateY(-look.x * 0.5); cam.rotateX(-look.y * 0.3)
     const t = state.clock.elapsedTime
     cam.rotateZ(Math.sin(t * 0.4) * 0.004); cam.rotateY(Math.sin(t * 0.27) * 0.004)
-    const fov = THREE.MathUtils.lerp(path.fov0, 64, smoothstep(0.1, 0.5, p)) - 4 * smoothstep(0.6, 0.9, p) + 14 * path.tall * smoothstep(0.42, 0.52, p) * (1 - smoothstep(0.64, 0.72, p))
+    const fov = THREE.MathUtils.lerp(path.fov0, 64, smoothstep(0.1, 0.5, p)) - 4 * smoothstep(0.6, 0.9, p) + 14 * path.tall * smoothstep(0.42, 0.52, p) * (1 - smoothstep(0.64, 0.72, p)) + 14 * path.tall * smoothstep(0.75, 0.95, p)
     if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix() }
 
     const h = ui.hint; if (h) h.style.opacity = String(1 - smoothstep(0, 0.04, p))
-    const fd = ui.fade
-    if (fd) {
-      const flash = smoothstep(0.9, 0.95, p) * (1 - smoothstep(0.955, 1, p))           // a flash of reactor light, then dark
-      fd.style.opacity = String(smoothstep(0.88, 0.955, p))
-      fd.style.background = `rgb(${Math.round(flash * 190)},${Math.round(flash * 250)},${Math.round(flash * 255)})`
-    }
   })
   return null
 }
@@ -145,7 +140,7 @@ export function Entry() {
   const [live, setLive] = useState(true)
   const [shown, setShown] = useState(false)
   const [low, setLow] = useState(false)
-  const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), fade = useRef<HTMLDivElement>(null)
+  const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null)
   const u = useMemo(() => ({ uTime: { value: 0 } }), [])
   const mob = isMobile(), modest = isModest()
 
@@ -170,7 +165,7 @@ export function Entry() {
     const r = el.getBoundingClientRect(), range = r.height - (el.firstElementChild as HTMLElement).offsetHeight
     return range > 0 ? clamp(-r.top / range, 0, 1) : 0
   }
-  const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get fade() { return fade.current } }), [])
+  const ui = useMemo<Ui>(() => ({ get hint() { return hint.current } }), [])
   if (!on || !ok) return null
   const fx = !mob && !modest && !low
   return (
@@ -193,7 +188,6 @@ export function Entry() {
           </Canvas>
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
-        <div className="entry__fade" ref={fade} aria-hidden="true" />
         <div className="entry__hint" ref={hint} aria-hidden="true">
           <span>{isCoarse() ? 'Swipe up to enter' : 'Scroll to enter'}</span>
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>

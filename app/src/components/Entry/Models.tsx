@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { blobFrag, floorFrag, hallFrag, reactorFrag, skyBakeFrag, skyBakeVert, skyFrag, skyVert, worldVert } from '../../shaders/entry'
+import { blobFrag, hallFrag, skyBakeFrag, skyBakeVert, skyFrag, skyVert, worldVert } from '../../shaders/entry'
 import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
+import { Hall } from '../Hall/Hall'
 import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain } from './world'
 
 type U = { uTime: { value: number } }
@@ -91,7 +92,7 @@ export function Logo({ m }: { m: Mosaic }) {
 /* ───────────────────────── the saucer ───────────────────────── */
 
 /** Surface of revolution with a doorway cut into the rim. Φ runs from +z (the door) round towards +x. */
-function buildHull(segs: number) {
+export function buildHull(segs: number) {
   const ctl: [number, number][] = [[0, 0], [14, 0.3], [34, 1.2], [62, 3.0], [92, 5.6], [116, 8.4], [130, 9.8], [134.6, 11.6], [135.2, 17.4], [134.6, 23.2], [130, 26.0], [112, 28.4], [88, 30.2], [58, 31.8], [40, 32.8], [35, 36.2], [28, 40.2], [18, 43.6], [8, 45.8], [0, 46.6]]
   const prof = new THREE.SplineCurve(ctl.map(([r, y]) => new THREE.Vector2(r, G + y))).getPoints(110).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y))
   prof[0].x = 0; prof[prof.length - 1].x = 0
@@ -146,13 +147,10 @@ function Gear({ deg }: { deg: number }) {
 }
 
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
-const TEAL = new THREE.Color('#4df0ff')
 
 export function Saucer({ u, low }: { u: U; low: boolean }) {
   const hull = useMemo(() => buildHull(240), [])
   const hall = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: hallFrag, side: THREE.BackSide, uniforms: { uTime: u.uTime } }), [u])
-  const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: V(0, FLOOR_Y, cz) } } }), [u])
-  const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime } }), [u])
 
   // rim lights, ring of running colour round the edge (not across the doorway)
   const rim = useMemo(() => {
@@ -165,30 +163,6 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
     m.count = keep.length
     return { m, keep }
   }, [])
-  // pillars round the hall, light strips on the deck leading to the reactor
-  const hallBits = useMemo(() => {
-    const d = new THREE.Object3D(), pil: THREE.Matrix4[] = [], strips: THREE.Matrix4[] = []
-    for (let i = 0; i < 28; i++) {
-      const deg = (i / 28) * 360 + 4; if (deg < 22 || deg > 338) continue
-      d.position.copy(polar(104, deg, FLOOR_Y + 9.7)); d.rotation.set(0, (deg * Math.PI) / 180, 0); d.updateMatrix(); pil.push(d.matrix.clone())
-    }
-    for (let k = 0; k < 18; k++) for (const sx of [-6, 6]) { d.position.set(sx, FLOOR_Y + 0.12, -52 - k * 6); d.rotation.set(0, 0, 0); d.updateMatrix(); strips.push(d.matrix.clone()) }
-    return { pil, strips }
-  }, [])
-  const pillars = useMemo(() => {
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 19.4, 3.2), new THREE.MeshBasicMaterial({ color: '#261a58' }), hallBits.pil.length)
-    const g = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 17, 0.7), new THREE.MeshBasicMaterial({ color: hex('#46f0ff', 2.2), toneMapped: false }), hallBits.pil.length)
-    const off = new THREE.Matrix4().makeTranslation(0, 0, -1.9)
-    hallBits.pil.forEach((mx, i) => { m.setMatrixAt(i, mx); g.setMatrixAt(i, mx.clone().multiply(off)) })
-    return { m, g }
-  }, [hallBits])
-  const strips = useMemo(() => {
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.18, 3.4), new THREE.MeshBasicMaterial({ toneMapped: false }), hallBits.strips.length)
-    hallBits.strips.forEach((mx, i) => m.setMatrixAt(i, mx))
-    return m
-  }, [hallBits])
-
-  const rings = useRef<THREE.Group>(null)
   const col = useMemo(() => new THREE.Color(), [])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -199,12 +173,6 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
       rm.setColorAt(i, col)
     })
     if (rm.instanceColor) rm.instanceColor.needsUpdate = true
-    for (let i = 0; i < strips.count; i++) {                      // a chase of light down the deck towards the reactor
-      const w = Math.max(0, Math.sin(Math.floor(i / 2) * 0.7 - t * 5.0))
-      strips.setColorAt(i, col.set('#ff9a3c').lerp(TEAL, w).multiplyScalar(0.4 + w * 2.2))
-    }
-    if (strips.instanceColor) strips.instanceColor.needsUpdate = true
-    if (rings.current) { rings.current.children.forEach((r, i) => { r.rotation.y = t * (0.5 + i * 0.3) * (i % 2 ? -1 : 1); r.position.y = Math.sin(t * 0.8 + i * 2) * 2.2 }) }
   })
 
   const post = (x: number, hgt: number) => <mesh position={[x, FLOOR_Y + hgt / 2, cz + R + 0.7]}><boxGeometry args={[1.4, hgt, 1.4]} /><meshBasicMaterial color={hex('#ff5fd2', 2)} toneMapped={false} /></mesh>
@@ -213,7 +181,6 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
       <BrickHull low={low} />
       <mesh geometry={hull} material={hall} position={[0, 0, cz]} />
       {/* deck, and the doorway threshold */}
-      <mesh position={[0, FLOOR_Y, cz]} rotation={[-Math.PI / 2, 0, 0]} material={floorM}><circleGeometry args={[127, 72]} /></mesh>
       <mesh position={[0, FLOOR_Y - 0.47, cz + 132.3]}><boxGeometry args={[26, 1, 10.6]} /><meshStandardMaterial color="#4a4084" roughness={0.5} metalness={0.2} /></mesh>
       <BrickRamp />
       <Pilot />
@@ -224,13 +191,7 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
       <Gear deg={52} /><Gear deg={-52} /><Gear deg={180} />
       <primitive object={rim.m} />
       {/* interior */}
-      <primitive object={pillars.m} /><primitive object={pillars.g} /><primitive object={strips} />
-      <mesh position={[0, FLOOR_Y + 18, cz]} material={reactorM}><cylinderGeometry args={[5.6, 5.6, 36, 28, 1, true]} /></mesh>
-      <mesh position={[0, FLOOR_Y + 1.5, cz]}><cylinderGeometry args={[12, 14, 3, 32]} /><meshBasicMaterial color="#2a1a66" /></mesh>
-      <group ref={rings} position={[0, FLOOR_Y + 17, cz]}>
-        {[10, 13, 16].map((r, i) => <mesh key={r} rotation={[Math.PI / 2 + i * 0.12, 0, 0]}><torusGeometry args={[r, 0.55, 8, low ? 40 : 72]} /><meshBasicMaterial color={hex(i === 1 ? '#46f0ff' : '#ff5fd2', 2)} toneMapped={false} /></mesh>)}
-      </group>
-      <pointLight position={[0, FLOOR_Y + 12, cz + 40]} color="#8fe8ff" intensity={low ? 900 : 1400} distance={150} decay={1.6} />
+      <Hall u={u} low={low} />
       <pointLight position={[0, FLOOR_Y + 8, RAMP.sillZ + 6]} color="#b8f4ff" intensity={600} distance={70} decay={1.4} />
     </group>
   )

@@ -69,8 +69,9 @@ void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; g
 /** Inside the ship: ribbed hull, lit by glowing seams and slow pulses of colour. */
 export const hallFrag = /* glsl */`
 precision highp float;
-varying vec2 vUv; varying vec3 vW; uniform float uTime;
+varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform float uOpen;
 void main(){
+  if (uOpen > 0.0 && abs(vUv.y - 0.52) < uOpen * 0.46 && abs(fract(vUv.x * 24.0) - 0.5) < 0.45) discard;   // shutters part between the ribs
   float gx = abs(fract(vUv.x * 96.0) - 0.5), gy = abs(fract(vUv.y * 30.0) - 0.5);
   float lx = smoothstep(0.46, 0.5, gx), ly = smoothstep(0.455, 0.5, gy);
   vec3 col = mix(vec3(0.03, 0.025, 0.09), vec3(0.11, 0.07, 0.26), vUv.y);
