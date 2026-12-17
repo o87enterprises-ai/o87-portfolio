@@ -95,8 +95,10 @@ export default function App() {
       const r = el.getBoundingClientRect(), range = r.height - stage.offsetHeight
       el.classList.toggle('on', r.top <= 2)
       if (r.bottom > window.innerHeight * 1.6) hideGates()          // back inside the cockpit: the hard stop returns
-      if (r.top > 0 || range <= 0 || getState().phase !== 'idle') return
-      const i = Math.round(Math.min(1, -r.top / range) * (WORKS.length - 1))
+      if (getState().phase !== 'idle') return
+      if (r.top > 0) { if (getState().idx !== 0) setState({ idx: 0 }); return }   // arriving from the opening scene: the Free Website offer is always the first slot
+      if (range <= 0) return
+      const i = Math.round(Math.min(1, Math.max(0, (-r.top / range - 0.05) / 0.95)) * (WORKS.length - 1))               // the first slot is held a moment before the ring starts to turn
       if (i !== getState().idx) setState({ idx: i, touched: true })
     }
     on()

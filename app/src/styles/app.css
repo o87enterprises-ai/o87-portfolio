@@ -338,10 +338,10 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 .beam{position:fixed;z-index:9990;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .beam--on{opacity:1}
 .beam i{position:absolute;display:block}
-.beam__col{inset:0;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);transform:scaleY(0);transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.8,.2,1);
-  background:linear-gradient(to top,rgba(150,215,255,.0),rgba(170,225,255,.55) 20%,rgba(235,248,255,.8) 50%,rgba(170,225,255,.55) 80%,rgba(150,215,255,0));filter:blur(5px)}
-.beam--on .beam__col{transform:scaleY(1);animation:beamshim .35s ease-in-out infinite alternate .5s}
-.beam__sparks{inset:-6% 8%;
+.beam__col{inset:0;clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);transform:scaleY(0);transform-origin:50% 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);
+  background:linear-gradient(to bottom,rgba(240,250,255,.95),rgba(190,230,255,.7) 55%,rgba(130,200,255,.5));filter:blur(4px)}
+.beam--on .beam__col{transform:scaleY(1);animation:beamshim .35s ease-in-out infinite alternate .7s}
+.beam__sparks{inset:0 8%;
   background:radial-gradient(2.5px 2.5px at 15% 90%,#fff,transparent),radial-gradient(2px 2px at 62% 70%,#ffe9a8,transparent),radial-gradient(3px 3px at 40% 50%,#fff,transparent),radial-gradient(2px 2px at 85% 30%,#bfe6ff,transparent),radial-gradient(2px 2px at 25% 15%,#fff,transparent),radial-gradient(2.5px 2.5px at 72% 92%,#fff,transparent),radial-gradient(2px 2px at 50% 8%,#ffe9a8,transparent);
   background-size:100% 60%;animation:beamrise .9s linear infinite,beamtwinkle .25s steps(2) infinite}
 .beam__pool{left:-10%;right:-10%;bottom:-8%;height:22%;border-radius:50%;background:radial-gradient(ellipse,rgba(200,240,255,.9),rgba(80,170,255,.4) 55%,transparent 75%);filter:blur(3px)}
