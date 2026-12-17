@@ -79,23 +79,25 @@ export async function teleportToOffer() {
   if (teleporting || getState().phase !== 'idle') return
   teleporting = true
   const red = prefersReduced(), i = WORKS.findIndex((w) => w.offer), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
-  const entry = document.querySelector('.entry')
-  const btn = document.querySelector('.entry__offer')
-  btn?.classList.add('entry__offer--gone')               // the button phases out first
-  await pause(600)
-  tp.beam?.classList.add('beam--on')                      // then a beam of light comes down over the scene
-  entry?.classList.add('entry--leaving')
-  await pause(1500)
-  await tpFade(1, red ? 0 : 320, '#d6efff')
-  tp.beam?.classList.remove('beam--on')
-  btn?.classList.remove('entry__offer--gone')
+  const btn = document.querySelector('.entry__offer') as HTMLElement | null, beam = tp.beam
+  // "beam me up": a shimmering column of light forms round the sign, and only the sign dematerialises
+  if (btn && beam) {
+    const r = btn.getBoundingClientRect(), w = Math.max(r.width * 0.95, 150), h = 230
+    Object.assign(beam.style, { left: r.left + r.width / 2 - w / 2 + 'px', top: r.top + r.height / 2 - h * 0.55 + 'px', width: w + 'px', height: h + 'px' })
+    beam.classList.add('beam--on')
+  }
+  btn?.classList.add('entry__offer--beam')
+  await pause(1900)
+  beam?.classList.remove('beam--on')
+  await pause(350)
+  await tpFade(1, red ? 0 : 800, '#02060d')                // the rest of the scene fades out...
+  btn?.classList.remove('entry__offer--beam')
   const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
   if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
   setState({ idx: i, touched: true })
-  entry?.classList.remove('entry--leaving')
-  await pause(150)
-  await tpFade(0, red ? 0 : 500)
-  await pause(1100)
+  await pause(200)
+  await tpFade(0, red ? 0 : 900)                           // ...and the ship's interior fades in on the Free Website card
+  await pause(900)
   teleporting = false
   engage()
 }

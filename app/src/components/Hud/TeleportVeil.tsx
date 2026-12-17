@@ -5,7 +5,7 @@ export function TeleportVeil() {
   return (
     <>
       <div className="beam" aria-hidden="true" ref={(el) => { tp.beam = el }}>
-        <i className="beam__cone" /><i className="beam__core" /><i className="beam__pool" /><i className="beam__sparks" />
+        <i className="beam__col" /><i className="beam__pool" /><i className="beam__sparks" />
       </div>
       <div className="tpveil" aria-hidden="true" ref={(el) => { tp.el = el }} />
     </>
