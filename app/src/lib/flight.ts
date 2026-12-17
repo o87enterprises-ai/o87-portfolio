@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { PLOT_MS, WARP_MS, prefersReduced } from '../config'
 import { WORKS, type Work } from '../data/works'
+import { entry } from './entry'
 import { jumpToId, jumpToY } from './scroll'
 import { getState, setState, type Phase } from './store'
 import { tp, tpFade } from './teleport'
@@ -139,8 +140,18 @@ export function engage() {
 
 /** Open the live site again from the card. */
 export const enterSite = openSite
-/** Leave the live site: the card appears now, and only now. */
-export function leaveSite() { go('arrived') }
+/** Leave the live site: the card appears now, and only now. From walk mode you simply step back out into the desert. */
+export function leaveSite() { go(entry.nav ? 'idle' : 'arrived') }
+
+/** Walk mode: view a project straight away. Sites that can be framed open in the viewer; the others open in a new tab. */
+export function openProject(i: number) {
+  const w = WORKS[i]
+  if (!w || getState().phase !== 'idle') return
+  if (w.off) return
+  if (!frameable(w)) { window.open(w.url, '_blank', 'noopener'); return }
+  setState({ idx: i, touched: true })
+  go('inside')
+}
 
 /** Back to the bridge from the card. */
 export function returnToBridge() {

@@ -513,3 +513,14 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 .tourbtn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:9990;padding:9px 16px;border-radius:999px;border:1px solid rgba(108,247,255,.7);background:rgba(2,10,24,.65);color:#fff;font:400 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
 .tourbtn:hover,.tourbtn:focus-visible{background:rgba(108,247,255,.22);outline:none}
 .tourbtn--on{border-color:rgba(255,107,214,.9);background:rgba(40,4,28,.7)}
+.entry__projects{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(84px,env(safe-area-inset-top));z-index:3;padding:9px 16px;border-radius:999px;border:1px solid rgba(108,247,255,.7);background:rgba(2,10,24,.6);color:#fff;font:400 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;margin-top:calc(100lvh - 100dvh)}
+.entry__projects:hover,.entry__projects:focus-visible{background:rgba(108,247,255,.22);outline:none}
+.navmenu{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:min(78svh,620px);display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(108,247,255,.5);background:rgba(4,8,22,.88);backdrop-filter:blur(8px);color:#fff;overflow:hidden}
+.navmenu__head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.15)}
+.navmenu__head strong{flex:1;font:400 14px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.navmenu__head button{padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font:400 12px/1 var(--mono);cursor:pointer}
+.navmenu ul{list-style:none;margin:0;padding:8px;overflow:auto;-webkit-overflow-scrolling:touch}
+.navmenu li button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;margin:0 0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:400 14px/1.2 var(--mono);text-align:left;cursor:pointer}
+.navmenu li button:hover:not(:disabled),.navmenu li button:focus-visible{background:rgba(108,247,255,.18);outline:none}
+.navmenu li button:disabled{opacity:.4;cursor:default}
+.navmenu li span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6cf7ff;white-space:nowrap}
