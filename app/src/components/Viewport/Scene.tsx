@@ -95,7 +95,7 @@ function Tunnel({ u }: { u: U }) {
 }
 
 /** The camera stands in the hall where the fly-in left it; runs the warp curve and opens the walls. */
-function Flight({ u, reduced, open, eng, win }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number } }) {
+function Flight({ u, reduced, open, eng, win, fade }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number }; fade: { value: number } }) {
   const { camera, gl, size, invalidate: inv } = useThree()
   const cam = camera as THREE.PerspectiveCamera
   const push = useRef(0), c4 = useMemo(() => new THREE.Vector3(), [])
@@ -135,6 +135,8 @@ function Flight({ u, reduced, open, eng, win }: { u: U; reduced: boolean; open: 
     flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash; u.uGrow.value = grow
     const ease = (v: { value: number }, to: number) => { v.value = reduced ? 0 : s.phase === 'plotting' ? to : s.phase === 'idle' ? Math.max(0, v.value - dt * 1.5) : 1 }
     ease(eng, sstep(0.05, 0.55, p)); ease(open, sstep(0.35, 0.9, p)); ease(win, sstep(0.7, 1, p))
+    // the rest of the ship crumbles away as the jump stretches the view
+    fade.value = reduced ? 0 : s.phase === 'warping' ? sstep(0.05, 0.6, Math.min(1, t / WARP_MS)) : s.phase === 'inside' || s.phase === 'arrived' ? 1 : s.phase === 'idle' ? Math.max(0, fade.value - dt * 1.5) : 0
     cam.position.copy(pose.pos); cam.position.z -= push.current * 62; cam.lookAt(pose.look)
     if (!reduced) {                                                  // bridge sway, mouse look, jump shake
       const sw = state.clock.elapsedTime
@@ -167,11 +169,11 @@ function Flight({ u, reduced, open, eng, win }: { u: U; reduced: boolean; open: 
 }
 
 /** The ship's hull from inside; its shutters open with `open`. */
-function Walls({ u, open, low }: { u: U; open: { value: number }; low: boolean }) {
+function Walls({ u, open, fade, low }: { u: U; open: { value: number }; fade: { value: number }; low: boolean }) {
   const bricks = useRef<THREE.Group>(null)
   useFrame(() => { const b = bricks.current; if (b) { b.position.y = open.value * 220; b.visible = open.value < 0.95 } })   // the brick lining lifts away
   const geo = useMemo(() => buildHull(240), [])
-  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: hallFrag, side: THREE.BackSide, uniforms: { uTime: u.uTime, uOpen: open } }), [u, open])
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: hallFrag, side: THREE.BackSide, uniforms: { uTime: u.uTime, uOpen: open, uFade: fade, uCz: { value: SAUCER.cz } } }), [u, open, fade])
   return (
     <>
       {/* lit as in the fly-in, so the two match */}
@@ -199,7 +201,7 @@ function Watchdog({ onSlow }: { onSlow: () => void }) {
 
 function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onSlow: () => void }) {
   const u = useUniforms()
-  const open = useMemo(() => ({ value: 0 }), []), eng = useMemo(() => ({ value: 0 }), []), win = useMemo(() => ({ value: 0 }), [])
+  const open = useMemo(() => ({ value: 0 }), []), eng = useMemo(() => ({ value: 0 }), []), win = useMemo(() => ({ value: 0 }), []), fade = useMemo(() => ({ value: 0 }), [])
   const mob = isMobile(), modest = isModest()
   const count = mob || low ? 700 : modest ? 1100 : 1900
   // a click on a viewport: the front one engages; another one is turned to the front first
@@ -210,9 +212,9 @@ function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onS
   }
   return (
     <>
-      <Flight u={u} reduced={reduced} open={open} eng={eng} win={win} />
-      <Walls u={u} open={open} low={mob || low} />
-      <Hall u={u} low={mob || low} eng={eng} win={win} onPick={choose} />
+      <Flight u={u} reduced={reduced} open={open} eng={eng} win={win} fade={fade} />
+      <Walls u={u} open={open} fade={fade} low={mob || low} />
+      <Hall u={u} low={mob || low} eng={eng} win={win} fade={fade} onPick={choose} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
       <Galaxies u={u} />

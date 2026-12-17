@@ -19,7 +19,7 @@ export function AllProjects() {
         <div key={s.name}>
           <h3 className="group">{s.name}</h3>
           <ul className="grid grid--proj">
-            {WORKS.filter((w) => w.sec === k).map((w) => (
+            {WORKS.filter((w) => w.sec === k && !w.offer).map((w) => (
               <li key={w.n} className="glass proj">
                 {w.img ? <img src={w.img} alt={`${w.title} preview`} decoding="async" /> : <div className="proj__pf" aria-hidden="true" />}
                 <div className="proj__body">

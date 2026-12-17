@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const PRIM3_URL = (import.meta as any).env?.VITE_PRIM3_URL || 'https://app.optimo.build'
 const PROMO_CODE = (import.meta as any).env?.VITE_PRIM3_PROMO || 'PRIM3FREE'
@@ -8,6 +8,16 @@ export function Prim3Offer() {
     name: '', phone: '', email: '', password: '',
     referral: '', promo: PROMO_CODE,
   })
+  const sec = useRef<HTMLElement>(null)
+  const [open, setOpen] = useState(false)
+  // the form descends the first time the section scrolls into view; after that the visitor decides
+  useEffect(() => {
+    const el = sec.current
+    if (!el || !('IntersectionObserver' in window)) { setOpen(true); return }
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setOpen(true); io.disconnect() } }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }))
@@ -33,13 +43,18 @@ export function Prim3Offer() {
   }
 
   return (
-    <section className="block offer" id="offer" aria-labelledby="offer-h">
+    <section ref={sec} className={'block offer' + (open ? ' offer--open' : '')} id="offer" aria-labelledby="offer-h">
       <header>
-        <small>Free for you — right now</small>
-        <h2 id="offer-h">Get Your Site Built Free</h2>
+        <button type="button" className="offer__bar" aria-expanded={open} aria-controls="offer-body" onClick={() => setOpen((o) => !o)}>
+          <span>
+            <small>Free for you — right now</small>
+            <h2 id="offer-h">Get Your Site Built Free</h2>
+          </span>
+          <svg className="offer__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
       </header>
 
-      <div className="offer__wrap">
+      <div className="offer__drop" id="offer-body"><div className="offer__wrap">
         <div className="offer__pitch">
           <p className="offer__lead">
             We design and host your site at no cost.<br />
@@ -131,7 +146,7 @@ export function Prim3Offer() {
             Credit card required after trial. Cancel anytime.
           </p>
         </form>
-      </div>
+      </div></div>
     </section>
   )
 }

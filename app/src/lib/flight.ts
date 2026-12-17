@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { PLOT_MS, WARP_MS, prefersReduced } from '../config'
 import { WORKS, type Work } from '../data/works'
+import { jumpToId, jumpToY } from './scroll'
 import { getState, setState, type Phase } from './store'
+import { tpFade } from './teleport'
 
 /** Shared, mutable flight data: read every frame by the scene, never triggers a React render. */
 export const flight = {
@@ -61,8 +63,40 @@ const frameable = (w: Work) => w.embed !== false && !w.off
 /** The jump is over: land straight on the live site, with no card in between. */
 function land() { flight.warp = 0; openSite() }
 
+/** The free-website offer is not a site: the jump ends in a white-out that clears onto the sign-up form. */
+function landOffer() {
+  const red = prefersReduced()
+  flight.warp = 0
+  void tpFade(1, 0, '#ffffff')
+  jumpToId('offer')
+  go('idle')
+  window.setTimeout(() => { void tpFade(0, red ? 0 : 1100) }, 120)
+}
+
+let teleporting = false
+/** From the landing scene: the sign phases out, a flash cuts to the ship's hall with the Free Website panel in front, then the jump begins. */
+export async function teleportToOffer() {
+  if (teleporting || getState().phase !== 'idle') return
+  teleporting = true
+  const red = prefersReduced(), i = WORKS.findIndex((w) => w.offer), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
+  const entry = document.querySelector('.entry')
+  entry?.classList.add('entry--leaving')
+  await pause(850)
+  await tpFade(1, red ? 0 : 260, '#eafcff')
+  const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
+  if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
+  setState({ idx: i, touched: true })
+  entry?.classList.remove('entry--leaving')
+  await pause(150)
+  await tpFade(0, red ? 0 : 500)
+  await pause(1100)
+  teleporting = false
+  engage()
+}
+
 function openSite() {
   const w = WORKS[getState().idx]
+  if (w.offer) return landOffer()
   if (frameable(w)) return go('inside')
   if (w.off) return go('arrived')            // nothing live to land on: show the card
   // the site refuses framing: leave in this tab, and the card waits for us on the way back
