@@ -6,7 +6,7 @@ import { Hud } from './components/Hud/Hud'
 import { O87Footer } from './components/Footer/O87Footer'
 import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
-import { HubSection } from './components/Sections/HubSection'
+import { TeleportVeil } from './components/Hud/TeleportVeil'
 import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
 import { Viewer } from './components/Viewer'
@@ -91,8 +91,8 @@ export default function App() {
           <Scene stage={stage} />
           <div className="window">
             <Hud />
-            <button type="button" className="down" aria-label="Keep scrolling" onClick={() => scrollToId('hub')}>
-              <span>Keep Scrolling</span>
+            <button type="button" className="down" aria-label="Free website: continue to the sign-up form" onClick={() => scrollToId('offer')}>
+              <span>Free Website</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           </div>
@@ -101,13 +101,13 @@ export default function App() {
         </div>
         {/* hard stop: the page ends at the cockpit until something calls scrollToId past it */}
         <div data-gate hidden>
-          <HubSection />
-          <AllProjects />
           <Prim3Offer />
+          <AllProjects />
         </div>
       </main>
       <div data-gate hidden><O87Footer /></div>
       <Arrival />
+      <TeleportVeil />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
     </>
   )

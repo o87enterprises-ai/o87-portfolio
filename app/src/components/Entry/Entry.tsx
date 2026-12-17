@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry } from '../../lib/entry'
+import { teleportToOffer } from '../../lib/flight'
 import { scrollToId } from '../../lib/scroll'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
@@ -193,6 +194,7 @@ export function Entry() {
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
           <em>{isCoarse() ? 'drag sideways to look' : 'move the mouse to look'}</em>
         </div>
+        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
       </div>
     </section>

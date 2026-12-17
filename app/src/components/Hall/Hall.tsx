@@ -28,8 +28,8 @@ export function hallPose(aspect: number) {
  * `eng` (0..1) makes every viewport but the front one disappear, farthest first.
  * `win` (0..1) clears the front viewport's picture so it becomes a window. `onPick` is called with the index of a clicked viewport.
  */
-export function Hall({ u, low, eng, win, onPick, dissolve }: { u: { uTime: { value: number } }; low: boolean; dissolve?: () => number; eng?: { value: number }; win?: { value: number }; onPick?: (i: number) => void }) {
-  const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: new THREE.Vector3(0, FLOOR_Y, cz) } } }), [u])
+export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime: { value: number } }; low: boolean; fade?: { value: number }; dissolve?: () => number; eng?: { value: number }; win?: { value: number }; onPick?: (i: number) => void }) {
+  const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: new THREE.Vector3(0, FLOOR_Y, cz) }, uFade: fade ?? { value: 0 } } }), [u, fade])
   const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime, uDissolve: { value: 0 } } }), [u])
   const baseM = useMemo(() => new THREE.MeshBasicMaterial({ color: '#2a1a66', transparent: true }), [])
   const ringMs = useMemo(() => [0, 1, 2].map((i) => new THREE.MeshBasicMaterial({ color: hex(i === 1 ? '#46f0ff' : '#ff5fd2', 2), toneMapped: false, transparent: true })), [])
@@ -63,6 +63,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve }: { u: { uTime: { val
       strips.setColorAt(i, col.set('#ff9a3c').lerp(TEAL, w).multiplyScalar(0.4 + w * 2.2))
     }
     if (strips.instanceColor) strips.instanceColor.needsUpdate = true
+    strips.visible = (fade?.value ?? 0) < 0.3
     rings.current?.children.forEach((r, i) => { r.rotation.y = t * (0.5 + i * 0.3) * (i % 2 ? -1 : 1); r.position.y = Math.sin(t * 0.8 + i * 2) * 2.2 })
     const g = ring.current
     if (g) {                                                      // turn the chosen bay to the far wall, the short way round

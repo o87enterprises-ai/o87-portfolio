@@ -69,9 +69,13 @@ void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; g
 /** Inside the ship: ribbed hull, lit by glowing seams and slow pulses of colour. */
 export const hallFrag = /* glsl */`
 precision highp float;
-varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform float uOpen;
+varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform float uOpen; uniform float uFade; uniform float uCz;
 void main(){
-  if (uOpen > 0.0 && abs(vUv.y - 0.52) < uOpen * 0.46 && abs(fract(vUv.x * 24.0) - 0.5) < 0.45) discard;   // shutters part between the ribs
+  if (uOpen > 0.0 && abs(vUv.y - 0.52) < uOpen * 0.46) {
+    if (abs(fract(vUv.x * 24.0) - 0.5) < 0.45) discard;                       // shutters part between the ribs
+    if (abs(atan(vW.x, uCz - vW.z)) < 0.13) discard;                          // the rib dead ahead is gone: a clear view out
+    if (fract(sin(dot(floor(vec2(vUv.x * 240.0, vUv.y * 90.0)), vec2(12.9898, 78.233))) * 43758.5453) < uFade) discard;   // the others crumble away in the jump
+  }
   float gx = abs(fract(vUv.x * 96.0) - 0.5), gy = abs(fract(vUv.y * 30.0) - 0.5);
   float lx = smoothstep(0.46, 0.5, gx), ly = smoothstep(0.455, 0.5, gy);
   vec3 col = mix(vec3(0.03, 0.025, 0.09), vec3(0.11, 0.07, 0.26), vUv.y);
@@ -94,8 +98,9 @@ void main(){
 /** The deck: dark glass with a glowing grid and a halo around the reactor. */
 export const floorFrag = /* glsl */`
 precision highp float;
-varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uCore;
+varying vec2 vUv; varying vec3 vW; uniform float uTime; uniform vec3 uCore; uniform float uFade;
 void main(){
+  if (fract(sin(dot(floor(vW.xz / 4.0), vec2(12.9898, 78.233))) * 43758.5453) < uFade) discard;   // the deck crumbles away in the jump
   vec2 g = vW.xz; float cell = 6.0;
   vec2 f = abs(fract(g / cell - 0.5) - 0.5) * cell;
   float line = 1.0 - smoothstep(0.0, 0.2, min(f.x, f.y));

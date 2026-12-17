@@ -7,6 +7,21 @@ export function initScroll() {
   if (lenis) return
   lenis = new Lenis({ smoothWheel: false, autoRaf: true })
 }
+/** Show everything past the hard stop at the cockpit. */
+export function revealGates() {
+  document.querySelectorAll('[data-gate]').forEach((g) => g.removeAttribute('hidden'))
+  lenis?.resize()
+}
+/** Move the page with no easing at all (used under a veil, where the visitor must not see the scroll). */
+export function jumpToY(y: number) {
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
+  window.scrollTo(0, y)
+}
+export function jumpToId(id: string) {
+  revealGates()
+  const el = document.getElementById(id)
+  if (el) jumpToY(el.getBoundingClientRect().top + window.scrollY)
+}
 export function scrollToId(id: string) {
   const el = document.getElementById(id)
   if (!el) return
