@@ -53,8 +53,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
       { p: 0.75, v: new THREE.Vector3(0, FLOOR_Y + 3.4, -44) },
       { p: 0.85, v: new THREE.Vector3(0, FLOOR_Y + 5, -90) },
-      { p: 0.94, v: new THREE.Vector3(27, FLOOR_Y + 5.3, SAUCER.cz + 6) },   // swings wide of the power rod, which stands at the centre of the hall
-      { p: 1.0, v: hallPose(aspect).pos },                                 // and settles just past it, facing the front viewport
+      { p: 1.0, v: hallPose(aspect).pos },                                 // straight through the power rod (it dissolves on the way) and out the far side, facing the front viewport
     ]
     gate.copy(key[1].v)                                     // the tagline hangs here, so the camera flies through it
     const curve = new THREE.CatmullRomCurve3(key.map((k) => k.v), false, 'centripetal')
