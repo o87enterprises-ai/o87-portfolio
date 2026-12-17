@@ -47,7 +47,7 @@ const STREAM = 36
 
 export function SkyBricks() {
   const aspect = useThree((s) => s.size.width / s.size.height)
-  // phones: high and centred. Squarer screens stand the camera closer, so it sits lower; wide ones move it beside the pilot.
+  // high and centred over the saucer on every screen, as on phones; squarer screens stand the camera closer, so it sits a little lower.
   const narrow = THREE.MathUtils.clamp((0.7 - aspect) / 0.22, 0, 1), wide = THREE.MathUtils.clamp((aspect - 0.8) / 0.5, 0, 1)
   const m = useMemo(() => {
     const hole = bricks(ball(10, (x, y, z) => pick(['#07040c', '#0d0716', '#040208'], x + y * 2 + z * 3)), 'z', false)
@@ -87,7 +87,7 @@ export function SkyBricks() {
   })
 
   return (
-    <group position={[-250 * wide, THREE.MathUtils.lerp(165, 250, narrow) - 35 * wide, -600]} scale={THREE.MathUtils.lerp(0.7, 1, narrow)}>
+    <group position={[0, THREE.MathUtils.lerp(165, 250, narrow) - 30 * wide, -600]} scale={THREE.MathUtils.lerp(0.7, 1, narrow)}>
       <primitive object={m.hole} /><primitive object={m.halo} />
       <group ref={spin}><group rotation={[0.42, 0, 0.14]}><primitive object={m.disk} /></group></group>
       <primitive object={m.star} /><primitive object={m.stream} />

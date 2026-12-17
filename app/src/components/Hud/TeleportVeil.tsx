@@ -1,6 +1,13 @@
 import { tp } from '../../lib/teleport'
 
-/** Full-screen flash used by the teleport cuts; invisible until lib/teleport fades it. */
+/** The teleport cuts: a tractor beam of light that comes down over the scene, and a full-screen flash. Both are invisible until lib/flight drives them. */
 export function TeleportVeil() {
-  return <div className="tpveil" aria-hidden="true" ref={(el) => { tp.el = el }} />
+  return (
+    <>
+      <div className="beam" aria-hidden="true" ref={(el) => { tp.beam = el }}>
+        <i className="beam__cone" /><i className="beam__core" /><i className="beam__pool" /><i className="beam__sparks" />
+      </div>
+      <div className="tpveil" aria-hidden="true" ref={(el) => { tp.el = el }} />
+    </>
+  )
 }
