@@ -1,6 +1,6 @@
 import { useAnimate } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { PLOT_MS } from '../../config'
+import { PLOT_MS, pace } from '../../config'
 import { WORKS } from '../../data/works'
 import { TARGETS, engage, flight, pick } from '../../lib/flight'
 import { useStore } from '../../lib/store'
@@ -24,7 +24,7 @@ export function Hud() {
     const ids: number[] = []
     const stop: Array<{ stop: () => void }> = []
     if (phase === 'plotting' && !reduced) {
-      const T = PLOT_MS
+      const T = PLOT_MS * pace.k
       setStage('search')
       ids.push(window.setTimeout(() => setStage('track'), T * 0.22), window.setTimeout(() => setStage('lock'), T * 0.66))
       stop.push(animate(f, { scale: [1.7, 1.7, 1.42, 1.42, 1.2, 1.2, 1.06, 0.93, 1], opacity: [0, 0.75, 0.85, 0.85, 0.95, 1, 1, 1, 1] },

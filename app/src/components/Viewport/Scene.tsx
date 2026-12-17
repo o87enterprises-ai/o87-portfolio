@@ -1,7 +1,7 @@
 import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest } from '../../config'
+import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest, pace } from '../../config'
 import { WARP_COLORS, engage, flight, pick } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
@@ -136,10 +136,12 @@ function Flight({ u, reduced, open, eng, win, fade }: { u: U; reduced: boolean; 
     // Lock-on: every viewport but the front one vanishes, the walls open to space, the front picture clears to a window.
     // Jump: the camera drifts towards that window; the warp starts inside it and widens until it is the whole view.
     const t = now - flight.phaseAt
-    let warp = 0, flash = 0, grow = 0
-    const p = Math.min(1, t / PLOT_MS)
+    let warp = 0, flash = 0, grow = 0, look = 0                       // look: the roller-coaster glances of the auto tour
+    const p = Math.min(1, t / (PLOT_MS * pace.k))
+    if (pace.k > 1 && s.phase === 'plotting') look = sstep(0, 0.2, p)
     if (s.phase === 'warping') {
-      const k = Math.min(1, t / WARP_MS)
+      const k = Math.min(1, t / (WARP_MS * pace.k))
+      if (pace.k > 1) look = 1 - sstep(0.6, 0.97, k)
       warp = sstep(0, 0.4, k) * (1 - sstep(0.94, 1, k) * 0.2); flash = sstep(0.86, 1, k); grow = 3 * sstep(0.3, 0.88, k); push.current = sstep(0, 0.9, k)
     } else if (s.phase === 'plotting' && !reduced) { warp = 0.06 * sstep(0.6, 1, p); push.current = 0 }
     else if (s.phase === 'inside' || s.phase === 'arrived') { grow = 3; push.current = 1 }
@@ -148,13 +150,19 @@ function Flight({ u, reduced, open, eng, win, fade }: { u: U; reduced: boolean; 
     const ease = (v: { value: number }, to: number) => { v.value = reduced ? 0 : s.phase === 'plotting' ? to : s.phase === 'idle' ? Math.max(0, v.value - dt * 1.5) : 1 }
     ease(eng, sstep(0.05, 0.55, p)); ease(open, sstep(0.35, 0.9, p)); ease(win, sstep(0.7, 1, p))
     // the rest of the ship crumbles away as the jump stretches the view
-    fade.value = reduced ? 0 : s.phase === 'warping' ? sstep(0.05, 0.6, Math.min(1, t / WARP_MS)) : s.phase === 'inside' || s.phase === 'arrived' ? 1 : s.phase === 'idle' ? Math.max(0, fade.value - dt * 1.5) : 0
+    fade.value = reduced ? 0 : s.phase === 'warping' ? sstep(0.05, 0.6, Math.min(1, t / (WARP_MS * pace.k))) : s.phase === 'inside' || s.phase === 'arrived' ? 1 : s.phase === 'idle' ? Math.max(0, fade.value - dt * 1.5) : 0
     cam.position.copy(pose.pos); cam.position.z -= push.current * 62; cam.lookAt(pose.look)
     if (!reduced) {                                                  // bridge sway, mouse look, jump shake
       const sw = state.clock.elapsedTime
       cam.rotateX(Math.sin(sw * 0.31) * 0.004 - mouse.y * 0.05 + (Math.random() - 0.5) * 0.012 * warp)
       cam.rotateY(Math.cos(sw * 0.23) * 0.005 - mouse.x * 0.07 + (Math.random() - 0.5) * 0.012 * warp)
       cam.rotateZ((Math.random() - 0.5) * 0.02 * warp)
+      if (look > 0) {                                                // swing out to look around the bay, banking into each turn, then settle on the window
+        const yaw = Math.sin(sw * 0.55) * 0.5 + Math.sin(sw * 1.1 + 1) * 0.12
+        cam.rotateY(yaw * look)
+        cam.rotateX((Math.sin(sw * 0.43 + 0.8) * 0.2 - 0.04) * look)
+        cam.rotateZ((-Math.cos(sw * 0.55) * 0.16 - yaw * 0.12) * look)
+      }
     }
     const fov = pose.fov + WARP_FOV * warp
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }

@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry, navIn } from '../../lib/entry'
 import { NavPad } from './NavPad'
-import { openProject, teleportToOffer } from '../../lib/flight'
-import { WORKS } from '../../data/works'
+import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
+import { ProjectCards, cardSpot } from './ProjectCards'
 import { scrollToId } from '../../lib/scroll'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
@@ -89,7 +89,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
   }, [m, aspect])
 
   // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
-  const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>() }).current
+  const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>(), lock: null as null | { t: number; p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Quaternion; q1: THREE.Quaternion; sent: boolean } }).current
   useEffect(() => {
     const key = (e: KeyboardEvent, down: boolean) => {
       if (!entry.nav) return
@@ -139,6 +139,19 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
         fly.y = cam.position.y; fly.vy = 70; fly.air = true; fly.kick = 0; fly.in = false        // pushes off from exactly where the viewer is looking, then falls to the ground
         if (import.meta.env.DEV) (window as unknown as { __fly: unknown }).__fly = fly
       }
+      if (entry.locking >= 0) {                                                    // a card was touched: glide up to it and look straight into it, then the page takes over with the warp
+        if (!fly.lock) {
+          const c = cardSpot(entry.locking), d = new THREE.Vector3(cam.position.x - c.x, 0, cam.position.z - c.z).normalize()
+          const p1 = c.clone().addScaledVector(d, 10), t = new THREE.PerspectiveCamera()
+          t.position.copy(p1); t.lookAt(c)
+          fly.lock = { t: 0, p0: cam.position.clone(), p1, q0: cam.quaternion.clone(), q1: t.quaternion.clone(), sent: false }
+        }
+        const lk = fly.lock, e0 = clamp((lk.t += Math.min(dt, 0.05)) / 1.7), e = e0 * e0 * (3 - 2 * e0)
+        cam.position.lerpVectors(lk.p0, lk.p1, e); cam.quaternion.copy(lk.q0).slerp(lk.q1, e)
+        const fv = 62 - 26 * e; if (Math.abs(cam.fov - fv) > 0.02) { cam.fov = fv; cam.updateProjectionMatrix() }
+        if (e0 >= 1 && !lk.sent) { lk.sent = true; entry.jump?.(entry.locking) }
+        return
+      }
       const K = (k: string) => (fly.keys.has(k) ? 1 : 0)
       let f = K('w') + K('arrowup') - K('s') - K('arrowdown') + navIn.mz, s = K('d') - K('a') + navIn.mx
       const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag }
@@ -183,7 +196,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       cam.position.set(fly.x, fly.y + bobY - fly.kick, fly.z); cam.rotation.set(fly.pitch, fly.yaw, sway, 'YXZ')
       if (Math.abs(cam.fov - 62) > 0.02) { cam.fov += (62 - cam.fov) * (1 - Math.exp(-Math.min(dt, 0.1) * 6)); cam.updateProjectionMatrix() }
       return
-    } else fly.on = false
+    } else { fly.on = false; fly.lock = null }
 
     const uu = path.mapP(p)
     path.curve.getPointAt(uu, pos)
@@ -222,6 +235,7 @@ function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; 
       <Blob x={9} z={LOGO_Z - 14} w={120} d={40} amt={0.4} />
       <Logo m={m} />
       <Tagline gate={gate} />
+      <ProjectCards />
       <Saucer u={u} low={low} />
       {fx ? <Suspense fallback={null}><EntryFx /></Suspense> : null}
     </>
@@ -236,7 +250,7 @@ export function Entry() {
   const [live, setLive] = useState(true)
   const [shown, setShown] = useState(false)
   const [low, setLow] = useState(false)
-  const [nav, setNav] = useState(false), [menu, setMenu] = useState(false)
+  const [nav, setNav] = useState(false)
   const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), navBtn = useRef<HTMLButtonElement>(null)
   const u = useMemo(() => ({ uTime: { value: 0 } }), [])
   const mob = isMobile(), modest = isModest()
@@ -268,26 +282,22 @@ export function Entry() {
     if (!nav) { navIn.mx = navIn.mz = navIn.lx = navIn.ly = 0; return }
     const root = document.documentElement, was = root.style.overflow
     root.style.overflow = 'hidden'
-    // losing the mouse (Esc, or P to ask for it) opens the menu: the projects, resume, exit
-    const lock = () => { if (!document.pointerLockElement) { window.dispatchEvent(new Event('blur')); setMenu(true) } }
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { if (document.pointerLockElement) return; setMenu((m) => { if (m) setNav(false); return !m }) }
-      else if (e.key.toLowerCase() === 'p' || e.key === 'Tab') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); else setMenu((m) => !m) }
-    }
-    document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', key)
+    // Esc (which also gives the mouse back) leaves walk mode
+    const lock = () => { if (!document.pointerLockElement && entry.locking < 0) setNav(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
+    // a touched project card: once the camera is up against it, the page flashes out and runs the warp
+    entry.locking = -1
+    entry.jump = (i) => { setNav(false); void jumpFromWalk(i) }
+    document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
     return () => {
-      root.style.overflow = was; entry.nav = false; setMenu(false)
-      document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', key)
+      root.style.overflow = was; entry.nav = false; entry.near = -1; entry.locking = -1
+      document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', esc)
       if (document.pointerLockElement) document.exitPointerLock()
     }
   }, [nav])
-  const grab = () => { if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } } }
-  const enterNav = () => { grab(); setMenu(false); setNav(true) }
-  const resume = () => { setMenu(false); grab() }
-  const view = (i: number) => {
-    const w = WORKS[i]
-    if (w.offer) { setNav(false); void teleportToOffer(); return }
-    setMenu(false); openProject(i)
+  const enterNav = () => {
+    if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } }
+    setNav(true)
   }
   const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get nav() { return navBtn.current } }), [])
   if (!on || !ok) return null
@@ -320,19 +330,8 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
-        {nav && !menu ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look' : 'WASD walk · mouse look · shift run · P projects'}</div> : null}
-        {nav && !menu && isCoarse() ? <NavPad /> : null}
-        {nav ? <button type="button" className="entry__projects" onClick={() => setMenu((m) => !m)}>☰ Projects</button> : null}
-        {nav && menu ? (
-          <div className="navmenu" role="dialog" aria-label="Projects">
-            <div className="navmenu__head"><strong>Projects</strong><button type="button" onClick={resume}>▶ Resume</button><button type="button" onClick={() => setNav(false)}>✕ Exit</button></div>
-            <ul>
-              {WORKS.map((w, i) => (
-                <li key={w.n}><button type="button" disabled={!!w.off} onClick={() => view(i)}><b>{w.title}</b><span>{w.offer ? 'Get yours' : w.off ? 'Offline' : w.embed === false ? 'Open ↗' : 'View'}</span></button></li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · tap a project card' : 'WASD walk · mouse look · shift run · click a project card · Esc exit'}</div> : null}
+        {nav && isCoarse() ? <NavPad /> : null}
       </div>
     </section>
   )

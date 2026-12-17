@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { WORKS } from '../data/works'
+import { pace } from '../config'
 import { engage, leaveSite, pick, returnToBridge } from './flight'
+
+/** How much slower the tour's lock-on and jump run than normal: a slow, cinematic push-in. */
+const TOUR_PACE = 2.4
 import { scrollToId } from './scroll'
 import { getState } from './store'
 
@@ -35,7 +39,7 @@ function browse(t: number) {
 
 export async function startTour() {
   if (running) return
-  running = true; abort = false; emit()
+  running = true; abort = false; pace.k = TOUR_PACE; emit()
   const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') stopTour() }
   document.addEventListener('keydown', stop, true)
   try {
@@ -51,7 +55,7 @@ export async function startTour() {
       const cur = WORKS[getState().idx]
       if (abort || getState().idx !== i || cur.offer || cur.off || cur.embed === false) continue   // never launch something that would leave the page
       engage()
-      if (!(await until(() => getState().phase === 'inside', 15000))) break
+      if (!(await until(() => getState().phase === 'inside', 30000))) break
       await dwell(6500, browse)
       if (abort) break
       leaveSite(); await wait(900)
@@ -60,7 +64,7 @@ export async function startTour() {
   } finally {
     document.removeEventListener('keydown', stop, true)
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
-    running = false; abort = false; emit()
+    running = false; abort = false; pace.k = 1; emit()
   }
 }
 

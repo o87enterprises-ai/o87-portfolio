@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { PLOT_MS, WARP_MS, prefersReduced } from '../config'
+import { PLOT_MS, WARP_MS, pace, prefersReduced } from '../config'
 import { WORKS, type Work } from '../data/works'
 import { entry } from './entry'
 import { jumpToId, jumpToY } from './scroll'
@@ -134,8 +134,8 @@ export function engage() {
     return
   }
   go('plotting')
-  timers.push(window.setTimeout(() => go('warping'), PLOT_MS))
-  timers.push(window.setTimeout(land, PLOT_MS + WARP_MS))
+  timers.push(window.setTimeout(() => go('warping'), PLOT_MS * pace.k))
+  timers.push(window.setTimeout(land, (PLOT_MS + WARP_MS) * pace.k))
 }
 
 /** Open the live site again from the card. */
@@ -143,14 +143,19 @@ export const enterSite = openSite
 /** Leave the live site: the card appears now, and only now. From walk mode you simply step back out into the desert. */
 export function leaveSite() { go(entry.nav ? 'idle' : 'arrived') }
 
-/** Walk mode: view a project straight away. Sites that can be framed open in the viewer; the others open in a new tab. */
-export function openProject(i: number) {
-  const w = WORKS[i]
-  if (!w || getState().phase !== 'idle') return
-  if (w.off) return
-  if (!frameable(w)) { window.open(w.url, '_blank', 'noopener'); return }
+/** Walk mode, a project card touched up close: a white flash from the card, then the ship's display has that project locked and the full warp runs. */
+export async function jumpFromWalk(i: number) {
+  if (teleporting || getState().phase !== 'idle') return
+  teleporting = true
+  const red = prefersReduced(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
+  await tpFade(1, red ? 0 : 450, '#ffffff')
+  const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
   setState({ idx: i, touched: true })
-  go('inside')
+  if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
+  await pause(250)
+  await tpFade(0, red ? 0 : 500)
+  teleporting = false
+  engage()
 }
 
 /** Back to the bridge from the card. */
