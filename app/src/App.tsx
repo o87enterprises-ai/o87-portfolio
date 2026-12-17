@@ -12,7 +12,7 @@ import { Scene } from './components/Viewport/Scene'
 import { Viewer } from './components/Viewer'
 import { WORKS } from './data/works'
 import { cycle, engage, flight, leaveSite, resumeFromSite } from './lib/flight'
-import { scrollToId } from './lib/scroll'
+import { gatesHidden, hideGates, scrollToId } from './lib/scroll'
 import { getState, setState, useStore } from './lib/store'
 
 /** Swipe, side-scroll and arrow keys change target; Enter jumps. Vertical gestures still scroll the page. */
@@ -65,6 +65,27 @@ export default function App() {
     return () => io.disconnect()
   }, [stage])
   useHelm(stage)
+  // at the hard stop, more downward scrolling keeps the projects turning; keep pushing and the Free Website button twitches
+  useEffect(() => {
+    let last = 0, pushes = 0, y0 = 0, off = 0
+    const atStop = () => gatesHidden() && getState().phase === 'idle' && flight.visible && window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 3
+    const push = () => {
+      if (!atStop()) return
+      const now = performance.now(); if (now - last < 520) return
+      last = now; pushes++; cycle(1, true)
+      if (pushes >= 4) {
+        const b = document.querySelector('.down'); b?.classList.add('down--nudge')
+        clearTimeout(off); off = window.setTimeout(() => { b?.classList.remove('down--nudge'); pushes = 0 }, 3200)
+      }
+    }
+    const wh = (e: WheelEvent) => { if (e.deltaY > 4) push() }
+    const ts = (e: TouchEvent) => { y0 = e.touches[0].clientY }
+    const tm = (e: TouchEvent) => { if (y0 - e.touches[0].clientY > 14) { y0 = e.touches[0].clientY; push() } }
+    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') push() }
+    window.addEventListener('wheel', wh, { passive: true }); window.addEventListener('touchstart', ts, { passive: true })
+    window.addEventListener('touchmove', tm, { passive: true }); window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('wheel', wh); window.removeEventListener('touchstart', ts); window.removeEventListener('touchmove', tm); window.removeEventListener('keydown', key); clearTimeout(off) }
+  }, [])
   // the cockpit stays pinned while the page scrolls through the projects, once
   useEffect(() => {
     const el = document.getElementById('bridge')
@@ -72,6 +93,7 @@ export default function App() {
     const on = () => {
       const r = el.getBoundingClientRect(), range = r.height - stage.offsetHeight
       el.classList.toggle('on', r.top <= 2)
+      if (r.bottom > window.innerHeight * 1.6) hideGates()          // back inside the cockpit: the hard stop returns
       if (r.top > 0 || range <= 0 || getState().phase !== 'idle') return
       const i = Math.round(Math.min(1, -r.top / range) * (WORKS.length - 1))
       if (i !== getState().idx) setState({ idx: i, touched: true })

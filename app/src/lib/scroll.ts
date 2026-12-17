@@ -12,6 +12,14 @@ export function revealGates() {
   document.querySelectorAll('[data-gate]').forEach((g) => g.removeAttribute('hidden'))
   lenis?.resize()
 }
+/** Put the hard stop back: nothing past the cockpit until the visitor chooses to continue. */
+export function hideGates() {
+  const gs = document.querySelectorAll('[data-gate]')
+  if (!gs.length || gs[0].hasAttribute('hidden')) return
+  gs.forEach((g) => g.setAttribute('hidden', ''))
+  lenis?.resize()
+}
+export const gatesHidden = () => !!document.querySelector('[data-gate][hidden]')
 /** Move the page with no easing at all (used under a veil, where the visitor must not see the scroll). */
 export function jumpToY(y: number) {
   if (lenis) lenis.scrollTo(y, { immediate: true, force: true })

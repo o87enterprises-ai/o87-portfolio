@@ -40,7 +40,16 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
     return m
   }, [])
   const pics = useMemo(() => WORKS.map((w) => {
-    const t = new THREE.TextureLoader().load(w.img); t.colorSpace = THREE.SRGBColorSpace
+    // the whole picture, never stretched or cropped: fitted inside a dark panel the same shape as the window
+    const cw = 1240, ch = 800, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch
+    const g = cv.getContext('2d')!; g.fillStyle = '#060818'; g.fillRect(0, 0, cw, ch)
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+    const im = new Image()
+    im.onload = () => {
+      const k = Math.min(cw / im.width, ch / im.height), dw = im.width * k, dh = im.height * k
+      g.drawImage(im, (cw - dw) / 2, (ch - dh) / 2, dw, dh); t.needsUpdate = true
+    }
+    im.src = w.img
     return new THREE.MeshBasicMaterial({ map: t, color: '#d8d8e8', transparent: true })
   }), [])
   useEffect(() => () => pics.forEach((m) => { m.map?.dispose(); m.dispose() }), [pics])
