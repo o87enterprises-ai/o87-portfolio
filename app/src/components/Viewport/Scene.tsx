@@ -2,12 +2,17 @@ import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest } from '../../config'
-import { TARGETS, WARP_COLORS, flight } from '../../lib/flight'
+import { WARP_COLORS, flight } from '../../lib/flight'
 import { getState, useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
-import { beaconFrag, beaconVert, starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
+import { starPointFrag, starPointVert, streakFrag, streakVert } from '../../shaders/stars'
 import { tunnelFrag, tunnelVert } from '../../shaders/wormhole'
 import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
+import { hallFrag, worldVert } from '../../shaders/entry'
+import { buildHull } from '../Entry/Models'
+import { BrickHull } from '../Entry/Bricks'
+import { PAL, SAUCER } from '../Entry/world'
+import { Hall, hallPose } from '../Hall/Hall'
 import { Galaxies, Planets, Traffic } from './Cosmos'
 
 /** Bloom + chromatic aberration are desktop-only, so phones never download them. */
@@ -18,11 +23,6 @@ const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.
 function sm(vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, o: THREE.ShaderMaterialParameters = {}) {
   return new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, ...o })
 }
-const tmp = new THREE.Vector3()
-const mat = new THREE.Matrix4()
-const qTarget = new THREE.Quaternion()
-const up = new THREE.Vector3(0, 1, 0)
-const origin = new THREE.Vector3()
 const mouse = { x: 0, y: 0 }
 const WHITE = new THREE.Color(1, 1, 1)
 
@@ -79,28 +79,6 @@ function Nebula({ u, octaves }: { u: U; octaves: number }) {
   )
 }
 
-/** One beacon per project; the selected one burns amber. */
-function Beacons({ u, idx }: { u: U; idx: number }) {
-  const geo = useMemo(() => {
-    const g = new THREE.BufferGeometry()
-    const pos = new Float32Array(TARGETS.length * 3)
-    TARGETS.forEach((t, i) => pos.set([t.pos.x, t.pos.y, t.pos.z], i * 3))
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(TARGETS.length).fill(46), 1))
-    g.setAttribute('aOn', new THREE.BufferAttribute(new Float32Array(TARGETS.length), 1))
-    return g
-  }, [])
-  const mat = useMemo(() => sm(beaconVert, beaconFrag, u, { depthTest: false, blending: THREE.AdditiveBlending }), [u])
-  useEffect(() => {
-    const on = geo.getAttribute('aOn') as THREE.BufferAttribute
-    for (let i = 0; i < TARGETS.length; i++) on.setX(i, i === idx ? 1 : 0)
-    on.needsUpdate = true; invalidate()
-  }, [geo, idx])
-  return (
-    <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3} />
-  )
-}
-
 function Tunnel({ u }: { u: U }) {
   const ref = useRef<THREE.Mesh>(null)
   const geo = useMemo(() => { const g = new THREE.CylinderGeometry(70, 70, 3000, 56, 1, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, -1440); return g }, [])
@@ -116,20 +94,21 @@ function Tunnel({ u }: { u: U }) {
   )
 }
 
-/** Ship motion: turn to face the target, project it to the screen for the HUD, and run the warp curve. */
-function Flight({ u, reduced }: { u: U; reduced: boolean }) {
+/** The camera stands in the hall where the fly-in left it; runs the warp curve and opens the walls. */
+function Flight({ u, reduced, open }: { u: U; reduced: boolean; open: { value: number } }) {
   const { camera, gl, size, invalidate: inv } = useThree()
   const cam = camera as THREE.PerspectiveCamera
   const idx = useStore((s) => s.idx)
   const phase = useStore((s) => s.phase)
-  const snapped = useRef(false), base = useRef(new THREE.Quaternion()).current, shownColor = useRef(-1)
+  const shownColor = useRef(-1)
+  const pose = useMemo(() => hallPose(size.width / size.height), [size])
   useEffect(() => {
     const move = (e: PointerEvent) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5 }
     window.addEventListener('pointermove', move, { passive: true })
     return () => window.removeEventListener('pointermove', move)
   }, [])
   useEffect(() => { u.uPx.value = gl.getPixelRatio() * Math.min(1.2, Math.max(0.6, size.height / 900)); inv() }, [gl, size, u, inv])
-  useEffect(() => { inv() }, [idx, reduced, inv])
+  useEffect(() => { inv() }, [idx, phase, reduced, inv])
   useFrame((state, dt) => {
     const now = performance.now(), s = getState()
     u.uTime.value = reduced ? 0 : state.clock.elapsedTime
@@ -141,40 +120,44 @@ function Flight({ u, reduced }: { u: U; reduced: boolean }) {
       u.uColB.value.setHSL((hsl.h + 0.07) % 1, 1, 0.55, THREE.LinearSRGBColorSpace)
       u.uColC.value.copy(a).lerp(WHITE, 0.72)
     }
-    // warp curve
-    const t = (now - flight.phaseAt)
+    // walls open while the jump is plotted, then warp
+    const t = now - flight.phaseAt
     let warp = 0, flash = 0
     if (s.phase === 'warping') { const k = Math.min(1, t / WARP_MS); warp = sstep(0, 0.32, k) * (1 - sstep(0.94, 1, k) * 0.2); flash = sstep(0.86, 1, k) }
     else if (s.phase === 'plotting' && !reduced) warp = 0.06 * sstep(0.6, 1, Math.min(1, t / PLOT_MS))
     flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash
-    // turn to face the target
-    const tg = TARGETS[s.idx]
-    mat.lookAt(origin, tg.dir, up); qTarget.setFromRotationMatrix(mat)
-    if (reduced || !snapped.current) { base.copy(qTarget); snapped.current = true }
-    else base.slerp(qTarget, 1 - Math.exp(-dt * (s.phase === 'idle' ? 2.4 : 5)))
-    cam.quaternion.copy(base)
+    open.value = reduced ? 0 : s.phase === 'plotting' ? sstep(0, 0.85, t / PLOT_MS) : s.phase === 'idle' ? Math.max(0, open.value - dt * 1.5) : 1
+    cam.position.copy(pose.pos); cam.lookAt(pose.look)
     if (!reduced) {                                                  // bridge sway, mouse look, jump shake
       const sw = state.clock.elapsedTime
       cam.rotateX(Math.sin(sw * 0.31) * 0.004 - mouse.y * 0.05 + (Math.random() - 0.5) * 0.012 * warp)
       cam.rotateY(Math.cos(sw * 0.23) * 0.005 - mouse.x * 0.07 + (Math.random() - 0.5) * 0.012 * warp)
       cam.rotateZ((Math.random() - 0.5) * 0.02 * warp)
     }
-    const fov = FOV + WARP_FOV * warp
+    const fov = pose.fov + WARP_FOV * warp
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
     cam.getWorldDirection(u.uFwd.value)
-    // HUD brackets follow the target on screen
-    const r = flight.reticle
-    if (r) {
-      tmp.copy(tg.pos).project(cam)
-      const on = tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15 && s.phase !== 'warping' && s.phase !== 'arrived' && s.phase !== 'inside'
-      const x = (tmp.x * 0.5 + 0.5) * size.width, y = (-tmp.y * 0.5 + 0.5) * size.height
-      r.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
-      r.style.opacity = on ? '1' : '0'
-      r.style.pointerEvents = on && s.phase === 'idle' ? 'auto' : 'none'   // tap the target box to jump
-    }
   })
-  useEffect(() => { inv() }, [phase, inv])
   return null
+}
+
+/** The ship's hull from inside; its shutters open with `open`. */
+function Walls({ u, open, low }: { u: U; open: { value: number }; low: boolean }) {
+  const bricks = useRef<THREE.Group>(null)
+  useFrame(() => { const b = bricks.current; if (b) { b.position.y = open.value * 220; b.visible = open.value < 0.95 } })   // the brick lining lifts away
+  const geo = useMemo(() => buildHull(240), [])
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: hallFrag, side: THREE.BackSide, uniforms: { uTime: u.uTime, uOpen: open } }), [u, open])
+  return (
+    <>
+      {/* lit as in the fly-in, so the two match */}
+      <fog attach="fog" args={[PAL.fog, 150, 1500]} />
+      <hemisphereLight args={['#8a6fd0', '#b8683e', 1.25]} />
+      <directionalLight position={[-190, 150, 260]} color="#fff1de" intensity={2.4} />
+      <directionalLight position={[160, 90, -300]} color="#6fc8ff" intensity={0.9} />
+      <group ref={bricks}><BrickHull low={low} /></group>
+      <mesh geometry={geo} material={mat} position={[0, 0, SAUCER.cz]} />
+    </>
+  )
 }
 
 /** Drops to the light renderer when frames stay slower than ~24fps. */
@@ -191,19 +174,20 @@ function Watchdog({ onSlow }: { onSlow: () => void }) {
 
 function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onSlow: () => void }) {
   const u = useUniforms()
-  const idx = useStore((s) => s.idx)
+  const open = useMemo(() => ({ value: 0 }), [])
   const mob = isMobile(), modest = isModest()
   const count = mob || low ? 700 : modest ? 1100 : 1900
   return (
     <>
-      <Flight u={u} reduced={reduced} />
+      <Flight u={u} reduced={reduced} open={open} />
+      <Walls u={u} open={open} low={mob || low} />
+      <Hall u={u} low={mob || low} open={open} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
       <Nebula u={u} octaves={mob || low ? 2 : 4} />
       <Galaxies u={u} />
       <Planets u={u} octaves={mob || low ? 2 : 3} />
       <Stars u={u} count={count} />
       {!reduced ? <Traffic u={u} /> : null}
-      <Beacons u={u} idx={idx} />
       <Tunnel u={u} />
       {!mob && !low ? <Suspense fallback={null}><Effects u={u} /></Suspense> : null}
     </>

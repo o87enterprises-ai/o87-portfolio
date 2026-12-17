@@ -494,3 +494,15 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 .offer__submit:hover,.offer__submit:focus-visible{outline:none;transform:translateY(-1px);box-shadow:0 0 38px rgba(86,245,255,.85)}
 .offer__submit:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .offer__fine{margin:4px 0 0;font-size:11px;color:rgba(234,255,255,.4);line-height:1.5;text-align:center}
+
+/* ───────── the hall is the cockpit ───────── */
+.bridge{position:relative;z-index:2;height:calc(100svh + 16 * 34svh)}
+.stage{position:sticky;top:0;background:none}
+.entry + .bridge{margin-top:-100lvh}
+.entry + .bridge:not(.on){opacity:0;visibility:hidden}
+.entry + .bridge{transition:opacity .25s,visibility .25s}
+.window{background:none}
+.window::before,.window::after{content:none}
+.deck{background:linear-gradient(transparent,rgba(2,5,11,.85));border-top:0;box-shadow:none;grid-template-columns:minmax(0,1fr);grid-template-areas:"con" "tape" "foot"}
+.reticle{left:50%;top:50%;transform:translate(-50%,-50%);opacity:1;pointer-events:auto;will-change:auto}
+.hud--warping .reticle,.hud--arrived .reticle,.hud--inside .reticle{opacity:0;pointer-events:none}

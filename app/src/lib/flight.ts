@@ -34,15 +34,25 @@ let timers: number[] = []
 const clear = () => { timers.forEach(clearTimeout); timers = [] }
 const go = (phase: Phase) => { flight.phaseAt = performance.now(); setState({ phase }) }
 
+/** While the cockpit is pinned, scroll position picks the project: move the page to match a button press. */
+function syncScroll(i: number) {
+  const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
+  if (!el || !pin) return
+  const r = el.getBoundingClientRect()
+  if (r.top <= 1) window.scrollTo(0, window.scrollY + r.top + (r.height - pin.offsetHeight) * i / (WORKS.length - 1))
+}
 export function cycle(dir: 1 | -1) {
   const s = getState()
   if (s.phase !== 'idle') return
   const n = WORKS.length
-  setState({ idx: (s.idx + dir + n) % n, touched: true })
+  const i = (s.idx + dir + n) % n
+  setState({ idx: i, touched: true })
+  syncScroll(i)
 }
 export function pick(i: number) {
   if (getState().phase !== 'idle') return
   setState({ idx: i, touched: true })
+  syncScroll(i)
 }
 
 const RETURN_KEY = 'o87:return'
@@ -95,4 +105,5 @@ export function returnToBridge() {
   clear()
   flight.warp = 0
   go('idle')
+  syncScroll(getState().idx)   // keep the scroll position on the project just visited
 }

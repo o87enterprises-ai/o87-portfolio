@@ -13,7 +13,7 @@ import { Viewer } from './components/Viewer'
 import { WORKS } from './data/works'
 import { cycle, engage, flight, leaveSite, resumeFromSite } from './lib/flight'
 import { scrollToId } from './lib/scroll'
-import { getState, useStore } from './lib/store'
+import { getState, setState, useStore } from './lib/store'
 
 /** Swipe, side-scroll and arrow keys change target; Enter jumps. Vertical gestures still scroll the page. */
 function useHelm(stage: HTMLElement | null) {
@@ -65,16 +65,31 @@ export default function App() {
     return () => io.disconnect()
   }, [stage])
   useHelm(stage)
+  // the cockpit stays pinned while the page scrolls through the projects, once
+  useEffect(() => {
+    const el = document.getElementById('bridge')
+    if (!el || !stage) return
+    const on = () => {
+      const r = el.getBoundingClientRect(), range = r.height - stage.offsetHeight
+      el.classList.toggle('on', r.top <= 2)
+      if (r.top > 0 || range <= 0 || getState().phase !== 'idle') return
+      const i = Math.round(Math.min(1, -r.top / range) * (WORKS.length - 1))
+      if (i !== getState().idx) setState({ idx: i, touched: true })
+    }
+    on()
+    window.addEventListener('scroll', on, { passive: true }); window.addEventListener('resize', on)
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
+  }, [stage])
   return (
     <>
       <FloatingNav />
       <main>
         <Entry />
-        <section className="stage" id="bridge" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
+        <div className="bridge" id="bridge">
+        <section className="stage" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
           <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
+          <Scene stage={stage} />
           <div className="window">
-            <Scene stage={stage} />
-            <div className="cockpit" aria-hidden="true"><b className="strut strut--l" /><b className="strut strut--r" /><i /><i /><i /><i /></div>
             <Hud />
             <button type="button" className="down" aria-label="Keep scrolling" onClick={() => scrollToId('hub')}>
               <span>Keep Scrolling</span>
@@ -83,6 +98,7 @@ export default function App() {
           </div>
           <Deck />
         </section>
+        </div>
         {/* hard stop: the page ends at the cockpit until something calls scrollToId past it */}
         <div data-gate hidden>
           <HubSection />
