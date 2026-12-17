@@ -5,7 +5,8 @@ import { blobFrag, hallFrag, skyBakeFrag, skyBakeVert, skyFrag, skyVert, worldVe
 import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
 import { Hall } from '../Hall/Hall'
-import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain } from './world'
+import { entry } from '../../lib/entry'
+import { BASE, FLOOR_Y, PAL, RAMP, SAUCER, buildTerrain, smoothstep } from './world'
 
 type U = { uTime: { value: number } }
 /** A colour that the shaders read as it is written (display colours). */
@@ -191,7 +192,7 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
       <Gear deg={52} /><Gear deg={-52} /><Gear deg={180} />
       <primitive object={rim.m} />
       {/* interior */}
-      <Hall u={u} low={low} />
+      <Hall u={u} low={low} dissolve={() => smoothstep(0.8, 0.92, entry.p)} />
       <pointLight position={[0, FLOOR_Y + 8, RAMP.sillZ + 6]} color="#b8f4ff" intensity={600} distance={70} decay={1.4} />
     </group>
   )

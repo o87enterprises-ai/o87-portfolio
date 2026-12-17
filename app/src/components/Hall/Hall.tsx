@@ -28,9 +28,12 @@ export function hallPose(aspect: number) {
  * `eng` (0..1) makes every viewport but the front one disappear, farthest first.
  * `win` (0..1) clears the front viewport's picture so it becomes a window. `onPick` is called with the index of a clicked viewport.
  */
-export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number } }; low: boolean; eng?: { value: number }; win?: { value: number }; onPick?: (i: number) => void }) {
+export function Hall({ u, low, eng, win, onPick, dissolve }: { u: { uTime: { value: number } }; low: boolean; dissolve?: () => number; eng?: { value: number }; win?: { value: number }; onPick?: (i: number) => void }) {
   const floorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: floorFrag, uniforms: { uTime: u.uTime, uCore: { value: new THREE.Vector3(0, FLOOR_Y, cz) } } }), [u])
-  const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime } }), [u])
+  const reactorM = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: reactorFrag, uniforms: { uTime: u.uTime, uDissolve: { value: 0 } } }), [u])
+  const baseM = useMemo(() => new THREE.MeshBasicMaterial({ color: '#2a1a66', transparent: true }), [])
+  const ringMs = useMemo(() => [0, 1, 2].map((i) => new THREE.MeshBasicMaterial({ color: hex(i === 1 ? '#46f0ff' : '#ff5fd2', 2), toneMapped: false, transparent: true })), [])
+  const rod = useRef<THREE.Group>(null)
   const strips = useMemo(() => {
     const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.18, 3.4), new THREE.MeshBasicMaterial({ toneMapped: false }), 36), d = new THREE.Object3D()
     for (let k = 0; k < 18; k++) [-6, 6].forEach((x, j) => { d.position.set(x, FLOOR_Y + 0.12, -52 - k * 6); d.updateMatrix(); m.setMatrixAt(k * 2 + j, d.matrix) })
@@ -49,7 +52,7 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
     s.holes.push(h)
     return new THREE.ShapeGeometry(s)
   }, [])
-  const frameM = useMemo(() => new THREE.MeshBasicMaterial({ color: hex('#46f0ff', 1.4), toneMapped: false }), [])
+  const frameM = useMemo(() => new THREE.MeshBasicMaterial({ color: hex('#46f0ff', 1.4), toneMapped: false, transparent: true }), [])
 
   const ring = useRef<THREE.Group>(null), bays = useRef<THREE.Group>(null), posts = useRef<THREE.Group>(null), rings = useRef<THREE.Group>(null)
   const col = useMemo(() => new THREE.Color(), [])
@@ -63,10 +66,13 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
     rings.current?.children.forEach((r, i) => { r.rotation.y = t * (0.5 + i * 0.3) * (i % 2 ? -1 : 1); r.position.y = Math.sin(t * 0.8 + i * 2) * 2.2 })
     const g = ring.current
     if (g) {                                                      // turn the chosen bay to the far wall, the short way round
-      const d = Math.atan2(Math.sin(-getState().idx * STEP - g.rotation.y), Math.cos(-getState().idx * STEP - g.rotation.y))
+      const d = Math.atan2(Math.sin(getState().idx * STEP - g.rotation.y), Math.cos(getState().idx * STEP - g.rotation.y))
       g.rotation.y += Math.abs(d) < 0.001 ? d : d * (1 - Math.exp(-Math.min(dt, 0.1) * 5))
       hallTurn.d = Math.abs(d)
     }
+    const dis = dissolve ? dissolve() : 1                         // the power rod: whole in the opening scene until the camera nears it, then gone
+    if (rod.current) rod.current.visible = dis < 0.995
+    reactorM.uniforms.uDissolve.value = dis; baseM.opacity = 1 - dis; ringMs.forEach((m) => { m.opacity = 1 - dis })
     const idx = getState().idx, e = eng?.value ?? 0, wv = win?.value ?? 0
     const shrink = (from: number) => {                            // 1 → 0 as the jump is engaged; the farther from the front, the sooner
       const d = Math.abs(from - idx) % N, far = Math.min(d, N - d) / (N / 2), lo = 0.5 * (1 - far)
@@ -78,7 +84,8 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
     })
     posts.current?.children.forEach((p, i) => { const s = shrink(i + 0.5); p.visible = s > 0.01; p.scale.setScalar(Math.max(s, 0.001)) })
     pics.forEach((m, i) => { m.opacity = i === idx ? 1 - wv : 1 })
-    frameM.color.set('#46f0ff').multiplyScalar(1.4 + wv * 2.2)  })
+    frameM.opacity = 1 - wv                                         // the frame goes with the picture: nothing is left but open space
+  })
 
   return (
     <group>
@@ -87,7 +94,7 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
       <group ref={ring} position={[0, 0, cz]}>
         <group ref={posts}>
           {WORKS.map((w, i) => {                                   // pillars between the bays
-            const a = Math.PI + (i + 0.5) * STEP
+            const a = Math.PI - (i + 0.5) * STEP                  // the list runs left to right: the next project is on the right
             return (
               <group key={w.n} position={[104 * Math.sin(a), FLOOR_Y + 9.7, 104 * Math.cos(a)]} rotation={[0, a, 0]}>
                 <mesh><boxGeometry args={[3.2, 19.4, 3.2]} /><meshBasicMaterial color="#261a58" /></mesh>
@@ -98,7 +105,7 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
         </group>
         <group ref={bays}>
           {Array.from({ length: N }, (_, i) => {
-            const a = Math.PI + i * STEP
+            const a = Math.PI - i * STEP
             return (
               <group key={i} position={[BAY.r * Math.sin(a), FLOOR_Y + BAY.y, BAY.r * Math.cos(a)]} rotation={[0, a + Math.PI, 0]}
                 onClick={onPick ? (ev) => { ev.stopPropagation(); onPick(i) } : undefined}
@@ -111,11 +118,13 @@ export function Hall({ u, low, eng, win, onPick }: { u: { uTime: { value: number
           })}
         </group>
       </group>
-      <mesh position={[0, FLOOR_Y + 18, cz]} material={reactorM}><cylinderGeometry args={[5.6, 5.6, 36, 28, 1, true]} /></mesh>
-      <mesh position={[0, FLOOR_Y + 1.5, cz]}><cylinderGeometry args={[12, 14, 3, 32]} /><meshBasicMaterial color="#2a1a66" /></mesh>
       <pointLight position={[0, FLOOR_Y + 12, cz + 40]} color="#8fe8ff" intensity={low ? 900 : 1400} distance={150} decay={1.6} />
-      <group ref={rings} position={[0, FLOOR_Y + 17, cz]}>
-        {[10, 13, 16].map((r, i) => <mesh key={r} rotation={[Math.PI / 2 + i * 0.12, 0, 0]}><torusGeometry args={[r, 0.55, 8, low ? 40 : 72]} /><meshBasicMaterial color={hex(i === 1 ? '#46f0ff' : '#ff5fd2', 2)} toneMapped={false} /></mesh>)}
+      <group ref={rod}>
+        <mesh position={[0, FLOOR_Y + 18, cz]} material={reactorM}><cylinderGeometry args={[5.6, 5.6, 36, 28, 1, true]} /></mesh>
+        <mesh position={[0, FLOOR_Y + 1.5, cz]} material={baseM}><cylinderGeometry args={[12, 14, 3, 32]} /></mesh>
+        <group ref={rings} position={[0, FLOOR_Y + 17, cz]}>
+          {ringMs.map((m, i) => <mesh key={i} material={m} rotation={[Math.PI / 2 + i * 0.12, 0, 0]}><torusGeometry args={[[10, 13, 16][i], 0.55, 8, low ? 40 : 72]} /></mesh>)}
+        </group>
       </group>
     </group>
   )

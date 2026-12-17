@@ -160,7 +160,7 @@ function Flight({ u, reduced, open, eng, win }: { u: U; reduced: boolean; open: 
       rt.style.left = cr.left - hr.left + ((x0 + x1) / 4 + 0.5) * cr.width + 'px'
       rt.style.top = cr.top - hr.top + (0.5 - (y0 + y1) / 4) * cr.height + 'px'
       rt.style.width = (x1 - x0) / 2 * cr.width + 'px'; rt.style.height = (y1 - y0) / 2 * cr.height + 'px'
-      rt.style.opacity = hallTurn.d > 0.05 ? '0' : ''                 // hidden while the ring is still turning to the chosen viewport
+      rt.style.opacity = hallTurn.d > 0.05 || win.value > 0.5 ? '0' : ''               // hidden while the ring is still turning to the chosen viewport
     }
   })
   return null

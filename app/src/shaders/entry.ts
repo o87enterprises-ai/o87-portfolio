@@ -113,9 +113,11 @@ void main(){
 /** The reactor column: banded light that climbs the tube. */
 export const reactorFrag = /* glsl */`
 precision highp float;
-varying vec2 vUv; uniform float uTime;
+varying vec2 vUv; uniform float uTime, uDissolve;
 void main(){
-  float b = 0.5 + 0.5 * sin(vUv.y * 40.0 - uTime * 3.0);
+  float n = fract(sin(dot(floor(vUv * vec2(48.0, 36.0)), vec2(12.9898, 78.233))) * 43758.5453);   // the rod crumbles away cell by cell
+  if (n < uDissolve) discard;
+  float b = 0.5 + 0.5 * sin(vUv.y * 40.0 - uTime * 3.0) + smoothstep(0.12, 0.0, n - uDissolve) * 2.0;
   vec3 col = mix(vec3(0.05, 0.55, 1.0), vec3(0.8, 1.0, 1.0), b * b);
   col += vec3(0.6, 0.3, 1.0) * smoothstep(0.7, 1.0, sin(vUv.x * 6.2832 * 3.0 + uTime * 2.0)) * 0.4;
   ${OUT}
