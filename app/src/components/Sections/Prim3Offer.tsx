@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
-const PRIM3_URL = (import.meta as any).env?.VITE_PRIM3_URL || 'https://app.optimo.build'
-const PROMO_CODE = (import.meta as any).env?.VITE_PRIM3_PROMO || 'PRIM3FREE'
+const PRIM3_URL = (import.meta as any).env?.VITE_PRIM3_URL || 'https://optimo-prim3.o87enterprises.workers.dev'
+// inquiries are emailed here by formsubmit.co (no backend); the first submission sends an activation link
+const INQUIRY_URL = 'https://formsubmit.co/ajax/truegleai@proton.me'
 
 export function Prim3Offer() {
   const [f, setF] = useState({
-    name: '', phone: '', email: '', password: '',
-    referral: '', promo: PROMO_CODE,
+    name: '', phone: '', email: '', message: '', referral: '', _honey: '',
   })
+  const [sent, setSent] = useState(false)
   const sec = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
   // the form descends the first time the section scrolls into view; after that the visitor decides
@@ -27,19 +28,18 @@ export function Prim3Offer() {
     setBusy(true)
     setErr('')
     try {
-      const res = await fetch(`${PRIM3_URL}/api/register`, {
+      const res = await fetch(INQUIRY_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(f),
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...f, _subject: 'Free web marketplace inquiry' }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || 'Sign-up failed — please try again.')
-      window.location.href = `${PRIM3_URL}/dashboard`
+      if (!res.ok || String(d.success) !== 'true') throw new Error('Could not send your inquiry. Please try again.')
+      setSent(true)
     } catch (err: any) {
       setErr(err.message)
-      setBusy(false)
     }
+    setBusy(false)
   }
 
   return (
@@ -69,8 +69,17 @@ export function Prim3Offer() {
           </ul>
         </div>
 
-        <form className="offer__form glass" onSubmit={submit} noValidate>
-          <h3>Start your free trial</h3>
+        {sent ? (
+        <div className="offer__form glass" role="status">
+          <h3>Inquiry sent</h3>
+          <p>Thanks, we will reply by email. Want to get started now?</p>
+          <a className="offer__submit" style={{ textAlign: 'center', textDecoration: 'none' }} href={`${PRIM3_URL}/login?signup=true`}>
+            Sign up: free trial or free tier →
+          </a>
+        </div>
+        ) : (
+        <form className="offer__form glass" onSubmit={submit}>
+          <h3>Tell us about your marketplace</h3>
           {err && <p className="offer__err" role="alert">{err}</p>}
 
           <label className="offer__field">
@@ -109,15 +118,12 @@ export function Prim3Offer() {
           </label>
 
           <label className="offer__field">
-            <span>Create Password</span>
+            <span>What would you like to sell or build?</span>
             <input
-              type="password"
               required
-              minLength={8}
-              autoComplete="new-password"
-              placeholder="8 or more characters"
-              value={f.password}
-              onChange={(e) => set('password', e.target.value)}
+              placeholder="A marketplace for…"
+              value={f.message}
+              onChange={(e) => set('message', e.target.value)}
             />
           </label>
 
@@ -130,22 +136,15 @@ export function Prim3Offer() {
             />
           </label>
 
-          <label className="offer__field">
-            <span>Promo Code</span>
-            <input
-              value={f.promo}
-              onChange={(e) => set('promo', e.target.value)}
-            />
-          </label>
+          <input name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }}
+            value={f._honey} onChange={(e) => set('_honey', e.target.value)} />
 
           <button type="submit" className="offer__submit" disabled={busy}>
-            {busy ? 'Creating your account…' : 'Claim free trial →'}
+            {busy ? 'Sending…' : 'Send inquiry →'}
           </button>
-          <p className="offer__fine">
-            By signing up you agree to our Terms of Service.<br />
-            Credit card required after trial. Cancel anytime.
-          </p>
+          <p className="offer__fine">We only use your details to reply to your inquiry.</p>
         </form>
+        )}
       </div></div>
     </section>
   )
