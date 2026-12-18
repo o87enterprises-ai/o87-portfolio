@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { blobFrag, hallFrag, skyBakeFrag, skyBakeVert, skyFrag, skyVert, worldVert } from '../../shaders/entry'
+import { blobFrag, hallFrag, skyFrag, skyVert, worldVert } from '../../shaders/entry'
 import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
 import { Hall } from '../Hall/Hall'
@@ -20,27 +20,18 @@ const { cz, R, G } = SAUCER
 
 export function Sky() {
   const gl = useThree((s) => s.gl), invalidate = useThree((s) => s.invalidate)
-  const target = useMemo(() => new THREE.WebGLRenderTarget(720, 360, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, depthBuffer: false }), [])
-  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uSky: { value: target.texture } } }), [target])
-  // paint the sky once; again only if the phone throws the graphics context away
+  const mat = useMemo(() => new THREE.ShaderMaterial({ vertexShader: skyVert, fragmentShader: skyFrag, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uSky: { value: null as THREE.Texture | null }, cHor: { value: raw(PAL.horizon) }, cLow: { value: raw(PAL.low) } } }), [])
   useEffect(() => {
-    const paint = () => {
-      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        vertexShader: skyBakeVert, fragmentShader: skyBakeFrag, depthTest: false,
-        uniforms: { cHor: { value: raw(PAL.horizon) }, cLow: { value: raw(PAL.low) }, cMid: { value: raw(PAL.mid) }, cHigh: { value: raw(PAL.high) }, cZen: { value: raw(PAL.zenith) } },
-      }))
-      gl.setRenderTarget(target); gl.render(quad, new THREE.Camera()); gl.setRenderTarget(null)
-      quad.geometry.dispose(); quad.material.dispose(); invalidate()
-    }
-    paint()
-    gl.domElement.addEventListener('webglcontextrestored', paint)
-    return () => { gl.domElement.removeEventListener('webglcontextrestored', paint); target.dispose() }
-  }, [gl, target, invalidate])
+    // the full 6000px photograph where it fits; phones get the 4096px copy
+    const small = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900
+    const tex = new THREE.TextureLoader().load(small || gl.capabilities.maxTextureSize < 8192 ? 'previews/sky-4k.jpg' : 'previews/sky-6k.jpg', () => { mat.uniforms.uSky.value = tex; invalidate() })
+    tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.anisotropy = 4   // no mipmaps, so no seam where the circle closes
+    return () => { mat.uniforms.uSky.value = null; tex.dispose() }
+  }, [gl, mat, invalidate])
   const ref = useRef<THREE.Mesh>(null)
   useFrame(({ camera }) => { ref.current?.position.copy(camera.position) })
   return <mesh ref={ref} renderOrder={-10} frustumCulled={false} material={mat}><sphereGeometry args={[2500, 32, 20]} /></mesh>
 }
-
 export function Ground({ low }: { low: boolean }) {
   const geo = useMemo(() => (low ? buildTerrain(100, 150) : buildTerrain(120, 176)), [low])
   return (

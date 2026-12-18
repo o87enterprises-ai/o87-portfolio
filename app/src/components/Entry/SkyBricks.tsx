@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 
-/* Real brick models hanging in the sky: a Gargantua-style black hole (shadow, photon ring, lensed arcs, tilted disk) and two planets. */
+/* Real brick models hanging in the sky: a Gargantua-style black hole (shadow, smooth lensing, tilted disk) and two planets. */
 
 const B = 5                                             // one black-hole brick, in world studs (small, so it reads as detail)
 const PB = 8                                            // one planet brick
@@ -50,17 +50,6 @@ function ring(r0: number, r1: number, colour: (r: number, a: number) => string) 
   return out
 }
 
-/** Cells in the camera-facing (x/y) plane, kept where `keep(r, angle)` returns a colour. */
-function facing(rMax: number, z: number, keep: (r: number, a: number) => string | null) {
-  const out: Cell[] = []
-  const m = Math.ceil(rMax)
-  for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) {
-    const c = keep(Math.hypot(i, j), Math.atan2(j, i))
-    if (c) out.push({ x: i, y: j, z, c })
-  }
-  return out
-}
-
 const pick = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) % list.length]
 const shade = (hex: string, f: number) => '#' + new THREE.Color(hex).multiplyScalar(f).getHexString()
 const FIRE = ['#fffdf0', '#fff1b0', '#ffd966', '#ffb02e', '#ff8a1f', '#e0571a', '#a8340f', '#5a1a0a']
@@ -85,22 +74,44 @@ function glare(tex: THREE.Texture, w: number, h: number, x: number, y: number, z
  * behind the shadow and the near half in front of it, and the land always paints over all of it. */
 const BACK = -9, SHADOW = -8, FRONT = -7
 
+/**
+ * The gravitational lensing: smooth light, not bricks. A thin photon ring and the far side of the disk bent over the top
+ * and under the bottom, with fine filaments. It stays in the opaque pass (additive, no depth write) so the land still paints over it.
+ */
+function lensing() {
+  const R = N + 17
+  const mat = new THREE.ShaderMaterial({
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vP; void main() { vP = position.xy / ${B.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float uTime; varying vec2 vP;
+      void main() {
+        float r = length(vP), a = atan(vP.y, vP.x), s = sin(a), d = r - ${(N + 0.8).toFixed(1)};
+        float reach = s > 0.0 ? 3.0 + 12.0 * pow(s, 1.2) : 1.0 + 4.0 * pow(-s, 1.4);
+        float t = clamp((d - 0.6) / reach, 0.0, 1.0);
+        float side = 0.55 + 0.45 * cos(a - 2.6);                       // brighter on the side swinging towards us
+        float flow = a * 3.0 - uTime * 0.12;
+        float fil = 0.72 + 0.18 * sin(r * 5.3 + sin(flow) * 2.0) + 0.10 * sin(r * 11.7 - sin(flow * 2.0 + 1.0) * 3.0);
+        float arc = smoothstep(0.2, 1.2, d) * pow(1.0 - t, 0.9) * fil;
+        float ring = exp(-pow((d - 0.35) / 0.32, 2.0));
+        float halo = 0.22 * exp(-max(d, 0.0) / (reach * 0.55)) * smoothstep(-0.2, 0.6, d);
+        vec3 hot = vec3(1.0, 0.96, 0.84), mid = vec3(1.0, 0.64, 0.18), cool = vec3(0.66, 0.2, 0.06);
+        vec3 c = mix(hot, mid, smoothstep(0.0, 0.3, t)); c = mix(c, cool, smoothstep(0.45, 1.0, t));
+        vec3 light = c * (arc * 1.5 + halo) * (0.45 + 0.75 * side) + hot * ring * (0.7 + 0.5 * side);
+        gl_FragColor = vec4(light, 1.0);
+      }`,
+  })
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(R * B * 2, R * B * 2), mat)
+  mesh.position.z = -B; mesh.renderOrder = BACK; mesh.frustumCulled = false
+  return mesh
+}
 /** The black hole alone (about 190 studs across with its lensing), centred on the origin and facing +z. Also the wormhole in the cockpit. */
 export function BlackHole() {
   const m = useMemo(() => {
     // the shadow: near-black with the faintest violet
     const hole = bricks(ball(N, (x, y, z) => pick(['#030108', '#06020d', '#020106'], x + y * 2 + z * 3)), 'z', false, B, SHADOW)
-    // photon ring: a thin, near-white circle hugging the shadow
-    const photon = bricks(facing(N + 2.2, -1, (r, a) => (r >= N + 0.7 && r <= N + 2.2 ? (a > 0 ? '#fffdf0' : '#ffe9a8') : null)), 'z', false, B, BACK)
-    // lensed far side of the disk, bent up over the top, and the near side bent under the bottom
-    const arcs = bricks(facing(N + 12, -1, (r, a) => {
-      const s = Math.sin(a)
-      if (r < N + 2.2) return null
-      const reach = s > 0 ? 2.5 + 8.5 * Math.pow(s, 1.4) : 1 + 3.5 * Math.pow(-s, 1.4)
-      if (r > N + 2.2 + reach) return null
-      const t = (r - N - 2.2) / reach
-      return shade(fire(0.04 + t * 0.7, Math.sin(a * 9 + r) * 0.5), 0.55 + 0.45 * Math.cos(a - 2.6))
-    }), 'z', false, B, BACK)
+    const lens = lensing()
     // the disk: hot white inside, rust outside, brighter on the side swinging towards us; far half and near half drawn either side of the shadow
     const cells = ring(N + 3.5, N * 2.1, (r, a) => shade(fire((r - N - 3.5) / (N * 1.1 - 3.5), Math.sin(a * 5 + r * 1.3) * 0.7), 0.4 + 0.6 * (0.5 + 0.5 * Math.cos(a - 2.6))))
     const diskBack = bricks(cells.filter((c) => c.z < 0), 'y', false, B, BACK)
@@ -115,11 +126,12 @@ export function BlackHole() {
     const streak2 = glare(streakTex, 380, 4, sx, sy, sz, 0.9)
     const flare = glare(streakTex, 18, 340, sx, sy, sz, 0.35)
     const glow = glare(spotTex, 700, 700, sx, sy, sz, 0.1)
-    return { hole, photon, arcs, diskBack, diskFront, spot, streak, streak2, flare, glow }
+    return { hole, lens, diskBack, diskFront, spot, streak, streak2, flare, glow }
   }, [])
 
   useFrame(({ clock }) => {
     const k = 0.92 + 0.08 * Math.sin(clock.elapsedTime * 1.3) // a slow shimmer on the glare
+    ;(m.lens.material as THREE.ShaderMaterial).uniforms.uTime.value = clock.elapsedTime
     ;(m.spot.material as THREE.SpriteMaterial).opacity = k
     ;(m.streak.material as THREE.SpriteMaterial).opacity = 0.9 * k
   })
@@ -127,7 +139,7 @@ export function BlackHole() {
   return (
     <group rotation={[0, 0, -0.1]}>
       <primitive object={m.hole} />
-      <primitive object={m.photon} /><primitive object={m.arcs} />
+      <primitive object={m.lens} />
       <group rotation={[0.17, 0, 0]}><primitive object={m.diskBack} /><primitive object={m.diskFront} /></group>
       <primitive object={m.glow} /><primitive object={m.spot} /><primitive object={m.streak} /><primitive object={m.streak2} /><primitive object={m.flare} />
     </group>

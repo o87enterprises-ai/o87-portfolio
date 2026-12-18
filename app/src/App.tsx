@@ -131,7 +131,7 @@ export default function App() {
           <AllProjects />
         </div>
       </main>
-      <div data-gate hidden><O87Footer /></div>
+      <div data-gate hidden><p className="skycredit">Sky photo: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a>, CC BY 4.0, tinted</p><O87Footer /></div>
       <Arrival />
       <TeleportVeil />
       <MusicPlayer />

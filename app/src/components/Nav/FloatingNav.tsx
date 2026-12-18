@@ -5,7 +5,7 @@ import { stopTour, touring } from '../../lib/tour'
 
 const LINKS: { label: string; short?: string; to: string }[] = [
   { label: 'Bridge', to: 'bridge' },
-  { label: 'Technologies', short: 'Tech', to: 'technologies' },
+  { label: 'Free offer', to: 'offer' },
   { label: 'Projects', to: 'projects' },
   { label: 'Contact', to: 'contact' },
 ]

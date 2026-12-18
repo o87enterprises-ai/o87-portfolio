@@ -3,6 +3,8 @@ import { prefersReduced } from '../config'
 
 /* Lenis is used for programmatic, eased scrolling only (smoothWheel off) so the gallery keeps its own wheel handling. */
 let lenis: Lenis | null = null
+// a refresh starts the opening scene over, not wherever the page was; coming back from a site we left for keeps its place
+try { if (!sessionStorage.getItem('o87:return')) history.scrollRestoration = 'manual' } catch { /* private mode */ }
 export function initScroll() {
   if (lenis) return
   lenis = new Lenis({ smoothWheel: false, autoRaf: true })
