@@ -287,7 +287,7 @@ export function Entry() {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
     // a touched project card: once the camera is up against it, the page flashes out and runs the warp
     entry.locking = -1
-    entry.jump = (i) => { setNav(false); void jumpFromWalk(i) }
+    entry.jump = (i) => { void jumpFromWalk(i, () => setNav(false)) }   // walk mode ends only once the flash has covered the screen
     document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
     return () => {
       root.style.overflow = was; entry.nav = false; entry.near = -1; entry.locking = -1

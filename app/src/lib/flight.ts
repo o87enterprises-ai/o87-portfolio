@@ -37,12 +37,15 @@ let timers: number[] = []
 const clear = () => { timers.forEach(clearTimeout); timers = [] }
 const go = (phase: Phase) => { flight.phaseAt = performance.now(); setState({ phase }) }
 
+/** How far down the cockpit's scroll (0..1) project `i` sits: the inverse of the pick made in App, first slot held a moment. */
+const slotAt = (i: number) => (i === 0 ? 0 : 0.05 + 0.95 * i / (WORKS.length - 1))
+
 /** While the cockpit is pinned, scroll position picks the project: move the page to match a button press. */
 function syncScroll(i: number) {
   const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
   if (!el || !pin) return
   const r = el.getBoundingClientRect()
-  if (r.top <= 1) window.scrollTo(0, window.scrollY + r.top + (r.height - pin.offsetHeight) * i / (WORKS.length - 1))
+  if (r.top <= 1) window.scrollTo(0, window.scrollY + r.top + (r.height - pin.offsetHeight) * slotAt(i))
 }
 export function cycle(dir: 1 | -1, keepScroll = false) {
   const s = getState()
@@ -144,15 +147,17 @@ export const enterSite = openSite
 export function leaveSite() { go(entry.nav ? 'idle' : 'arrived') }
 
 /** Walk mode, a project card touched up close: a white flash from the card, then the ship's display has that project locked and the full warp runs. */
-export async function jumpFromWalk(i: number) {
+export async function jumpFromWalk(i: number, covered: () => void) {
   if (teleporting || getState().phase !== 'idle') return
   teleporting = true
   const red = prefersReduced(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
-  await tpFade(1, red ? 0 : 450, '#ffffff')
-  const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
+  await tpFade(1, red ? 0 : 300, '#ffffff')
+  covered()                                  // drop out of walk mode unseen: before the white, this showed the landing view for a moment
+  await pause(80)
   setState({ idx: i, touched: true })
-  if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
-  await pause(250)
+  const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
+  if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * slotAt(i))
+  await pause(900)                           // long enough for the ring to bring the chosen card dead ahead
   await tpFade(0, red ? 0 : 500)
   teleporting = false
   engage()
