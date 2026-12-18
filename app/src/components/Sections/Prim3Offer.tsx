@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 const PRIM3_URL = (import.meta as any).env?.VITE_PRIM3_URL || 'https://optimo-prim3.o87enterprises.workers.dev'
-// inquiries are emailed here by formsubmit.co (no backend); the first submission sends an activation link
-const INQUIRY_URL = 'https://formsubmit.co/ajax/truegleai@proton.me'
+// emailed by the Pages Function in functions/api/inquiry.js
+const INQUIRY_URL = '/api/inquiry'
 
 export function Prim3Offer() {
   const [f, setF] = useState({
@@ -30,14 +30,15 @@ export function Prim3Offer() {
     try {
       const res = await fetch(INQUIRY_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ...f, _subject: 'Free web marketplace inquiry' }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(f),
+        signal: AbortSignal.timeout(15000),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok || String(d.success) !== 'true') throw new Error('Could not send your inquiry. Please try again.')
+      if (!d.ok) throw new Error(d.error || 'Could not send your inquiry. Please try again.')
       setSent(true)
-    } catch (err: any) {
-      setErr(err.message)
+    } catch {
+      setErr('Could not send your inquiry. Please try again.')
     }
     setBusy(false)
   }
