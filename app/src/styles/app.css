@@ -524,3 +524,13 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 .navmenu li button:hover:not(:disabled),.navmenu li button:focus-visible{background:rgba(108,247,255,.18);outline:none}
 .navmenu li button:disabled{opacity:.4;cursor:default}
 .navmenu li span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6cf7ff;white-space:nowrap}
+
+/* walk mode: the page chrome gets out of the way (most of all on a landscape phone) */
+body:has(.entry--nav) .nav{opacity:0;pointer-events:none}
+body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top))}
+@media (max-height:620px){
+  .entry--nav .entry__nav{top:max(12px,env(safe-area-inset-top))}
+  .entry__navhelp{display:none}
+  .navpad__zone{top:15%}
+  .navpad__base{width:96px;height:96px;margin:-48px 0 0 -48px}
+}

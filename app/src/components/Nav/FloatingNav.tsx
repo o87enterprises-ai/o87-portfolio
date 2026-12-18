@@ -1,6 +1,7 @@
 import { returnToBridge } from '../../lib/flight'
 import { getState } from '../../lib/store'
 import { restartScene, scrollToId } from '../../lib/scroll'
+import { stopTour, touring } from '../../lib/tour'
 
 const LINKS: { label: string; short?: string; to: string }[] = [
   { label: 'Bridge', to: 'bridge' },
@@ -14,7 +15,7 @@ export function FloatingNav() {
   return (
     <header className="nav" role="banner">
       <nav className="nav__pill" aria-label="Main">
-        <a className="nav__logo" href="./" aria-label="o87: restart the opening scene at the logo" onClick={(e) => { e.preventDefault(); if (getState().phase !== 'idle') returnToBridge(); restartScene() }}>
+        <a className="nav__logo" href="./" aria-label="o87: restart the opening scene at the logo" onClick={(e) => { e.preventDefault(); if (touring()) stopTour(); if (getState().phase !== 'idle') returnToBridge(); restartScene() }}>
           <img src="assets/o87-neon.webp" alt="o87" width="76" height="43" />
         </a>
         <ul>
