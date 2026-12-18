@@ -504,7 +504,7 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 .entry--nav .entry__nav{top:max(84px,env(safe-area-inset-top));bottom:auto;right:max(14px,env(safe-area-inset-right));margin:0;opacity:1!important}
 .entry__navhelp{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;padding:7px 14px;border-radius:999px;background:rgba(10,4,24,.55);color:#fff;font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.85}
 .navpad{position:absolute;inset:0;z-index:2;pointer-events:none}
-.navpad__zone{position:absolute;top:25%;bottom:0;width:46%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.navpad__zone{position:absolute;top:25%;bottom:calc(36px + env(safe-area-inset-bottom));width:46%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
 .navpad__zone--l{left:0}.navpad__zone--r{right:0}
 .navpad__base{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,8,40,.3);transition:opacity .2s}
 .navpad__knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 14px rgba(138,107,255,.8)}
@@ -534,3 +534,6 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
   .navpad__zone{top:15%}
   .navpad__base{width:96px;height:96px;margin:-48px 0 0 -48px}
 }
+
+/* landscape phones: the cockpit must be exactly one screen tall, or its centre sits below the fold */
+@media (max-height:620px){.stage{min-height:0}.window{min-height:0}}

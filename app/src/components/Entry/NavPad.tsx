@@ -16,15 +16,17 @@ function Stick({ side, onMove }: { side: 'l' | 'r'; onMove: (x: number, y: numbe
     }
     const down = (e: PointerEvent) => {
       if (id !== -1) return
-      id = e.pointerId; ox = e.clientX; oy = e.clientY; z.setPointerCapture(id)
-      const r = z.getBoundingClientRect(); b.style.left = ox - r.left + 'px'; b.style.top = oy - r.top + 'px'; b.style.opacity = '1'; set(0, 0)
+      id = e.pointerId; z.setPointerCapture(id)
+      const r = z.getBoundingClientRect()
+      // keep the ring clear of the screen edges, where a thumb would trigger the system's back / app-switch gestures
+      ox = Math.min(Math.max(e.clientX, r.left + 70), r.right - 70); oy = Math.min(Math.max(e.clientY, r.top + 70), r.bottom - 70); b.style.left = ox - r.left + 'px'; b.style.top = oy - r.top + 'px'; b.style.opacity = '1'; set(0, 0)
     }
     const move = (e: PointerEvent) => { if (e.pointerId === id) set(e.clientX - ox, e.clientY - oy) }
     const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; b.style.opacity = '0.35'; k.style.transform = ''; onMove(0, 0) }
     z.addEventListener('pointerdown', down); z.addEventListener('pointermove', move); z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up)
     return () => { z.removeEventListener('pointerdown', down); z.removeEventListener('pointermove', move); z.removeEventListener('pointerup', up); z.removeEventListener('pointercancel', up); onMove(0, 0) }
   }, [onMove])
-  const fixed = side === 'l' ? { left: '14%', top: '72%' } : { left: '86%', top: '72%' }
+  const fixed = side === 'l' ? { left: '22%', top: '58%' } : { left: '78%', top: '58%' }
   return (
     <div className={'navpad__zone navpad__zone--' + side} ref={zone}>
       <div className="navpad__base" ref={base} style={{ ...fixed, opacity: 0.35 }}><div className="navpad__knob" ref={knob} /></div>
