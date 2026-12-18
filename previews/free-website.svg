@@ -8,7 +8,7 @@
   <rect width="1280" height="720" fill="url(#grid)"/>
   <rect width="1280" height="720" fill="url(#glow)"/>
   <text x="640" y="290" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="150" letter-spacing="8" fill="#ffffff">FREE</text>
-  <text x="640" y="440" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="150" letter-spacing="8" fill="#4dff9d">WEBSITE</text>
+  <text x="640" y="440" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="104" letter-spacing="4" fill="#4dff9d">WEB MARKETPLACE</text>
   <text x="640" y="540" text-anchor="middle" font-family="Courier New, monospace" font-size="38" letter-spacing="10" fill="#9ff7ff">DESIGN + HOSTING · NO COST</text>
   <rect x="24" y="24" width="1232" height="672" fill="none" stroke="#4dff9d" stroke-opacity=".55" stroke-width="4"/>
 </svg>

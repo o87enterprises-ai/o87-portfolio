@@ -64,7 +64,7 @@ const frameable = (w: Work) => w.embed !== false && !w.off
 /** The jump is over: land straight on the live site, with no card in between. */
 function land() { flight.warp = 0; openSite() }
 
-/** The free-website offer is not a site: the jump ends in a white-out that clears onto the sign-up form. */
+/** The free web marketplace offer is not a site: the jump ends in a white-out that clears onto the sign-up form. */
 function landOffer() {
   const red = prefersReduced()
   flight.warp = 0
@@ -75,7 +75,7 @@ function landOffer() {
 }
 
 let teleporting = false
-/** From the landing scene: the sign phases out, a flash cuts to the ship's hall with the Free Website panel in front, then the jump begins. */
+/** From the landing scene: the sign phases out, a flash cuts to the ship's hall with the Free Web Marketplace panel in front, then the jump begins. */
 export async function teleportToOffer() {
   if (teleporting || getState().phase !== 'idle') return
   teleporting = true
@@ -97,7 +97,7 @@ export async function teleportToOffer() {
   if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
   setState({ idx: i, touched: true })
   await pause(200)
-  await tpFade(0, red ? 0 : 900)                           // ...and the ship's interior fades in on the Free Website card
+  await tpFade(0, red ? 0 : 900)                           // ...and the ship's interior fades in on the Free Web Marketplace card
   await pause(900)
   teleporting = false
   engage()

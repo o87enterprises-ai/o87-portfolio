@@ -327,7 +327,7 @@ export function Entry() {
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
           <em>{isCoarse() ? 'drag sideways to look' : 'move the mouse to look'}</em>
         </div>
-        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free website offer</button>
+        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free web marketplace offer</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
         {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship, click a project on the wall · Esc exit'}</div> : null}
