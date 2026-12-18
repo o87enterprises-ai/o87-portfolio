@@ -48,7 +48,7 @@ export function Prim3Offer() {
         <button type="button" className="offer__bar" aria-expanded={open} aria-controls="offer-body" onClick={() => setOpen((o) => !o)}>
           <span>
             <small>Free for you — right now</small>
-            <h2 id="offer-h">Get Your Site Built Free</h2>
+            <h2 id="offer-h">Get Your Web Marketplace Built Free</h2>
           </span>
           <svg className="offer__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
@@ -57,12 +57,12 @@ export function Prim3Offer() {
       <div className="offer__drop" id="offer-body"><div className="offer__wrap">
         <div className="offer__pitch">
           <p className="offer__lead">
-            We design and host your site at no cost.<br />
+            We design and host your web marketplace at no cost.<br />
             Upgrade to <strong>Optimo Prim3 Unlimited</strong> for{' '}
             <strong>$100 for 3 months</strong>. Downgrade anytime.
           </p>
           <ul className="offer__perks">
-            <li><span aria-hidden="true">✦</span> Free website design</li>
+            <li><span aria-hidden="true">✦</span> Free web marketplace design</li>
             <li><span aria-hidden="true">✦</span> Free hosting included</li>
             <li><span aria-hidden="true">✦</span> Unlimited tier — $100 / 3 mo.</li>
             <li><span aria-hidden="true">✦</span> Cancel or downgrade any time</li>

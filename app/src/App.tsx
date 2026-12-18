@@ -67,7 +67,7 @@ export default function App() {
     return () => io.disconnect()
   }, [stage])
   useHelm(stage)
-  // at the hard stop, more downward scrolling keeps the projects turning; keep pushing and the Free Website button twitches
+  // at the hard stop, more downward scrolling keeps the projects turning; keep pushing and the Free Web Marketplace button twitches
   useEffect(() => {
     let last = 0, pushes = 0, y0 = 0, off = 0
     const atStop = () => gatesHidden() && getState().phase === 'idle' && flight.visible && window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 3
@@ -97,7 +97,7 @@ export default function App() {
       el.classList.toggle('on', r.top <= 2)
       if (r.bottom > window.innerHeight * 1.6) hideGates()          // back inside the cockpit: the hard stop returns
       if (getState().phase !== 'idle') return
-      if (r.top > 0) { if (getState().idx !== 0) setState({ idx: 0 }); return }   // arriving from the opening scene: the Free Website offer is always the first slot
+      if (r.top > 0) { if (getState().idx !== 0) setState({ idx: 0 }); return }   // arriving from the opening scene: the Free Web Marketplace offer is always the first slot
       if (range <= 0) return
       const i = Math.round(Math.min(1, Math.max(0, (-r.top / range - 0.05) / 0.95)) * (WORKS.length - 1))               // the first slot is held a moment before the ring starts to turn
       if (i !== getState().idx) setState({ idx: i, touched: true })
@@ -117,8 +117,8 @@ export default function App() {
           <Scene stage={stage} />
           <div className="window">
             <Hud />
-            <button type="button" className="down" aria-label="Free website: continue to the sign-up form" onClick={() => scrollToId('offer')}>
-              <span>Free Website</span>
+            <button type="button" className="down" aria-label="Free web marketplace: continue to the sign-up form" onClick={() => scrollToId('offer')}>
+              <span>Free Web Marketplace</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           </div>
