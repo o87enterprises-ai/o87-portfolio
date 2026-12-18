@@ -323,13 +323,14 @@ export function Entry() {
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
         <div className="entry__hint" ref={hint} aria-hidden="true">
-          <span>{isCoarse() ? 'Swipe up to enter' : 'Scroll to enter'}</span>
-          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-          <em>{isCoarse() ? 'drag sideways to look' : 'move the mouse to look'}</em>
+          <span>{isCoarse() ? 'Swipe' : 'Scroll'}</span>
+          <svg viewBox="0 0 24 24"><path d={isCoarse() ? 'M12 20V5m-7 7 7-7 7 7' : 'M12 4v15m-7-7 7 7 7-7'} /></svg>
+          <em>Look</em>
+          <svg className="entry__dpad" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /><path d="m10.5 7 1.5-1.8L13.5 7m0 10-1.5 1.8-1.5-1.8M7 10.5 5.2 12 7 13.5m10-3 1.8 1.5-1.8 1.5" /></svg>
         </div>
-        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Free web marketplace offer</button>
+        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
-        <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Explore'}</button>
+        <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
         {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
       </div>

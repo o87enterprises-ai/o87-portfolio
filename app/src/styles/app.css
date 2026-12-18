@@ -537,3 +537,9 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
 
 /* landscape phones: the cockpit must be exactly one screen tall, or its centre sits below the fold */
 @media (max-height:620px){.stage{min-height:0}.window{min-height:0}}
+.nav__pill a{white-space:nowrap}
+@media (max-width:420px){.nav .nav__pill{padding:0 4px 0 10px}.nav .nav__pill ul a{padding:10px 5px;font-size:15px;letter-spacing:.02em}}
+.entry__hint em{margin-top:8px}
+.entry__hint .entry__dpad{width:34px;height:34px;stroke-width:1.5;animation:none}
+.skycredit{position:relative;z-index:1;margin:0;padding:10px 14px;text-align:center;font:400 12px/1.4 var(--mono);color:rgba(234,255,255,.55)}
+.skycredit a{color:inherit}

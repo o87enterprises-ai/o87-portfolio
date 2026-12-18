@@ -2,7 +2,7 @@ import { useAnimate } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { PLOT_MS, pace } from '../../config'
 import { WORKS } from '../../data/works'
-import { TARGETS, engage, flight, pick } from '../../lib/flight'
+import { engage, flight, pick } from '../../lib/flight'
 import { useStore } from '../../lib/store'
 import { useReduced } from '../../lib/useReduced'
 
@@ -35,7 +35,7 @@ export function Hud() {
     } else { setStage(phase === 'plotting' ? 'lock' : 'track'); f.style.transform = ''; f.style.opacity = '1' }
     return () => { ids.forEach(clearTimeout); stop.forEach((a) => a.stop()) }
   }, [idx, phase, reduced, animate, frame])
-  const w = WORKS[idx], t = TARGETS[idx]
+  const w = WORKS[idx]
   const busy = phase !== 'idle'
   return (
     <div className={'hud hud--' + phase} aria-label="Ship display">
@@ -48,7 +48,6 @@ export function Hud() {
           <u /><u /><u /><u />
         </div>
         <span className="reticle__tag">{w.title}</span>
-        <span className="reticle__rng"><em>{stage === 'lock' ? 'LOCK' : stage === 'search' ? 'SRCH' : 'TRK'}</em> {t.ly} LY</span>
       </div>
 
       <ol className="rail" aria-label="Targets" hidden={busy}>
@@ -59,7 +58,6 @@ export function Hud() {
 
       <div className="plot" aria-hidden="true">
         <p><span>TGT</span>{w.title}</p>
-        <p><span>RNG</span>{t.ly} light-years</p>
         <p><span>DRV</span>Spooling</p>
       </div>
 

@@ -7,61 +7,22 @@ export const skyVert = /* glsl */`
 varying vec3 vDir;
 void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-/** Alien desert night: fluorescent aurora curtains. The black hole, star and planets are models (SkyBricks). */
-export const skyBakeFrag = /* glsl */`
-precision highp float;
-const float uTime = 0.0;              // the sky is painted once, so it holds still
-uniform vec3 cHor, cLow, cMid, cHigh, cZen;
-float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
-void main(){
-  // pixel art: one texel per square cell, 720 round the compass and 360 from floor to zenith
-  vec2 cell = floor(gl_FragCoord.xy) - vec2(360.0, 180.0);
-  vec2 ang = (cell + 0.5) * 0.0087266;
-  vec3 d = vec3(sin(ang.x) * cos(ang.y), sin(ang.y), -cos(ang.x) * cos(ang.y));
-  float e = d.y, t = clamp(e, 0.0, 1.0);
-  vec3 col = mix(cHor, cLow, smoothstep(0.0, 0.045, t));
-  col = mix(col, cMid, smoothstep(0.03, 0.13, t));
-  col = mix(col, cHigh, smoothstep(0.1, 0.34, t));
-  col = mix(col, cZen, smoothstep(0.3, 1.0, t));
-  if (e < 0.0) col = mix(cHor, cLow * 0.85, clamp(-e * 6.0, 0.0, 1.0));
-  // stars: single cells
-  float r = h21(cell);
-  float star = step(0.994, r) * smoothstep(0.06, 0.3, e);
-  col += vec3(0.95, 0.9, 1.0) * star * (0.3 + 0.55 * step(0.0, sin(uTime * 2.0 + r * 900.0)));
-  // aurora: three waving curtains, sampled round the compass so there is no seam
-  vec2 az = d.xz / max(length(d.xz), 0.001);
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i);
-    vec3 ac = i == 0 ? vec3(0.25, 0.15, 0.9) : (i == 1 ? vec3(0.1, 0.3, 0.9) : vec3(0.5, 0.1, 0.8));
-    float base = 0.045 + 0.1 * fi + 0.13 * (vn(az * 2.4 + vec2(fi * 7.0, uTime * 0.06)) - 0.35);
-    float h = e - base;
-    float curtain = smoothstep(-0.012, 0.006, h) * exp(-max(h, 0.0) * (13.0 - fi * 2.0)) * smoothstep(0.0, 0.03, e);
-    float fold = vn(az * 7.0 + vec2(uTime * 0.12, fi * 3.0));
-    float rays = 0.3 + 0.7 * vn(az * 55.0 + vec2(fold * 7.0 + uTime * 0.2, fi * 11.0));
-    col += mix(ac, vec3(0.55, 0.2, 1.0), smoothstep(0.03, 0.16, h)) * curtain * rays * (0.3 + 0.5 * fold) * 0.22;
-  }
-  // a short palette with a soft 4x4 ordered dither; kept under the bloom threshold so it stays crisp
-  vec2 b2 = mod(cell, 2.0), b4 = mod(floor(cell / 2.0), 2.0);
-  float bayer = (4.0 * mod(2.0 * b2.x + 3.0 * b2.y, 4.0) + mod(2.0 * b4.x + 3.0 * b4.y, 4.0) + 0.5) / 16.0;
-  col = min(floor(col * 8.0 + 0.5 + (bayer - 0.5) * 0.6) / 8.0, vec3(0.9));
-  gl_FragColor = vec4(col, 1.0);
-}`
-
-export const skyBakeVert = /* glsl */`
-void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`
-
-/** The sky each frame: one look-up into the painted picture. */
+/** The sky each frame: a real 360° photograph of the night sky (ESO/S. Brunier), tipped so the Milky Way arcs overhead,
+ * cooled towards purple and melted into the haze at the horizon. The black hole and planets are models (SkyBricks). */
 export const skyFrag = /* glsl */`
 precision highp float;
-varying vec3 vDir; uniform sampler2D uSky;
+varying vec3 vDir; uniform sampler2D uSky; uniform vec3 cHor, cLow;
 void main(){
   vec3 v = normalize(vDir);
-  vec3 col = texture2D(uSky, vec2(atan(v.x, -v.z) / 6.2831853 + 0.5, asin(clamp(v.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
+  const float P = -0.38, R = 0.62;                                  // tip towards the camera, then roll
+  vec3 d = vec3(v.x, cos(P) * v.y - sin(P) * v.z, sin(P) * v.y + cos(P) * v.z);
+  d = vec3(cos(R) * d.x - sin(R) * d.y, sin(R) * d.x + cos(R) * d.y, d.z);
+  vec3 col = texture2D(uSky, vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
+  col = pow(col, vec3(1.3)) * vec3(1.05, 0.95, 1.25) + vec3(0.018, 0.006, 0.05);
+  col = mix(mix(cHor, cLow, smoothstep(0.0, 0.05, v.y)), col, smoothstep(0.0, 0.2, v.y));
+  col = min(col, vec3(0.92));
   ${OUT}
 }`
-
 export const worldVert = /* glsl */`
 varying vec2 vUv; varying vec3 vW;
 void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`
