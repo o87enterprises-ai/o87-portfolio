@@ -42,9 +42,15 @@ export function scrollToId(id: string) {
 }
 /** The header logo: rewind the whole opening scene and start again at the logo. */
 export function restartScene() {
-  const screens = window.scrollY / Math.max(1, window.innerHeight)
-  if (lenis && !prefersReduced()) lenis.scrollTo(0, { duration: Math.min(2.6, 0.8 + screens * 0.3) })
-  else window.scrollTo(0, 0)
+  // walk mode locks page scrolling: leave it first (Esc is what the scene listens for), then rewind once it has let go
+  const walking = document.documentElement.style.overflow === 'hidden'
+  if (walking) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  const run = () => {
+    const screens = window.scrollY / Math.max(1, window.innerHeight)
+    if (lenis && !prefersReduced() && screens > 0.05) lenis.scrollTo(0, { duration: Math.min(2.6, 0.8 + screens * 0.3), force: true })
+    else { lenis?.scrollTo(0, { immediate: true, force: true }); window.scrollTo(0, 0) }
+  }
+  if (walking) setTimeout(run, 60); else run()
 }
 export function scrollTop(done?: () => void) {
   if (window.scrollY < 4) { done?.(); return }
