@@ -77,6 +77,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
+    if (dissolve) entry.nearLever = entry.nav && getState().phase === 'idle' && !spinRef.current && Math.hypot(camera.position.x - LEVER.x, camera.position.z - LEVER.z) < 24
     for (let i = 0; i < strips.count; i++) {
       const w = Math.max(0, Math.sin(Math.floor(i / 2) * 0.7 - t * 5.0))
       strips.setColorAt(i, col.set('#ff9a3c').lerp(TEAL, w).multiplyScalar(0.4 + w * 2.2))
@@ -140,8 +141,9 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
       const dx = p.x - LEVER.x, dz = p.z - LEVER.z
       if (dx * dx + dz * dz < 24 * 24) handlePull()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onButton = () => { if (dissolve) handlePull() }     // the on-screen Pull lever button
+    window.addEventListener('keydown', onKey); window.addEventListener('o87:lever', onButton)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('o87:lever', onButton) }
   }, [camera])
 
   return (

@@ -335,9 +335,17 @@ export function Entry() {
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
         {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
+        {nav ? <LeverButton /> : null}
       </div>
     </section>
   )
+}
+
+/** Shown while you stand by the invasion lever: the touch way to pull it. */
+function LeverButton() {
+  const [near, setNear] = useState(false)
+  useEffect(() => { const id = window.setInterval(() => setNear(entry.nearLever), 150); return () => clearInterval(id) }, [])
+  return near ? <button type="button" className="entry__lever" onClick={() => window.dispatchEvent(new Event('o87:lever'))}>Pull lever</button> : null
 }
 
 /** Full frame rate while the visitor is scrolling or looking about, 30 a second otherwise: easier on phones. */
