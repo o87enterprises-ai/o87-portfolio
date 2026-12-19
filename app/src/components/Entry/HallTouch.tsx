@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { RING_N as N, RING_STEP as STEP } from '../../data/works'
+import { N, STEP } from '../../data/works'
 import { entry } from '../../lib/entry'
 import { getState } from '../../lib/store'
 import { BAY, hallRing } from '../Hall/Hall'
@@ -44,7 +44,7 @@ export function HallTouch() {
     const m = aim.current
     if (!m) return
     if (entry.locking >= 0) { entry.near = entry.locking }
-    else if (!entry.nav) entry.near = -1
+    else if (!entry.nav || getState().phase === 'invasion') entry.near = -1
     else {
       camera.getWorldDirection(fwd)
       let best = -1, bd = SEE

@@ -1,18 +1,18 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { FLOOR_Y } from '../Entry/world'
-import type { Enemy } from '../../lib/invasion'
+import { ALIEN_SIZE, KIND_SCALE, alienY, type Enemy } from '../../lib/invasion'
 
 export function Alien({ enemy }: { enemy: Enemy }) {
   const group = useRef<THREE.Group>(null!)
-  useFrame(() => {
+  useFrame((state) => {
     if (!group.current) return
-    group.current.position.set(enemy.x, FLOOR_Y, enemy.z)
+    group.current.position.set(enemy.x, alienY(enemy.x, enemy.z), enemy.z)
+    group.current.rotation.y = Math.atan2(state.camera.position.x - enemy.x, state.camera.position.z - enemy.z)
     group.current.visible = enemy.alive
   })
   const color = enemy.kind === 'brute' ? '#7a1f1f' : enemy.kind === 'runner' ? '#ff6b3d' : '#4caf50'
-  const scale = enemy.kind === 'brute' ? 1.7 : enemy.kind === 'runner' ? 0.85 : 1
+  const scale = ALIEN_SIZE * KIND_SCALE[enemy.kind]
   return (
     <group ref={group} scale={scale}>
       <mesh position={[0, 0.7, 0]} castShadow>

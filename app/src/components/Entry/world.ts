@@ -4,7 +4,7 @@ import * as THREE from 'three'
  * camera); the flying saucer has landed behind it, its ramp down towards the logo. */
 
 export const LOGO_Z = 26                                // the logo stands this far in front of the ramp's foot, so the way up is clear
-export const BASE = 3                                  // height of the logo's baseplate
+export const BASE = 40                                 // how high the logo floats above the ground
 export const SAUCER = { cz: -172, R: 135, G: 16 }       // centre z, hull radius, height of the underside on its landing gear
 export const FLOOR_Y = SAUCER.G + 9.5                   // the floor inside the ship, level with the door sill
 export const RAMP = { sillZ: -37, footZ: -8 }           // the ramp runs from the door sill down to the ground

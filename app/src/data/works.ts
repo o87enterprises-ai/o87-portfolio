@@ -10,7 +10,6 @@ export type Work = {
   embed?: boolean       // false = the site refuses framing (X-Frame-Options): opens in a new tab on the first click
   off?: boolean         // preview URL currently returns 404
   offer?: boolean       // the free web marketplace offer: the jump lands on the sign-up form, not a site
-  hidden?: boolean      // hidden from public HUD/list views; only visible in the ring
 }
 
 export const SECTIONS = [
@@ -58,27 +57,6 @@ export const WORKS: Work[] = [
     blurb: 'A 3D brick-building studio that runs in the browser, with a WebXR mode where the device supports it.' },
 ]
 
-// Secret project: lives in the ring but is hidden from all public views.
-export const INVASION_WORK: Work = {
-  n: '999',
-  tag: 'Secret',
-  title: 'Invasion',
-  url: '#invasion',
-  img: 'previews/briccd.jpg',
-  st: 'live',
-  sec: 0,
-  hidden: true,
-  blurb: 'A crude endless wave shooter. Pull the lever. Hold the line.',
-}
-
-// Ring-visible works: public list plus the secret tile.
-export const RING_WORKS: Work[] = [...WORKS, INVASION_WORK]
-export const RING_N = RING_WORKS.length
-export const RING_STEP = (Math.PI * 2) / RING_N
-export const INVASION_INDEX = RING_N - 1
-RING_WORKS.forEach((w, i) => { (w as Work & { i: number }).i = i })
-
-// Public exports (unchanged shape).
 export const N = WORKS.length
 export const STEP = (Math.PI * 2) / N
 WORKS.forEach((w, i) => { (w as Work & { i: number }).i = i })

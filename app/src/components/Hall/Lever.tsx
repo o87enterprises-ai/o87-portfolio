@@ -39,7 +39,7 @@ export function Lever({ position = [2.2, 0, 2.2], onPull, disabled }: LeverProps
   }
 
   return (
-    <group position={position}>
+    <group position={position} scale={7}>
       {/* Base */}
       <mesh position={[0, 0.08, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.35, 0.42, 0.16, 16]} />

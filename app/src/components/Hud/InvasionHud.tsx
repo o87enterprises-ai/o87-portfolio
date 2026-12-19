@@ -21,7 +21,7 @@ export function InvasionHud() {
   const hpPct = (s.health / s.maxHealth) * 100
   return (
     <div className="inv-hud">
-      <div className="inv-crosshair" aria-hidden>
+      <div className={'inv-crosshair' + (performance.now() - s.hitAt < 160 ? ' inv-crosshair--hit' : performance.now() - s.shotAt < 90 ? ' inv-crosshair--fire' : '')} aria-hidden>
         <span className="inv-ch-h" />
         <span className="inv-ch-v" />
       </div>
@@ -32,6 +32,7 @@ export function InvasionHud() {
       <div className="inv-stats">
         <span>WAVE {s.level}</span>
         <span>KILLS {s.kills}</span>
+        <span>SPACE TO FIRE</span>
       </div>
       {s.gameOver && (
         <div className="inv-gameover">

@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { INVASION_INDEX, RING_N as N, RING_STEP as STEP, RING_WORKS as WORKS } from '../../data/works'
+import { N, STEP, WORKS } from '../../data/works'
 import { getState, setState, useStore } from '../../lib/store'
 import { entry } from '../../lib/entry'
 import { floorFrag, reactorFrag, worldVert } from '../../shaders/entry'
@@ -12,6 +12,8 @@ import { Invasion } from './Invasion'
 /* The hall inside the ship. It is drawn by both the opening scene and the cockpit, so the two match exactly. */
 
 const cz = SAUCER.cz
+/** The invasion lever: inside the ship, right of the way in. */
+const LEVER = { x: 16, z: cz + 34 }
 const TEAL = new THREE.Color('#4df0ff')
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
 
@@ -84,6 +86,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
     rings.current?.children.forEach((r, i) => { r.rotation.y = t * (0.5 + i * 0.3) * (i % 2 ? -1 : 1); r.position.y = Math.sin(t * 0.8 + i * 2) * 2.2 })
     const g = ring.current
     if (g) {
+      g.visible = getState().phase !== 'invasion'     // the fight: every card goes, leaving the hall open
       if (spinRef.current) {
         const sp = spinRef.current
         sp.t = Math.min(1, sp.t + dt / 3.5)
@@ -125,17 +128,16 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
     const g = ring.current
     if (!g) return
     const start = g.rotation.y
-    let target = INVASION_INDEX * STEP
-    while (target - start > -Math.PI * 2) target -= Math.PI * 2
+    const target = start - Math.PI * 2    // one full turn, then the walls open
     spinRef.current = { start, target, t: 0 }
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'e' && e.key !== 'E') return
+      if (e.key !== 'l' && e.key !== 'L') return          // not E (turns the walker) or F (touches a project)
       if (getState().phase !== 'idle' || spinRef.current) return
       const p = camera.position
-      const dx = p.x - 18, dz = p.z - (cz + 4)
+      const dx = p.x - LEVER.x, dz = p.z - LEVER.z
       if (dx * dx + dz * dz < 24 * 24) handlePull()
     }
     window.addEventListener('keydown', onKey)
@@ -181,7 +183,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
           {ringMs.map((m, i) => <mesh key={i} material={m} rotation={[Math.PI / 2 + i * 0.12, 0, 0]}><torusGeometry args={[[10, 13, 16][i], 0.55, 8, low ? 40 : 72]} /></mesh>)}
         </group>
       </group>
-      {dissolve && (<><Lever position={[18, FLOOR_Y, cz + 4]} onPull={handlePull} disabled={phase !== 'idle'} />{phase === 'invasion' && <Invasion />}</>)}
+      {dissolve && (<><Lever position={[LEVER.x, FLOOR_Y, LEVER.z]} onPull={handlePull} disabled={phase !== 'idle'} />{phase === 'invasion' && <Invasion />}</>)}
     </group>
   )
 }
