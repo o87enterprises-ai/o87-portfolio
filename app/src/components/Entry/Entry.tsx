@@ -7,6 +7,8 @@ import { NavPad } from './NavPad'
 import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
 import { scrollToId } from '../../lib/scroll'
+import { resetInvasion } from '../../lib/invasion'
+import { getState, setState } from '../../lib/store'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
@@ -289,10 +291,20 @@ export function Entry() {
     entry.locking = -1
     entry.jump = (i) => { void jumpFromWalk(i, () => setNav(false)) }   // walk mode ends only once the flash has covered the screen
     document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
+    // the browser can refuse the capture (e.g. right after an Esc): a click on the scene asks again
+    const relock = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || document.pointerLockElement || !(e.target instanceof HTMLCanvasElement)) return
+      try { void Promise.resolve(e.target.requestPointerLock()).catch(() => {}) } catch { /* drag to look instead */ }
+    }
+    window.addEventListener('pointerdown', relock)
     return () => {
+      window.removeEventListener('pointerdown', relock)
       root.style.overflow = was; entry.nav = false; entry.near = -1; entry.locking = -1
       document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', esc)
       if (document.pointerLockElement) document.exitPointerLock()
+      // any way out of walk mode ends the game (Esc with the mouse captured sends no keydown, so this is the only signal)
+      resetInvasion()
+      if (getState().phase === 'invasion') setState({ phase: 'idle' })
     }
   }, [nav])
   const enterNav = () => {

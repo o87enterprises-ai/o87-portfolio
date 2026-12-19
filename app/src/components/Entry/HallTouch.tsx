@@ -1,8 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { N, STEP } from '../../data/works'
+import { RING_N as N, RING_STEP as STEP } from '../../data/works'
 import { entry } from '../../lib/entry'
+import { getState } from '../../lib/store'
 import { BAY, hallRing } from '../Hall/Hall'
 import { FLOOR_Y, SAUCER } from './world'
 
@@ -22,7 +23,7 @@ export function bayPoint(i: number, out = new THREE.Vector3()) {
 
 /** Touch bay i. */
 export function pressBay(i: number) {
-  if (entry.locking >= 0 || !entry.nav) return
+  if (entry.locking >= 0 || !entry.nav || getState().phase !== 'idle') return    // in the game a click is a shot, not a touch
   entry.locking = i
 }
 
@@ -74,3 +75,4 @@ export function HallTouch() {
   }, [])
   return <mesh ref={aim} geometry={geo} material={mat} visible={false} renderOrder={5} />
 }
+
