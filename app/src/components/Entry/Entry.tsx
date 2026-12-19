@@ -7,7 +7,7 @@ import { NavPad } from './NavPad'
 import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
 import { scrollToId } from '../../lib/scroll'
-import { resetInvasion } from '../../lib/invasion'
+import { getInvasion, resetInvasion } from '../../lib/invasion'
 import { getState, setState } from '../../lib/store'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
@@ -275,7 +275,7 @@ export function Entry() {
     const root = document.documentElement, was = root.style.overflow
     root.style.overflow = 'hidden'
     // Esc (which also gives the mouse back) leaves walk mode
-    const lock = () => { if (!document.pointerLockElement && entry.locking < 0) setNav(false) }
+    const lock = () => { if (!document.pointerLockElement && entry.locking < 0 && !getInvasion().gameOver) setNav(false) }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
     // a touched project card: once the camera is up against it, the page flashes out and runs the warp
     entry.locking = -1
@@ -333,7 +333,7 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, click a project on the wall · Esc exit'}</div> : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, F melee, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
         {nav ? <LeverButton /> : null}
       </div>

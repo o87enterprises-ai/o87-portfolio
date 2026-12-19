@@ -2,8 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { FLOOR_Y, SAUCER } from '../Entry/world'
-import { useInvasionVersion, getInvasion, tick, shoot, setPlayer, startInvasion } from '../../lib/invasion'
+import { useInvasionVersion, getInvasion, tick, shoot, melee, setPlayer, startInvasion } from '../../lib/invasion'
 import { Alien } from './Alien'
+import { Pickup } from './Pickup'
 
 export function Invasion() {
   const camera = useThree((s) => s.camera)
@@ -12,6 +13,8 @@ export function Invasion() {
   const dirVec = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => { startInvasion() }, [])
+  useEffect(() => { if (state.gameOver && document.pointerLockElement) document.exitPointerLock() }, [state.gameOver])     // to type initials
+  const swipe = useRef<THREE.Mesh>(null), swung = useRef(-1e9)
 
   // what a shot looks like: a tracer from the gun hand, a flash at its start and a burst where it lands on an alien
   const tracer = useRef<THREE.Mesh>(null), flash = useRef<THREE.Mesh>(null), burst = useRef<THREE.Mesh>(null)
@@ -20,6 +23,12 @@ export function Invasion() {
   useFrame((_, dt) => {
     setPlayer(camera.position.x, camera.position.z)
     tick(Math.min(dt, 0.1))
+    const since = performance.now() - swung.current
+    if (swipe.current) {
+      swipe.current.visible = since < 180
+      swipe.current.position.set(0, -1, -5).applyQuaternion(camera.quaternion).add(camera.position)
+      swipe.current.quaternion.copy(camera.quaternion); swipe.current.rotateZ(2.4 - since / 80)
+    }
     const age = performance.now() - shot.current.at
     if (tracer.current) tracer.current.visible = age < 140
     if (flash.current) flash.current.visible = age < 90
@@ -37,6 +46,14 @@ export function Invasion() {
       flash.current.position.copy(from); burst.current.position.copy(end)
       shot.current = { at: performance.now(), hit: hit !== null }
     }
+    const swing = () => {
+      if (performance.now() - swung.current < 400) return
+      swung.current = performance.now()
+      camera.getWorldDirection(dirVec)
+      melee(dirVec.x, dirVec.z)
+    }
+    const onMelee = (e: KeyboardEvent) => { if (e.code === 'KeyF' && !e.repeat && !(e.target instanceof HTMLInputElement)) swing() }
+    window.addEventListener('keydown', onMelee); window.addEventListener('o87:melee', swing)
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button,a'))) return
       fire()
@@ -49,7 +66,7 @@ export function Invasion() {
       last = performance.now(); fire()
     }
     window.addEventListener('mousedown', onClick); window.addEventListener('keydown', onKey); window.addEventListener('o87:fire', fire)
-    return () => { window.removeEventListener('mousedown', onClick); window.removeEventListener('keydown', onKey); window.removeEventListener('o87:fire', fire) }
+    return () => { window.removeEventListener('keydown', onMelee); window.removeEventListener('o87:melee', swing); window.removeEventListener('mousedown', onClick); window.removeEventListener('keydown', onKey); window.removeEventListener('o87:fire', fire) }
   }, [camera, dirVec])
 
   return (
@@ -57,6 +74,8 @@ export function Invasion() {
       <mesh ref={tracer} visible={false}><boxGeometry args={[0.16, 0.16, 1]} /><meshBasicMaterial color="#ffe45c" toneMapped={false} fog={false} /></mesh>
       <mesh ref={flash} visible={false}><sphereGeometry args={[0.22, 10, 10]} /><meshBasicMaterial color="#fff3b0" toneMapped={false} fog={false} /></mesh>
       <mesh ref={burst} visible={false}><icosahedronGeometry args={[0.8, 0]} /><meshBasicMaterial color="#ff5a1f" toneMapped={false} fog={false} wireframe /></mesh>
+      <mesh ref={swipe} visible={false}><torusGeometry args={[2, 0.12, 6, 24, 2]} /><meshBasicMaterial color="#e8fbff" toneMapped={false} fog={false} /></mesh>
+      {state.drops.map((d) => <Pickup key={d.id} drop={d} />)}
       <ambientLight color="#ff2a1a" intensity={0.35} />
       <pointLight position={[0, FLOOR_Y + 8, SAUCER.cz + SAUCER.R * 0.8]} color="#ff2a1a" intensity={1600} distance={90} decay={1.6} />
       <pointLight position={[0, FLOOR_Y + 8, SAUCER.cz - 20]} color="#ff2a1a" intensity={400} distance={50} decay={1.6} />
