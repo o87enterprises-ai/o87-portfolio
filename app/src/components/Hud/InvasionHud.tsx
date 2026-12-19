@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { isCoarse } from '../../config'
 import { getInvasion, resetInvasion } from '../../lib/invasion'
 import { restartScene } from '../../lib/scroll'
 import { setState } from '../../lib/store'
@@ -17,6 +18,16 @@ export function InvasionHud() {
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [])
+  // the touch trigger: one shot on press, a steady stream while held
+  const held = useRef(0)
+  const stop = () => clearInterval(held.current)
+  const start = () => {
+    stop()
+    const fire = () => window.dispatchEvent(new Event('o87:fire'))
+    fire(); held.current = window.setInterval(fire, 220)
+  }
+  useEffect(() => stop, [])
+  const touch = isCoarse()
   const s = getInvasion()
   const hpPct = (s.health / s.maxHealth) * 100
   return (
@@ -32,14 +43,18 @@ export function InvasionHud() {
       <div className="inv-stats">
         <span>WAVE {s.level}</span>
         <span>KILLS {s.kills}</span>
-        <span>SPACE TO FIRE</span>
+        {touch ? null : <span>SPACE TO FIRE</span>}
       </div>
+      {touch && !s.gameOver && (
+        <button type="button" className="inv-fire" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); start() }}
+          onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onContextMenu={(e) => e.preventDefault()}>FIRE</button>
+      )}
       {s.gameOver && (
         <div className="inv-gameover">
           <h2>DEFEATED</h2>
           <p>You survived {s.level} wave{s.level === 1 ? '' : 's'} with {s.kills} kills.</p>
           <button onClick={exitInvasion}>RETURN TO PORTFOLIO</button>
-          <p>Mouse captured? Press Esc.</p>
+          {touch ? null : <p>Mouse captured? Press Esc.</p>}
         </div>
       )}
     </div>

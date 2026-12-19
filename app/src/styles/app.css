@@ -643,3 +643,7 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
 .inv-gameover button:hover { background: #ff4a2a; }
 .inv-crosshair--fire span { background: #ffd21f; box-shadow: 0 0 12px #ffd21f; }
 .inv-crosshair--hit span { background: #ff2a1a; box-shadow: 0 0 14px #ff2a1a; }
+/* touch: pull the lever, fire */
+.entry__lever { position: absolute; left: 50%; bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); transform: translateX(-50%); z-index: 3; padding: 14px 26px; border: 2px solid #fff; border-radius: 999px; background: #ff2a1a; color: #fff; font: 700 15px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.inv-fire { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(120px, calc(env(safe-area-inset-bottom) + 110px)); width: 92px; height: 92px; border-radius: 50%; border: 3px solid #fff; background: rgba(255,42,26,.8); color: #fff; font: 700 17px/1 var(--mono); letter-spacing: .1em; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (max-width: 600px) { .inv-stats { top: calc(70px + env(safe-area-inset-top)); bottom: auto; left: 0; right: 0; justify-content: center; } }

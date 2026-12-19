@@ -48,8 +48,8 @@ export function Invasion() {
       if (performance.now() - last < 180) return            // held down: a steady stream
       last = performance.now(); fire()
     }
-    window.addEventListener('mousedown', onClick); window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('mousedown', onClick); window.removeEventListener('keydown', onKey) }
+    window.addEventListener('mousedown', onClick); window.addEventListener('keydown', onKey); window.addEventListener('o87:fire', fire)
+    return () => { window.removeEventListener('mousedown', onClick); window.removeEventListener('keydown', onKey); window.removeEventListener('o87:fire', fire) }
   }, [camera, dirVec])
 
   return (
