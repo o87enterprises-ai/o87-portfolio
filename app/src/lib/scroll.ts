@@ -4,7 +4,12 @@ import { prefersReduced } from '../config'
 /* Lenis is used for programmatic, eased scrolling only (smoothWheel off) so the gallery keeps its own wheel handling. */
 let lenis: Lenis | null = null
 // a refresh starts the opening scene over, not wherever the page was; coming back from a site we left for keeps its place
-try { if (!sessionStorage.getItem('o87:return')) history.scrollRestoration = 'manual' } catch { /* private mode */ }
+try {
+  const nav = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+  const isBack = nav?.type === 'back_forward'
+  if (!isBack) sessionStorage.removeItem('o87:return')
+  if (!sessionStorage.getItem('o87:return')) { history.scrollRestoration = 'manual'; window.scrollTo(0, 0) }
+} catch { /* private mode */ }
 export function initScroll() {
   if (lenis) return
   lenis = new Lenis({ smoothWheel: false, autoRaf: true })
@@ -60,3 +65,4 @@ export function scrollTop(done?: () => void) {
   if (lenis) lenis.scrollTo(0, { duration: prefersReduced() ? 0 : 0.9, immediate: prefersReduced(), onComplete: fin })
   else { window.scrollTo({ top: 0, behavior: prefersReduced() ? 'auto' : 'smooth' }); setTimeout(fin, 700) }
 }
+

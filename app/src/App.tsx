@@ -12,9 +12,12 @@ import { TeleportVeil } from './components/Hud/TeleportVeil'
 import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
 import { Viewer } from './components/Viewer'
+import { InvasionHud } from './components/Hud/InvasionHud'
+import { InvasionOverlay } from './components/Hud/InvasionOverlay'
 import { WORKS } from './data/works'
 import { cycle, engage, flight, leaveSite, resumeFromSite } from './lib/flight'
-import { gatesHidden, hideGates, scrollToId } from './lib/scroll'
+import { resetInvasion } from './lib/invasion'
+import { gatesHidden, hideGates, jumpToY, scrollToId } from './lib/scroll'
 import { getState, setState, useStore } from './lib/store'
 
 /** Swipe, side-scroll and arrow keys change target; Enter jumps. Vertical gestures still scroll the page. */
@@ -67,6 +70,16 @@ export default function App() {
     return () => io.disconnect()
   }, [stage])
   useHelm(stage)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || getState().phase !== 'invasion') return
+      resetInvasion()
+      setState({ phase: 'idle' })
+      jumpToY(0)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   // at the hard stop, more downward scrolling keeps the projects turning; keep pushing and the Free Web Marketplace button twitches
   useEffect(() => {
     let last = 0, pushes = 0, y0 = 0, off = 0
@@ -115,14 +128,16 @@ export default function App() {
         <section className="stage" ref={(el) => { root.current = el; setStage(el) }} aria-label="Spaceship viewport: project targets">
           <h1 className="sr">o87 — a viewport onto everything o87 has built</h1>
           <Scene stage={stage} />
-          <div className="window">
-            <Hud />
-            <button type="button" className="down" aria-label="Free web marketplace: continue to the sign-up form" onClick={() => scrollToId('offer')}>
-              <span>Free Web Marketplace</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-          </div>
-          <Deck />
+          {phase !== 'invasion' && (
+            <div className="window">
+              <Hud />
+              <button type="button" className="down" aria-label="Free web marketplace: continue to the sign-up form" onClick={() => scrollToId('offer')}>
+                <span>Free Web Marketplace</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+          )}
+          {phase !== 'invasion' && <Deck />}
         </section>
         </div>
         {/* hard stop: the page ends at the cockpit until something calls scrollToId past it */}
@@ -137,6 +152,11 @@ export default function App() {
       <MusicPlayer />
       <TourButton />
       {phase === 'inside' ? <Viewer w={WORKS[idx]} close={leaveSite} /> : null}
+      {phase === 'invasion' && (<><InvasionOverlay /><InvasionHud /></>)}
     </>
   )
 }
+
+
+
+
