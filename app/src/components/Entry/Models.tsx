@@ -6,8 +6,9 @@ import type { Mosaic } from './mosaic'
 import { BrickGround, BrickHull, BrickLeg, BrickRamp, Pilot } from './Bricks'
 import { Hall } from '../Hall/Hall'
 import { pressBay } from './HallTouch'
+import { useStore } from '../../lib/store'
 import { entry } from '../../lib/entry'
-import { BASE, FLOOR_Y, LOGO_Z, PAL, RAMP, SAUCER, buildTerrain, smoothstep } from './world'
+import { FLOOR_Y, LOGO_Z, PAL, RAMP, SAUCER, buildTerrain, smoothstep } from './world'
 
 type U = { uTime: { value: number } }
 /** A colour that the shaders read as it is written (display colours). */
@@ -69,14 +70,6 @@ export function Logo({ m }: { m: Mosaic }) {
       d.position.set(cell.x, cell.y, 0.15); d.updateMatrix(); studs.setMatrixAt(i, d.matrix); studs.setColorAt(i, cell.c)
     })
     g.add(bricks, studs)
-    // the baseplate it stands on
-    const w = Math.ceil(m.maxX - m.minX) + 10, x0 = Math.round((m.minX + m.maxX) / 2 - w / 2)
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(w, BASE, 10), new THREE.MeshStandardMaterial({ color: '#17a89c', roughness: 0.4 }))
-    plate.position.set(x0 + w / 2, BASE / 2, 0)
-    const ps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.3, 10), new THREE.MeshStandardMaterial({ color: '#2fd0c0', roughness: 0.35 }), w * 10)
-    let j = 0
-    for (let ix = 0; ix < w; ix++) for (let iz = 0; iz < 10; iz++) { d.position.set(x0 + ix + 0.5, BASE + 0.1, -4.5 + iz); d.updateMatrix(); ps.setMatrixAt(j++, d.matrix) }
-    g.add(plate, ps)
     return g
   }, [m])
   return <primitive object={obj} position={[0, 0, LOGO_Z]} />
@@ -85,7 +78,7 @@ export function Logo({ m }: { m: Mosaic }) {
 /* ───────────────────────── the saucer ───────────────────────── */
 
 /** Surface of revolution with a doorway cut into the rim. Φ runs from +z (the door) round towards +x. */
-export function buildHull(segs: number) {
+export function buildHull(segs: number, open = false) {
   const ctl: [number, number][] = [[0, 0], [14, 0.3], [34, 1.2], [62, 3.0], [92, 5.6], [116, 8.4], [130, 9.8], [134.6, 11.6], [135.2, 17.4], [134.6, 23.2], [130, 26.0], [112, 28.4], [88, 30.2], [58, 31.8], [40, 32.8], [35, 36.2], [28, 40.2], [18, 43.6], [8, 45.8], [0, 46.6]]
   const prof = new THREE.SplineCurve(ctl.map(([r, y]) => new THREE.Vector2(r, G + y))).getPoints(110).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y))
   prof[0].x = 0; prof[prof.length - 1].x = 0
@@ -116,7 +109,7 @@ export function buildHull(segs: number) {
   const half = 4                                          // door: 4 steps either side of +z
   for (let i = 0; i < segs; i++) for (let j = 0; j < J - 1; j++) {
     const door = (i < half || i >= segs - half) && (prof[j].x + prof[j + 1].x) / 2 > 131.5
-    if (door) continue
+    if (door || (open && i % 20 >= 3 && (prof[j].x + prof[j + 1].x) / 2 > 128)) continue
     const a = i * J + j, b = a + 1, d = a + J, e = d + 1
     idx.push(a, d, b, b, d, e)
   }
@@ -142,7 +135,8 @@ function Gear({ deg }: { deg: number }) {
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
 
 export function Saucer({ u, low }: { u: U; low: boolean }) {
-  const hull = useMemo(() => buildHull(240), [])
+  const hull = useMemo(() => buildHull(240), []), openHull = useMemo(() => buildHull(240, true), [])
+  const open = useStore((s) => s.phase === 'invasion')
   const hall = useMemo(() => new THREE.ShaderMaterial({ vertexShader: worldVert, fragmentShader: hallFrag, side: THREE.BackSide, uniforms: { uTime: u.uTime } }), [u])
 
   // rim lights, ring of running colour round the edge (not across the doorway)
@@ -171,8 +165,9 @@ export function Saucer({ u, low }: { u: U; low: boolean }) {
   const post = (x: number, hgt: number) => <mesh position={[x, FLOOR_Y + hgt / 2, cz + R + 0.7]}><boxGeometry args={[1.4, hgt, 1.4]} /><meshBasicMaterial color={hex('#ff5fd2', 2)} toneMapped={false} /></mesh>
   return (
     <group>
-      <BrickHull low={low} />
-      <mesh geometry={hull} material={hall} position={[0, 0, cz]} />
+      <group visible={!open}><BrickHull low={low} /></group>
+      <group visible={open}><BrickHull low={low} open /></group>
+      <mesh geometry={open ? openHull : hull} material={hall} position={[0, 0, cz]} />
       {/* deck, and the doorway threshold */}
       <mesh position={[0, FLOOR_Y - 0.47, cz + 132.3]}><boxGeometry args={[26, 1, 10.6]} /><meshStandardMaterial color="#4a4084" roughness={0.5} metalness={0.2} /></mesh>
       <BrickRamp />

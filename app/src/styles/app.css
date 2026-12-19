@@ -641,3 +641,5 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
   font-family: inherit; font-size: 14px;
 }
 .inv-gameover button:hover { background: #ff4a2a; }
+.inv-crosshair--fire span { background: #ffd21f; box-shadow: 0 0 12px #ffd21f; }
+.inv-crosshair--hit span { background: #ff2a1a; box-shadow: 0 0 14px #ff2a1a; }

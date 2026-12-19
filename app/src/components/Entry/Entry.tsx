@@ -19,20 +19,15 @@ import { BASE, FLOOR_Y, LOGO_Z, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, ter
 const EntryFx = lazy(() => import('./EntryEffects'))
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
-/** Hardware floor for the 3D opening: no WebGL, a software renderer, or a very small device skips straight to the bridge. */
+/** The 3D opening needs WebGL and nothing else: the Watchdog below drops it if the frames turn out too slow. */
 function capable() {
-  if (/[?&]force3d\b/.test(location.search)) return true                   // testing override: ?force3d
   try {
     const cv = document.createElement('canvas')
     const gl = (cv.getContext('webgl2') || cv.getContext('webgl')) as WebGLRenderingContext | null
     if (!gl) return false
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
     gl.getExtension('WEBGL_lose_context')?.loseContext()
-    if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return false
+    return true
   } catch { return false }
-  const n = navigator as Navigator & { deviceMemory?: number }
-  return (n.deviceMemory ?? 8) > 1 && (n.hardwareConcurrency || 8) > 2
 }
 
 /** Only for visitors who have not just come back from a project, who have not asked for less motion, and whose device can draw it. */
@@ -66,7 +61,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const d0 = Math.max(clamp(W / f / 2 / half, 120, 340), SAUCER.cz + (SAUCER.R * 1.08) / half)
     const hy = m.holeY, cx = (m.minX + m.maxX) / 2          // the logo's own centre, left of the hole
     const legs = rampY(PILOT.z) + 9 * PILOT.s                // between the pilot's legs, under the hips
-    const y0 = THREE.MathUtils.lerp(46, 92, tall)            // high enough to see the pilot over the logo
+    const y0 = THREE.MathUtils.lerp(16, 30, tall)            // low, so the floating logo stands against the sky
     const key: { p: number; v: THREE.Vector3 }[] = [
       { p: 0.0, v: new THREE.Vector3(cx, y0, d0 + LOGO_Z) },
       { p: 0.27, v: new THREE.Vector3(cx * 0.35, 20, Math.min(d0 * 0.3, 70) + LOGO_Z) },
@@ -87,7 +82,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       for (let i = 1; i < key.length; i++) if (p <= key[i].p) return THREE.MathUtils.lerp(us[i - 1], us[i], (p - key[i - 1].p) / (key[i].p - key[i - 1].p))
       return 1
     }
-    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 + 4 * tall, LOGO_Z), holeC: new THREE.Vector3(0, hy, -1.5 + LOGO_Z), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
+    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 - 0.45 * BASE + 4 * tall, LOGO_Z), holeC: new THREE.Vector3(0, hy, -1.5 + LOGO_Z), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
   // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
@@ -101,7 +96,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     }
     const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false)
     const mm = (e: MouseEvent) => {
-      if (!entry.nav || !(document.pointerLockElement || e.buttons & 1)) return
+      if (!entry.nav) return                                                      // captured or not: moving the mouse looks, no drag
       fly.yaw -= e.movementX * 0.0022; fly.pitch = clamp(fly.pitch - e.movementY * 0.0022, -1.2, 1.2)
     }
     const blur = () => fly.keys.clear()
@@ -162,7 +157,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       const v = ROAM.speed * (fly.keys.has('shift') ? 2.2 : 1) * Math.min(dt, 0.1)
       fly.x += (-Math.sin(fly.yaw) * f + Math.cos(fly.yaw) * s) * v
       fly.z += (-Math.cos(fly.yaw) * f - Math.sin(fly.yaw) * s) * v
-      // the edge of the world, the saucer's hull and the logo's plinth are solid
+      // the edge of the world, and the saucer's hull are solid
       const push = (cx: number, cz: number, r: number, inside: boolean) => {
         const dx = fly.x - cx, dz = fly.z - cz, d = Math.hypot(dx, dz) || 1
         if (inside ? d > r : d < r) { fly.x = cx + (dx / d) * r; fly.z = cz + (dz / d) * r }
@@ -170,18 +165,13 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       push(ROAM.cx, ROAM.cz, ROAM.r, true)
       // the saucer: solid from outside except through the doorway; once aboard, the hall's ring wall and the power rod are solid
       const cz = SAUCER.cz, R = SAUCER.R, dd = Math.hypot(fly.x, fly.z - cz), gap = Math.abs(fly.x) < 11 && fly.z > cz
-      if (dd > R - 4 && dd < R + 3 && !(Math.abs(fly.x) < 12 && fly.z > cz)) push(0, cz, fly.in ? R - 4 : R + 3, false)
-      else if (dd < R - 4 || (dd < R + 3 && gap)) fly.in = true
+      const open = getState().phase === 'invasion'
+      if (!open && dd > R - 4 && dd < R + 3 && !(Math.abs(fly.x) < 12 && fly.z > cz)) push(0, cz, fly.in ? R - 4 : R + 3, false)
+      else if ((dd < R - 4 && (!open || fly.y > FLOOR_Y)) || (dd < R + 3 && gap)) fly.in = true
       if (dd >= R + 3) fly.in = false
       if (fly.in) {
-        if (!gap || dd < 98) push(0, cz, 97, true)
-        else fly.x = clamp(fly.x, -11, 11)
+        if (!open) { if (!gap || dd < 98) push(0, cz, 97, true); else fly.x = clamp(fly.x, -11, 11) }
         push(0, cz, 8, false)
-      }
-      const x0 = m.minX - 5, x1 = m.maxX + 5, z0 = LOGO_Z - 7, z1 = LOGO_Z + 7
-      if (fly.x > x0 && fly.x < x1 && fly.z > z0 && fly.z < z1) {
-        const l = fly.x - x0, r = x1 - fly.x, b = fly.z - z0, t = z1 - fly.z, mn = Math.min(l, r, b, t)
-        if (mn === l) fly.x = x0; else if (mn === r) fly.x = x1; else if (mn === b) fly.z = z0; else fly.z = z1
       }
       const onRamp = Math.abs(fly.x) < 13 && fly.z < RAMP.footZ && fly.z > RAMP.sillZ
       const floor = fly.in ? FLOOR_Y : onRamp ? rampY(fly.z) : terrain(fly.x, fly.z)
@@ -343,7 +333,7 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship, click a project on the wall · Esc exit'}</div> : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
       </div>
     </section>

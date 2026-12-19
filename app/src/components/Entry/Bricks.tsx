@@ -48,7 +48,7 @@ export function BrickGround({ low }: { low: boolean }) {
       list.push({ x: b.x, y: b.y + s * 0.85, z: b.z, sx: s * 0.8, sy: s * 0.6, sz: s * 0.8, c: b.c, ry: b.rot, stud: true })
     }
     return build(list, 0.55)
-  }, [low])
+  }, [low, open])
   return <primitive object={obj} />
 }
 
@@ -70,7 +70,7 @@ function shade(r: number, y: number, top: boolean) {
   return '#c3b9e8'
 }
 
-export function BrickHull({ low }: { low: boolean }) {
+export function BrickHull({ low, open = false }: { low: boolean; open?: boolean }) {
   const obj = useMemo(() => {
     const B = low ? 6.5 : 5, H = 3.2, list: Brick[] = [], n = Math.ceil(R / B)
     for (let ix = -n; ix <= n; ix++) for (let iz = -n; iz <= n; iz++) {
@@ -83,8 +83,10 @@ export function BrickHull({ low }: { low: boolean }) {
       const ks = new Set<number>()
       for (let k = Math.max(kb, topTo); k <= kt; k++) ks.add(k)
       for (let k = kb; k <= Math.min(kt, botTo); k++) ks.add(k)
+      const pillar = Math.abs(((Math.atan2(x, z) * 180) / Math.PI + 375) % 30 - 15) < 3
       for (const k of ks) {
         const y = k * H
+        if (open && !pillar && r > R - 24 && G + y > FLOOR_Y - 2.5 && G + y < G + 27) continue   // doorways all round
         if (z > 0 && r > R - 24 && Math.abs(x) < 14 + B / 2 && G + y > FLOOR_Y - 2.5 && G + y < G + 27) continue   // doorway
         list.push({ x, y: G + y, z: cz + z, sx: B - 0.16, sy: H - 0.14, sz: B - 0.16, c: shade(r, y, y > 17), stud: k === kt })
       }
