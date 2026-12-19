@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { FLOOR_Y, SAUCER, smoothstep, terrain } from '../components/Entry/world'
+import { sfx } from './sfx'
 
 export type EnemyKind = 'grunt' | 'runner' | 'brute'
 
@@ -9,28 +10,33 @@ export type Enemy = {
   x: number
   z: number
   hp: number
-  maxHp: number
   speed: number
-  damage: number
   hitRadius: number
   alive: boolean
   cd: number
 }
 
+export type Drop = { id: number; type: 'nuke' | 'insta'; x: number; z: number; until: number }
+
 export type InvasionState = {
   level: number
-  health: number
-  maxHealth: number
+  health: number        // hits you can still take: starts each level equal to the level
   kills: number
   enemies: Enemy[]
   gameOver: boolean
   shotAt: number
   hitAt: number
+  drops: Drop[]
+  instaUntil: number
+  nukeAt: number
+  headAt: number
 }
 
-const START_HEALTH = 100
 const ATTACK_RANGE = 5
-const ATTACK_COOLDOWN = 0.7
+const ATTACK_COOLDOWN = 0.9
+const WINDUP = 0.6            // an alien that has just reached you takes this long to strike
+export const MELEE_RANGE = 10
+const INSTA_MS = 15000, DROP_MS = 20000, DROP_CHANCE = 0.15, PICKUP_RANGE = 7
 const CZ = SAUCER.cz
 /** How much bigger than the model an alien is: about the player's own height. */
 export const ALIEN_SIZE = 6
@@ -48,21 +54,17 @@ function makeEnemy(level: number, frontOnly: boolean): Enemy {
   const roll = Math.random()
   const kind: EnemyKind = roll < 0.15 ? 'brute' : roll < 0.45 ? 'runner' : 'grunt'
   const base =
-    kind === 'brute' ? { hp: 3, speed: 9, damage: 14 } :
-    kind === 'runner' ? { hp: 1, speed: 20, damage: 6 } :
-    { hp: 1, speed: 13, damage: 8 }
-  const hp = base.hp + Math.floor(level / 3)
+    kind === 'brute' ? 9 : kind === 'runner' ? 18 : 13
   // outside the ship: the first wave from the front half, later waves from all round
   const angle = frontOnly ? (Math.random() - 0.5) * Math.PI : Math.random() * Math.PI * 2
   const r = SAUCER.R + 10 + Math.random() * 35
   const x = Math.sin(angle) * r, z = CZ + Math.cos(angle) * r
   return {
     id: nextId++,
-    kind, x, z, hp, maxHp: hp,
-    speed: base.speed + level * 0.8,
-    damage: base.damage + level * 1.5,
+    kind, x, z, hp: level,
+    speed: base + (level - 1) * 1.8,
     hitRadius: 0.55 * ALIEN_SIZE * KIND_SCALE[kind],
-    alive: true, cd: 0,
+    alive: true, cd: WINDUP,
   }
 }
 
@@ -74,10 +76,11 @@ function spawnWave(level: number): Enemy[] {
   return out
 }
 
-let state: InvasionState = {
-  level: 1, health: START_HEALTH, maxHealth: START_HEALTH,
-  kills: 0, enemies: [], gameOver: false, shotAt: 0, hitAt: 0,
-}
+const fresh = (enemies: Enemy[]): InvasionState => ({
+  level: 1, health: 1, kills: 0, enemies, gameOver: false,
+  shotAt: 0, hitAt: 0, drops: [], instaUntil: 0, nukeAt: 0, headAt: 0,
+})
+let state = fresh([])
 
 let version = 0
 const subs = new Set<() => void>()
@@ -90,29 +93,64 @@ let started = false
 export function startInvasion() {
   if (started) return
   started = true
-  state = {
-    level: 1, health: START_HEALTH, maxHealth: START_HEALTH,
-    kills: 0, enemies: spawnWave(1), gameOver: false, shotAt: 0, hitAt: 0,
-  }
+  state = fresh(spawnWave(1))
   bump()
 }
 export function resetInvasion() {
   started = false
-  state = { level: 1, health: START_HEALTH, maxHealth: START_HEALTH, kills: 0, enemies: [], gameOver: false, shotAt: 0, hitAt: 0 }
+  state = fresh([])
   bump()
 }
 
 export function setPlayer(x: number, z: number) { player.x = x; player.z = z }
 
+function kill(e: Enemy, mayDrop: boolean) {
+  e.alive = false
+  state.kills += 1
+  sfx.kill()
+  if (mayDrop && Math.random() < DROP_CHANCE) {
+    state.drops.push({ id: nextId++, type: Math.random() < 0.5 ? 'nuke' : 'insta', x: e.x, z: e.z, until: performance.now() + DROP_MS })
+    sfx.drop()
+  }
+  bump()
+}
+
+/** `amount` of the alien's hits: a shot is 1, a melee blow half, a headshot or instant kill all of them. */
+function damage(e: Enemy, amount: number) {
+  state.hitAt = performance.now()
+  e.hp -= state.hitAt < state.instaUntil ? e.hp : amount
+  if (e.hp <= 0) kill(e, true)
+  else sfx.hit()
+}
+
+function collect() {
+  const now = performance.now()
+  const before = state.drops.length
+  state.drops = state.drops.filter((d) => {
+    if (now > d.until) return false
+    if (Math.hypot(player.x - d.x, player.z - d.z) > PICKUP_RANGE) return true
+    sfx.pickup()
+    if (d.type === 'insta') state.instaUntil = now + INSTA_MS
+    else {
+      state.nukeAt = now
+      sfx.nuke()
+      for (const e of state.enemies) if (e.alive) kill(e, false)
+    }
+    return false
+  })
+  if (state.drops.length !== before) bump()
+}
+
 export function tick(dt: number) {
   if (state.gameOver || state.enemies.length === 0) return
-  let dmg = 0
+  collect()
   for (const e of state.enemies) {
     if (!e.alive) continue
     const dx = player.x - e.x
     const dz = player.z - e.z
     const dist = Math.hypot(dx, dz) || 1
     if (dist > ATTACK_RANGE) {
+      e.cd = WINDUP
       const step = Math.min(dist - ATTACK_RANGE, e.speed * dt)
       let nx = e.x + (dx / dist) * step
       let nz = e.z + (dz / dist) * step
@@ -125,16 +163,19 @@ export function tick(dt: number) {
       e.x = nx; e.z = nz
     } else {
       e.cd -= dt
-      if (e.cd <= 0) { dmg += e.damage; e.cd = ATTACK_COOLDOWN }
+      if (e.cd > 0) continue
+      e.cd = ATTACK_COOLDOWN
+      state.health -= 1
+      sfx.hurt()
+      if (state.health <= 0) { state.health = 0; state.gameOver = true; sfx.death(); bump(); return }
+      bump()
     }
-  }
-  if (dmg > 0) {
-    state.health = Math.max(0, state.health - dmg)
-    if (state.health === 0) { state.gameOver = true; bump() }
   }
   if (!state.enemies.some((e) => e.alive)) {
     state.level += 1
+    state.health = state.level
     state.enemies = spawnWave(state.level)
+    sfx.level()
     bump()
   }
 }
@@ -142,27 +183,42 @@ export function tick(dt: number) {
 export function shoot(origin: [number, number, number], dir: [number, number, number]): number | null {
   if (state.gameOver) return null
   state.shotAt = performance.now()
+  sfx.shoot()
   let hit: Enemy | null = null
   let hitDist = Infinity
+  let head = false
   const flat = dir[0] * dir[0] + dir[2] * dir[2] || 1
   for (const e of state.enemies) {
     if (!e.alive) continue
     // an upright column the alien stands in: how far along the shot it is, how far wide, and at what height the shot passes
     const t = ((e.x - origin[0]) * dir[0] + (e.z - origin[2]) * dir[2]) / flat
     if (t < 0 || t >= hitDist) continue
-    if (Math.hypot(origin[0] + dir[0] * t - e.x, origin[2] + dir[2] * t - e.z) > e.hitRadius) continue
+    const wide = Math.hypot(origin[0] + dir[0] * t - e.x, origin[2] + dir[2] * t - e.z)
+    if (wide > e.hitRadius) continue
+    const size = ALIEN_SIZE * KIND_SCALE[e.kind]
     const up = origin[1] + dir[1] * t - alienY(e.x, e.z)
-    if (up < -1 || up > 1.8 * ALIEN_SIZE * KIND_SCALE[e.kind]) continue
+    if (up < -1 || up > 1.8 * size) continue
     hitDist = t; hit = e
+    head = wide < 0.3 * size && up > 1.05 * size && up < 1.5 * size
   }
-  if (hit) {
-    state.hitAt = state.shotAt
-    hit.hp -= 1
-    if (hit.hp <= 0) {
-      hit.alive = false
-      state.kills += 1
-      bump()
-    }
+  if (!hit) return null
+  if (head) { state.headAt = state.shotAt; sfx.head() }
+  damage(hit, head ? hit.hp : 1)
+  return hitDist
+}
+
+/** A swing at the nearest alien in reach and in front of you: two blows do the work of one shot. */
+export function melee(dirX: number, dirZ: number) {
+  if (state.gameOver) return
+  sfx.melee()
+  const flat = Math.hypot(dirX, dirZ) || 1
+  let hit: Enemy | null = null
+  let best = MELEE_RANGE
+  for (const e of state.enemies) {
+    if (!e.alive) continue
+    const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz)
+    if (d > best || (dx * dirX + dz * dirZ) / (d * flat || 1) < 0.4) continue
+    best = d; hit = e
   }
-  return hit ? hitDist : null
+  if (hit) damage(hit, 0.5)
 }
