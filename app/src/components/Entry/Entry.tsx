@@ -19,7 +19,7 @@ import { BASE, FLOOR_Y, LOGO_Z, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, ter
 const EntryFx = lazy(() => import('./EntryEffects'))
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
-/** The 3D opening needs WebGL and nothing else: the Watchdog below drops it if the frames turn out too slow. */
+/** The 3D opening needs WebGL and nothing else: the Watchdog below only lowers its quality when frames are slow. */
 function capable() {
   try {
     const cv = document.createElement('canvas')
@@ -312,7 +312,7 @@ export function Entry() {
           <Canvas
             flat
             frameloop="never"
-            dpr={mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
+            dpr={low ? 1 : mob ? [1, 1.5] : [1, Math.min(window.devicePixelRatio || 1, 2)]}
             gl={{ antialias: !fx, alpha: false, powerPreference: 'high-performance' }}
             camera={{ fov: 46, near: 0.5, far: 6000, position: [0, 9, 150] }}
             style={{ position: 'absolute', inset: 0 }}
@@ -320,7 +320,7 @@ export function Entry() {
             aria-hidden="true"
           >
             <Content m={m} low={low || mob} fx={fx} u={u} getP={getP} ui={ui} ready={() => setShown(true)} />
-            <Watchdog low={low} onSlow={() => setLow(true)} onDead={() => { setNav(false); setOk(false); entry.present = false }} />
+            <Watchdog onSlow={() => setLow(true)} />
             {live ? <Pace /> : null}
           </Canvas>
         ) : null}
@@ -367,20 +367,13 @@ function Pace() {
   return null
 }
 
-/** Drops the post-processing pass when frames stay slower than about 24fps; if it is still under about 14fps after that, gives the 3D up. */
-function Watchdog({ low, onSlow, onDead }: { low: boolean; onSlow: () => void; onDead: () => void }) {
-  const acc = useRef({ n: 0, t: 0, bad: 0 })
+/** Lowers the quality when frames stay slower than about 24fps. It never takes the scene away: the site always opens outside. */
+function Watchdog({ onSlow }: { onSlow: () => void }) {
+  const acc = useRef({ n: 0, t: 0 })
   useFrame((_, dt) => {
     if (dt > 0.25) return
     const a = acc.current; a.n++; a.t += dt
-    if (a.n >= 90) {
-      const avg = a.t / a.n
-      if (avg > 1 / 24) onSlow()
-      a.bad = low && avg > 1 / 14 ? a.bad + 1 : 0
-      if (a.bad >= 3) onDead()                       // about nine seconds of slideshow
-      a.n = 0; a.t = 0
-    }
+    if (a.n >= 90) { if (a.t / a.n > 1 / 24) onSlow(); a.n = 0; a.t = 0 }
   })
   return null
 }
-
