@@ -9,7 +9,7 @@
 <meta property="og:url" content="https://o87-portfolio.pages.dev/card/">
 <meta property="og:title" content="Odin · o87 — Imagine the possibilities">
 <meta property="og:description" content="541-623-0460 · truegleai@proton.me">
-<meta property="og:image" content="https://o87-portfolio.pages.dev/card/preview.jpg">
+<meta property="og:image" content="https://o87-portfolio.pages.dev/card/preview.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -19,28 +19,30 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:radial-gradient(900px 500px at 50% 0,#17123a,transparent 70%),#05070a;color:#f4f6ff;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 a{color:inherit;text-decoration:none}
+main{font-weight:700;text-transform:uppercase;letter-spacing:.14em}
+main button{font-family:inherit;font-weight:700;text-transform:inherit;letter-spacing:inherit}
 main{flex:1;width:100%;max-width:820px;margin:0 auto;padding:12px 14px 34px;text-align:center}
 .hero img{display:block;width:min(440px,92%);height:auto;aspect-ratio:2/1;object-fit:cover;margin:0 auto;-webkit-mask-image:radial-gradient(closest-side,#000 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 68%,transparent 100%)}
 .hero p{margin:-14px 0 22px;position:relative;letter-spacing:.34em;text-transform:uppercase;font-weight:700;font-size:clamp(13px,3.6vw,20px);background:linear-gradient(90deg,#35e6ff,#b58cff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card{border:1px solid rgba(120,160,255,.28);border-radius:22px;overflow:hidden;background:#0d1018;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 40px rgba(108,92,231,.18)}
-.scene{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative}
-.scene img{display:block;width:100%;height:auto;aspect-ratio:8/5}
+.scene{position:relative;width:100%;aspect-ratio:8/5;background:#05070a}
+.scene img,.scene iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.scene .btn{display:none}
+.scene.full{position:fixed;inset:0;height:100dvh;aspect-ratio:auto;z-index:50}
+.scene.full .btn{display:flex;position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1;background:rgba(5,7,10,.85);min-height:38px;white-space:nowrap}
+@media (max-width:600px){.scene{aspect-ratio:3/4}}
 .body{padding:20px 18px 22px}
-h1{font-size:34px;letter-spacing:.02em;line-height:1.1}
+h1{font-size:34px;line-height:1.1}
 .sub{color:#aab3cc;margin-top:4px}
-.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(150,170,255,.28);background:#151a27;color:inherit;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(150,170,255,.28);background:#151a27;color:inherit;font-size:15px;line-height:1.2;cursor:pointer}
 .btn:hover,.btn:focus-visible{border-color:#35e6ff;outline:none}
-.go{width:100%;margin-top:18px;border:0;background:linear-gradient(90deg,#35e6ff,#b58cff);color:#06121c;font-size:17px;font-weight:800}
+.go{width:100%;margin-top:18px;border:0;letter-spacing:.3em;background:linear-gradient(90deg,#35e6ff,#b58cff);color:#06121c;font-size:17px;font-weight:800}
 .grid{display:grid;gap:10px;margin-top:10px;grid-template-columns:1fr 1fr}
 .info{margin-top:16px;display:grid;gap:6px;font-size:17px;overflow-wrap:anywhere}
 .info a{color:#7fdcff}
 .share{margin-top:22px}
-.share h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#8b95b0}
+.share h2{font-size:12px;letter-spacing:.3em;color:#8b95b0}
 .share .grid{grid-template-columns:repeat(3,1fr)}
-.launch{position:fixed;inset:0;height:100dvh;z-index:50;background:#000;display:none}
-.launch.on{display:block}
-.launch iframe{width:100%;height:100%;border:0}
-.launch button{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1;background:rgba(5,7,10,.85);min-height:38px}
 /* the picture shown when the link is shared: the whole card on one 1200x630 sheet */
 .preview{min-height:0;width:1200px;height:630px;overflow:hidden}
 .preview main{max-width:none;height:630px;padding:22px 34px;display:grid;grid-template-columns:720px 1fr;grid-template-rows:170px 1fr;gap:6px 28px;align-items:center}
@@ -51,9 +53,10 @@ h1{font-size:34px;letter-spacing:.02em;line-height:1.1}
 .preview .scene{border-radius:18px;overflow:hidden;border:1px solid rgba(120,160,255,.4)}
 .preview .body{padding:0}
 .preview h1{font-size:64px}
+.preview .info,.preview .links{letter-spacing:.04em;text-align:center}
 .preview .info{font-size:25px;margin-top:22px;gap:12px}
 .preview .links{margin-top:22px;font-size:19px;color:#aab3cc;line-height:1.8}
-.preview .go,.preview .grid,.preview .share,.preview footer,.preview .launch{display:none}
+.preview .go,.preview .grid,.preview .share,.preview footer{display:none}
 .links{display:none}.preview .links{display:block}
 </style>
 </head>
@@ -64,7 +67,10 @@ h1{font-size:34px;letter-spacing:.02em;line-height:1.1}
     <p>Imagine the possibilities</p>
   </header>
   <section class="card">
-    <button type="button" class="scene" data-launch aria-label="Open the o87 site"><img src="exterior.jpg" width="1600" height="1000" alt="The o87 opening scene: the brick logo above a parked starship"></button>
+    <div class="scene">
+      <img src="exterior.jpg" width="1600" height="1000" alt="The o87 opening scene: the brick logo above a parked starship">
+      <button type="button" class="btn">✕ Back to card</button>
+    </div>
     <div class="body">
       <h1>Odin</h1>
       <p class="sub">o87 Enterprises</p>
@@ -73,7 +79,7 @@ h1{font-size:34px;letter-spacing:.02em;line-height:1.1}
         <a href="mailto:truegleai@proton.me">truegleai@proton.me</a>
       </div>
       <p class="links">o87-portfolio.pages.dev<br>facebook.com/o87Dev<br>github.com/o87enterprises-ai</p>
-      <button type="button" class="btn go" data-launch>Visit my site</button>
+      <button type="button" class="btn go">Fullscreen</button>
       <div class="grid">
         <a class="btn" href="tel:+15416230460">Call</a>
         <a class="btn" href="sms:+15416230460">Text me</a>
@@ -91,14 +97,6 @@ h1{font-size:34px;letter-spacing:.02em;line-height:1.1}
     </div>
   </section>
 </main>
-<div class="launch" role="dialog" aria-label="o87 site">
-  <button type="button" class="btn">✕ Back to card</button>
-</div>
-<!-- ============================================================
-  o87 OFFICIAL FOOTER  ·  v1  ·  drop-in, self-contained (no deps)
-  Paste just before </body>. Works on dark OR light sites.
-  Override look with CSS vars on .o87-footer (e.g. --o87-bg).
-============================================================ -->
 <footer class="o87-footer" role="contentinfo" aria-label="o87 site credits">
 <style>
 .o87-footer{--o87-bg:#05070a;--o87-fg:#c9d1e0;--o87-muted:#7f8aa3;--o87-cyan:#00d4ff;--o87-purple:#6c5ce7;
@@ -145,18 +143,17 @@ document.getElementById('copy').onclick = function () {
   var b = this
   navigator.clipboard.writeText(url).then(function () { b.textContent = 'Copied' }, function () { prompt('Copy this link', url) })
 }
-// the site opens full screen over the card; closing removes it, which also stops its sound and 3D
-var box = document.querySelector('.launch'), frame
-function close() { if (frame) frame.remove(); frame = null; box.classList.remove('on'); document.body.style.overflow = '' }
-document.querySelectorAll('[data-launch]').forEach(function (el) {
-  el.onclick = function () {
-    frame = document.createElement('iframe')
-    frame.src = '../'; frame.title = 'o87 site'; frame.allow = 'fullscreen; autoplay'
-    box.appendChild(frame); box.classList.add('on'); document.body.style.overflow = 'hidden'
-  }
-})
-box.querySelector('button').onclick = close
-addEventListener('keydown', function (e) { if (e.key === 'Escape') close() })
+// the live site sits over the still picture; fullscreen only restyles it, so it carries on where you are
+var scene = document.querySelector('.scene')
+if (location.search !== '?preview') {
+  var frame = document.createElement('iframe')
+  frame.src = '../'; frame.title = 'o87 live site'; frame.allow = 'fullscreen; autoplay'
+  scene.appendChild(frame)
+}
+function full(on) { scene.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : '' }
+document.querySelector('.go').onclick = function () { full(true) }
+scene.querySelector('.btn').onclick = function () { full(false) }
+addEventListener('keydown', function (e) { if (e.key === 'Escape') full(false) })
 </script>
 </body>
 </html>
