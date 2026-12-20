@@ -84,18 +84,19 @@ export async function teleportToOffer() {
   teleporting = true
   const red = prefersReduced(), i = WORKS.findIndex((w) => w.offer), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, red ? 0 : ms))
   const btn = document.querySelector('.entry__offer') as HTMLElement | null, beam = tp.beam
-  // "beam me up": a shimmering column of light forms round the sign, and only the sign dematerialises
+  // "beam me up": a cone of light comes down round the sign, the sign twinkles out, then the beam draws back up
   if (btn && beam) {
-    const r = btn.getBoundingClientRect(), w = Math.max(r.width * 1.1, 170), h = r.top + r.height / 2 + 60    // from the very top of the screen down to just below the sign
+    const r = btn.getBoundingClientRect(), w = Math.max(r.width * 1.6, 260), h = r.top + r.height / 2 + 60    // from the very top of the screen down to just below the sign
     Object.assign(beam.style, { left: r.left + r.width / 2 - w / 2 + 'px', top: '0px', width: w + 'px', height: h + 'px' })
     beam.classList.add('beam--on')
   }
   btn?.classList.add('entry__offer--beam')
-  await pause(1900)
-  beam?.classList.remove('beam--on')
-  await pause(350)
+  await pause(2400)                                        // the sign has twinkled out
+  beam?.classList.add('beam--retract')
+  await pause(1400)                                        // the beam has drawn back up
   await tpFade(1, red ? 0 : 800, '#02060d')                // the rest of the scene fades out...
   btn?.classList.remove('entry__offer--beam')
+  beam?.classList.remove('beam--on', 'beam--retract')
   const el = document.getElementById('bridge'), pin = el?.firstElementChild as HTMLElement | null
   if (el && pin) jumpToY(el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - pin.offsetHeight) * i / (WORKS.length - 1))
   setState({ idx: i, touched: true })

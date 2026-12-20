@@ -334,29 +334,35 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 .entry__offer{transition:opacity .55s ease,transform .55s ease,filter .55s ease}
 .entry__offer--gone{opacity:0;filter:blur(6px);pointer-events:none}
 .entry__offer--gone{transform:translateX(-50%) scale(.6)}
-/* transporter: a shimmering column of light around the sign while it dematerialises; the rest of the scene is left alone */
+/* transporter: a cone of light comes down over the sign, the sign twinkles out, and the cone draws back up */
 .beam{position:fixed;z-index:9990;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .beam--on{opacity:1}
 .beam i{position:absolute;display:block}
-.beam__col{inset:0;clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);transform:scaleY(0);transform-origin:50% 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);
-  background:linear-gradient(to bottom,rgba(240,250,255,.95),rgba(190,230,255,.7) 55%,rgba(130,200,255,.5));filter:blur(4px)}
+.beam__col{inset:0;clip-path:polygon(49% 0,51% 0,100% 93%,93% 96%,79% 98.6%,64% 99.7%,50% 100%,36% 99.7%,21% 98.6%,7% 96%,0 93%);transform:scaleY(0);transform-origin:50% 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);
+  background:linear-gradient(to right,transparent,rgba(255,255,255,.28) 50%,transparent),linear-gradient(to bottom,rgba(240,250,255,.95),rgba(180,225,255,.42) 55%,rgba(110,190,255,.2))}
 .beam--on .beam__col{transform:scaleY(1);animation:beamshim .35s ease-in-out infinite alternate .7s}
-.beam__sparks{inset:0 8%;
-  background:radial-gradient(2.5px 2.5px at 15% 90%,#fff,transparent),radial-gradient(2px 2px at 62% 70%,#ffe9a8,transparent),radial-gradient(3px 3px at 40% 50%,#fff,transparent),radial-gradient(2px 2px at 85% 30%,#bfe6ff,transparent),radial-gradient(2px 2px at 25% 15%,#fff,transparent),radial-gradient(2.5px 2.5px at 72% 92%,#fff,transparent),radial-gradient(2px 2px at 50% 8%,#ffe9a8,transparent);
+.beam__sparks{inset:0;clip-path:polygon(49% 0,51% 0,100% 93%,0 93%);
+  background:radial-gradient(2.5px 2.5px at 40% 90%,#fff,transparent),radial-gradient(2px 2px at 62% 70%,#ffe9a8,transparent),radial-gradient(3px 3px at 46% 50%,#fff,transparent),radial-gradient(2px 2px at 70% 85%,#bfe6ff,transparent),radial-gradient(2px 2px at 30% 75%,#fff,transparent),radial-gradient(2.5px 2.5px at 55% 32%,#fff,transparent),radial-gradient(2px 2px at 50% 12%,#ffe9a8,transparent);
   background-size:100% 60%;animation:beamrise .9s linear infinite,beamtwinkle .25s steps(2) infinite}
-.beam__pool{left:-10%;right:-10%;bottom:-8%;height:22%;border-radius:50%;background:radial-gradient(ellipse,rgba(200,240,255,.9),rgba(80,170,255,.4) 55%,transparent 75%);filter:blur(3px)}
-@keyframes beamrise{from{background-position:0 0}to{background-position:0 -60%}}
-@keyframes beamtwinkle{0%{opacity:.55}100%{opacity:1}}
-@keyframes beamshim{from{opacity:.75}to{opacity:1}}
-/* the sign itself: it shimmers, glows white, then dissolves away from the top down */
-.entry__offer--beam{animation:signbeam 1.7s ease-in forwards;pointer-events:none}
-@keyframes signbeam{
-  0%{filter:brightness(1);opacity:1;clip-path:inset(0 0 0 0)}
-  15%{filter:brightness(1.6) saturate(.6);opacity:.5}
-  28%{filter:brightness(2.4) saturate(.3);opacity:1}
-  42%{filter:brightness(2) saturate(.4);opacity:.45}
-  56%{filter:brightness(3) saturate(.2);opacity:.95;clip-path:inset(0 0 0 0)}
-  100%{filter:brightness(4) blur(2px);opacity:0;clip-path:inset(100% 0 0 0)}}
+.beam__pool{left:0;right:0;bottom:-4%;height:16%;border-radius:50%;background:radial-gradient(ellipse,rgba(200,240,255,.9),rgba(80,170,255,.4) 55%,transparent 75%);filter:blur(3px);transition:opacity .5s ease,transform .5s ease}
+.beam--retract .beam__pool{opacity:0;transform:scale(.2);transition-delay:.6s}
+.beam--retract .beam__col,.beam--retract .beam__sparks{transform:scaleY(0);transform-origin:50% 0;transition:transform 1.3s cubic-bezier(.6,0,.7,.4);animation:none}
+.beam__sparks{transition:transform .7s ease}
+/* the sign itself: it flickers and sparkles, smaller each time, until it is gone */
+.entry__offer--beam{animation:signtwinkle 1.7s linear .6s forwards;pointer-events:none}
+.entry__offer--beam::before,.entry__offer--beam::after{content:'\2726';position:absolute;top:-14px;left:-8px;color:#fff;font-size:24px;text-shadow:0 0 10px #bfe6ff;animation:beamtwinkle .2s steps(2) infinite}
+.entry__offer--beam::after{top:auto;bottom:-14px;left:auto;right:-6px;font-size:18px;color:#ffe9a8;animation-delay:.1s}
+@keyframes signtwinkle{
+  0%{opacity:1;filter:brightness(1);transform:translateX(-50%) scale(1)}
+  12%{opacity:.25;filter:brightness(2)}
+  22%{opacity:1;filter:brightness(2.8)}
+  36%{opacity:.15;transform:translateX(-50%) scale(.95)}
+  47%{opacity:1;filter:brightness(3.5) drop-shadow(0 0 14px #fff)}
+  60%{opacity:.1;transform:translateX(-50%) scale(.82)}
+  72%{opacity:.9;filter:brightness(4) drop-shadow(0 0 18px #fff)}
+  84%{opacity:.1;transform:translateX(-50%) scale(.55)}
+  91%{opacity:.8;filter:brightness(5) drop-shadow(0 0 20px #fff)}
+  100%{opacity:0;filter:brightness(6);transform:translateX(-50%) scale(0)}}
 @media (prefers-reduced-motion:reduce){.beam__col,.beam--on .beam__col,.beam__sparks,.entry__offer--beam{animation:none;transition:none}.entry__offer--beam{opacity:0}}.tpveil{position:fixed;inset:0;z-index:9999;background:#eafcff;opacity:0;pointer-events:none}
 @keyframes entrybob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media (max-width:720px){.entry{height:460vh;height:460svh}.entry__hint{bottom:max(64px,calc(env(safe-area-inset-bottom) + 50px))}}
