@@ -333,7 +333,7 @@ export function Entry() {
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, F melee, click a project on the wall · Esc exit'}</div> : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, F melee, G grenade, click a project on the wall · Esc exit'}</div> : null}
         {nav && isCoarse() ? <NavPad /> : null}
         {nav ? <LeverButton /> : null}
       </div>
