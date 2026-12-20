@@ -42,7 +42,7 @@ type Ui = { hint: HTMLElement | null; nav: HTMLElement | null }
 const ROAM = { cx: 0, cz: -60, r: 430, eye: 9, speed: 38 }
 
 /**
- * The camera. Scrolling is the throttle: the camera flies from a low shot of the brick o87 logo, through the lower loop of
+ * The camera. Scrolling is the throttle: the camera flies from a low shot of the brick o87 logo, under
  * the 8 and up the ramp into the saucer parked behind it. The mouse (or a sideways drag) turns the view the whole way.
  */
 function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; getP: () => number; ui: Ui; u: { uTime: { value: number } }; ready: () => void }) {
@@ -59,14 +59,15 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const fov0 = THREE.MathUtils.lerp(46, 60, tall)
     const half = Math.tan((fov0 * Math.PI) / 360) * aspect
     const d0 = Math.max(clamp(W / f / 2 / half, 120, 340), SAUCER.cz + (SAUCER.R * 1.08) / half)
-    const hy = m.holeY, cx = (m.minX + m.maxX) / 2          // the logo's own centre, left of the hole
+    const cx = (m.minX + m.maxX) / 2                        // the logo's own centre
     const legs = rampY(PILOT.z) + 9 * PILOT.s                // between the pilot's legs, under the hips
     const y0 = THREE.MathUtils.lerp(16, 30, tall)            // low, so the floating logo stands against the sky
+    const up = (t: number) => THREE.MathUtils.lerp(y0, legs - 1, t)   // one steady climb from the opening shot to the ramp, under the logo
     const key: { p: number; v: THREE.Vector3 }[] = [
       { p: 0.0, v: new THREE.Vector3(cx, y0, d0 + LOGO_Z) },
-      { p: 0.27, v: new THREE.Vector3(cx * 0.35, 20, Math.min(d0 * 0.3, 70) + LOGO_Z) },
-      { p: 0.4, v: new THREE.Vector3(0, hy - 0.8, 12 + LOGO_Z) },
-      { p: 0.47, v: new THREE.Vector3(0, hy, -1.5 + LOGO_Z) },
+      { p: 0.27, v: new THREE.Vector3(cx * 0.35, up(0.35), Math.min(d0 * 0.3, 70) + LOGO_Z) },
+      { p: 0.4, v: new THREE.Vector3(0, up(0.65), 12 + LOGO_Z) },
+      { p: 0.47, v: new THREE.Vector3(0, up(0.8), -1.5 + LOGO_Z) },
       { p: 0.55, v: new THREE.Vector3(0, legs - 1, -12) },
       { p: 0.62, v: new THREE.Vector3(0, legs, PILOT.z) },
       { p: 0.68, v: new THREE.Vector3(0, FLOOR_Y + 2, -34) },
@@ -82,7 +83,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       for (let i = 1; i < key.length; i++) if (p <= key[i].p) return THREE.MathUtils.lerp(us[i - 1], us[i], (p - key[i - 1].p) / (key[i].p - key[i - 1].p))
       return 1
     }
-    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 - 0.45 * BASE + 4 * tall, LOGO_Z), holeC: new THREE.Vector3(0, hy, -1.5 + LOGO_Z), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
+    return { curve, mapP, fov0, tall, hallLook: hallPose(aspect).look, logoC: new THREE.Vector3(cx, (BASE + m.maxY) / 2 - 0.45 * BASE + 4 * tall, LOGO_Z), pilotC: new THREE.Vector3(0, legs + 4, PILOT.z - 10), doorC: new THREE.Vector3(0, FLOOR_Y + 9, -75) }
   }, [m, aspect])
 
   // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
@@ -193,8 +194,8 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const uu = path.mapP(p)
     path.curve.getPointAt(uu, pos)
     path.curve.getTangentAt(Math.min(uu, 0.999), ahead).multiplyScalar(40).add(pos)
-    tgt.copy(path.logoC).lerp(path.holeC, smoothstep(0.04, 0.38, p)).lerp(path.pilotC, smoothstep(0.44, 0.54, p)).lerp(path.doorC, smoothstep(0.63, 0.7, p)).lerp(ahead, smoothstep(0.72, 0.83, p)).lerp(path.hallLook, smoothstep(0.9, 1, p))
-    const free = 1 - 0.85 * smoothstep(0.3, 0.4, p) * (1 - smoothstep(0.66, 0.72, p))     // keep clear of the logo hole and the pilot's legs
+    tgt.copy(path.logoC).lerp(path.pilotC, smoothstep(0.08, 0.44, p)).lerp(path.doorC, smoothstep(0.63, 0.7, p)).lerp(ahead, smoothstep(0.72, 0.83, p)).lerp(path.hallLook, smoothstep(0.9, 1, p))
+    const free = 1 - 0.85 * smoothstep(0.3, 0.4, p) * (1 - smoothstep(0.66, 0.72, p))     // keep steady under the logo and between the pilot's legs
     const amp = THREE.MathUtils.lerp(5, 2.2, smoothstep(0, 0.3, p)) * free
     pos.x += look.x * amp; pos.y -= look.y * amp * 0.5
     pos.y = Math.max(pos.y, terrain(pos.x, pos.z) + 2.5)
@@ -305,7 +306,7 @@ export function Entry() {
   if (!on || !ok) return null
   const fx = !mob && !modest && !low
   return (
-    <section className={'entry' + (nav ? ' entry--nav' : '')} id="entry" ref={sec} aria-label="Opening scene: scroll to fly through the o87 logo into the ship">
+    <section className={'entry' + (nav ? ' entry--nav' : '')} id="entry" ref={sec} aria-label="Opening scene: scroll to fly under the o87 logo into the ship">
       <div className="entry__pin">
         {m ? (
           <Canvas
