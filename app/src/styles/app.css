@@ -323,6 +323,7 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 .entry--leaving .entry__pin{opacity:0;transform:scale(1.12);filter:blur(6px);pointer-events:none}
 .music{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(96px + env(safe-area-inset-top));z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 @media (max-width:720px){.music{top:calc(134px + env(safe-area-inset-top))}}
+.music__row{display:flex;gap:8px}
 .music__btn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(77,255,157,.7);background:rgba(2,20,31,.72);color:#4dff9d;font:600 20px/1 var(--mono);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 0 14px rgba(77,255,157,.3)}
 .music--on .music__btn{animation:musicpulse 1.6s ease-in-out infinite}
 @keyframes musicpulse{0%,100%{box-shadow:0 0 10px rgba(77,255,157,.3)}50%{box-shadow:0 0 22px rgba(77,255,157,.8)}}
