@@ -16,11 +16,11 @@ export type Enemy = {
   cd: number
 }
 
-export type Drop = { id: number; type: 'nuke' | 'insta'; x: number; z: number; until: number }
+export type Drop = { id: number; type: 'nuke' | 'insta' | 'auto' | 'grenade'; x: number; z: number; until: number }
 
 export type InvasionState = {
   level: number
-  health: number        // hits you can still take: starts each level equal to the level
+  health: number        // hits you can still take: refilled to livesFor(level) each level
   kills: number
   enemies: Enemy[]
   gameOver: boolean
@@ -30,14 +30,25 @@ export type InvasionState = {
   instaUntil: number
   nukeAt: number
   headAt: number
+  hurtAt: number
+  autoUntil: number
+  grenades: number
+  thrown: Grenade[]
 }
+
+export type Grenade = { id: number; from: [number, number, number]; x: number; z: number; at: number; boomed?: boolean }
 
 const ATTACK_RANGE = 5
 const ATTACK_COOLDOWN = 0.9
-const WINDUP = 0.6            // an alien that has just reached you takes this long to strike
+const MERCY_MS = 800          // after a hit you cannot be hit again for this long, so a crowd does not take every life at once
 export const MELEE_RANGE = 10
-const INSTA_MS = 15000, DROP_MS = 20000, DROP_CHANCE = 0.15, PICKUP_RANGE = 7
+const INSTA_MS = 15000, DROP_MS = 20000, DROP_CHANCE = 0.2, PICKUP_RANGE = 7
+const AUTO_MS = 30000
+export const FUSE_MS = 900
+export const BLAST = 25
 const CZ = SAUCER.cz
+/** Hits it takes to kill you: 1 and 2 on the first two levels, 3 up to level 9, then one more every ten levels. */
+export const livesFor = (level: number) => level < 3 ? level : 3 + Math.floor(level / 10)
 /** How much bigger than the model an alien is: about the player's own height. */
 export const ALIEN_SIZE = 6
 export const KIND_SCALE: Record<EnemyKind, number> = { grunt: 1, runner: 0.85, brute: 1.4 }
@@ -64,7 +75,7 @@ function makeEnemy(level: number, frontOnly: boolean): Enemy {
     kind, x, z, hp: level,
     speed: base + (level - 1) * 1.8,
     hitRadius: 0.55 * ALIEN_SIZE * KIND_SCALE[kind],
-    alive: true, cd: WINDUP,
+    alive: true, cd: 0,
   }
 }
 
@@ -78,7 +89,7 @@ function spawnWave(level: number): Enemy[] {
 
 const fresh = (enemies: Enemy[]): InvasionState => ({
   level: 1, health: 1, kills: 0, enemies, gameOver: false,
-  shotAt: 0, hitAt: 0, drops: [], instaUntil: 0, nukeAt: 0, headAt: 0,
+  shotAt: 0, hitAt: 0, drops: [], instaUntil: 0, nukeAt: 0, headAt: 0, hurtAt: -1e9, autoUntil: 0, grenades: 0, thrown: [],
 })
 let state = fresh([])
 
@@ -109,7 +120,7 @@ function kill(e: Enemy, mayDrop: boolean) {
   state.kills += 1
   sfx.kill()
   if (mayDrop && Math.random() < DROP_CHANCE) {
-    state.drops.push({ id: nextId++, type: Math.random() < 0.5 ? 'nuke' : 'insta', x: e.x, z: e.z, until: performance.now() + DROP_MS })
+    state.drops.push({ id: nextId++, type: (['nuke', 'insta', 'auto', 'grenade'] as const)[Math.floor(Math.random() * 4)], x: e.x, z: e.z, until: performance.now() + DROP_MS })
     sfx.drop()
   }
   bump()
@@ -131,6 +142,8 @@ function collect() {
     if (Math.hypot(player.x - d.x, player.z - d.z) > PICKUP_RANGE) return true
     sfx.pickup()
     if (d.type === 'insta') state.instaUntil = now + INSTA_MS
+    else if (d.type === 'auto') state.autoUntil = now + AUTO_MS
+    else if (d.type === 'grenade') state.grenades += 3
     else {
       state.nukeAt = now
       sfx.nuke()
@@ -141,16 +154,42 @@ function collect() {
   if (state.drops.length !== before) bump()
 }
 
+/** A grenade lands where you aim (10 to 60 away) and goes off a moment later. */
+export function throwGrenade(from: [number, number, number], dir: [number, number, number]) {
+  if (state.gameOver || state.grenades <= 0) return
+  state.grenades -= 1
+  const flat = Math.hypot(dir[0], dir[2]) || 1
+  const drop = from[1] - alienY(from[0], from[2])
+  const reach = dir[1] < -0.02 ? Math.min(60, Math.max(10, (drop / -dir[1]) * flat)) : 45
+  state.thrown.push({ id: nextId++, from, x: from[0] + (dir[0] / flat) * reach, z: from[2] + (dir[2] / flat) * reach, at: performance.now() })
+  sfx.melee()
+  bump()
+}
+
+function explode() {
+  const now = performance.now()
+  for (const g of state.thrown) {
+    if (g.boomed || now - g.at < FUSE_MS) continue
+    g.boomed = true
+    sfx.boom()
+    for (const e of state.enemies) if (e.alive && Math.hypot(e.x - g.x, e.z - g.z) <= BLAST) kill(e, true)
+  }
+  const before = state.thrown.length
+  state.thrown = state.thrown.filter((g) => now - g.at < FUSE_MS + 400)      // kept a moment for the fireball
+  if (state.thrown.length !== before) bump()
+}
+
 export function tick(dt: number) {
   if (state.gameOver || state.enemies.length === 0) return
   collect()
+  explode()
   for (const e of state.enemies) {
     if (!e.alive) continue
     const dx = player.x - e.x
     const dz = player.z - e.z
     const dist = Math.hypot(dx, dz) || 1
     if (dist > ATTACK_RANGE) {
-      e.cd = WINDUP
+      e.cd = 0
       const step = Math.min(dist - ATTACK_RANGE, e.speed * dt)
       let nx = e.x + (dx / dist) * step
       let nz = e.z + (dz / dist) * step
@@ -162,9 +201,11 @@ export function tick(dt: number) {
       }
       e.x = nx; e.z = nz
     } else {
-      e.cd -= dt
-      if (e.cd > 0) continue
+      e.cd -= dt                           // 0 on arrival: touching you is the hit
+      const now = performance.now()
+      if (e.cd > 0 || now - state.hurtAt < MERCY_MS) continue
       e.cd = ATTACK_COOLDOWN
+      state.hurtAt = now
       state.health -= 1
       sfx.hurt()
       if (state.health <= 0) { state.health = 0; state.gameOver = true; sfx.death(); bump(); return }
@@ -173,7 +214,7 @@ export function tick(dt: number) {
   }
   if (!state.enemies.some((e) => e.alive)) {
     state.level += 1
-    state.health = state.level
+    state.health = livesFor(state.level)
     state.enemies = spawnWave(state.level)
     sfx.level()
     bump()

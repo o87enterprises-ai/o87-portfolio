@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isCoarse } from '../../config'
-import { getInvasion, resetInvasion } from '../../lib/invasion'
+import { getInvasion, livesFor, resetInvasion } from '../../lib/invasion'
 import { restartScene } from '../../lib/scroll'
 import { Leaderboard } from './Leaderboard'
 import { setState } from '../../lib/store'
@@ -19,19 +19,14 @@ export function InvasionHud() {
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [])
-  // the touch trigger: one shot on press, a steady stream while held
-  const held = useRef(0)
-  const stop = () => clearInterval(held.current)
-  const start = () => {
-    stop()
-    const fire = () => window.dispatchEvent(new Event('o87:fire'))
-    fire(); held.current = window.setInterval(fire, 220)
-  }
-  useEffect(() => stop, [])
+  const pull = (down: boolean) => window.dispatchEvent(new CustomEvent('o87:trigger', { detail: down }))
   const touch = isCoarse()
   const s = getInvasion()
   const now = performance.now()
   const insta = Math.ceil((s.instaUntil - now) / 1000)
+  const auto = Math.ceil((s.autoUntil - now) / 1000)
+  const lives = livesFor(s.level)
+  const calls = [insta > 0 && `INSTANT KILL ${insta}`, auto > 0 && `AUTOMATIC ${auto}`].filter(Boolean)
   return (
     <div className="inv-hud">
       <div className={'inv-crosshair' + (performance.now() - s.hitAt < 160 ? ' inv-crosshair--hit' : performance.now() - s.shotAt < 90 ? ' inv-crosshair--fire' : '')} aria-hidden>
@@ -39,24 +34,29 @@ export function InvasionHud() {
         <span className="inv-ch-v" />
       </div>
       <div className="inv-health">
-        <div className="inv-health-fill" style={{ width: `${(s.health / s.level) * 100}%` }} />
-        <span className="inv-health-label">HITS LEFT {s.health} / {s.level}</span>
+        <div className="inv-health-fill" style={{ width: `${(s.health / lives) * 100}%` }} />
+        <span className="inv-health-label">HITS LEFT {s.health} / {lives}</span>
       </div>
       {now - s.nukeAt < 500 && <div className="inv-nuke" style={{ opacity: 1 - (now - s.nukeAt) / 500 }} />}
-      {!s.gameOver && (insta > 0 || now - s.headAt < 700) && (
-        <div className="inv-call">{insta > 0 ? `INSTANT KILL ${insta}` : 'HEADSHOT'}</div>
+      {now - s.hurtAt < 450 && <div className="inv-hurt" style={{ opacity: 1 - (now - s.hurtAt) / 450 }} />}
+      {!s.gameOver && (calls.length > 0 || now - s.headAt < 700) && (
+        <div className="inv-call">{calls.length > 0 ? calls.join(' · ') : 'HEADSHOT'}</div>
       )}
       <div className="inv-stats">
         <span>LEVEL {s.level}</span>
         <span>KILLS {s.kills}</span>
-        {touch ? null : <span>SPACE FIRE · F MELEE</span>}
+        {s.grenades > 0 && <span>GRENADES {s.grenades}</span>}
+        {touch ? null : <span>SPACE FIRE · F MELEE · G GRENADE</span>}
       </div>
       {touch && !s.gameOver && (
-        <button type="button" className="inv-fire" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); start() }}
-          onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onContextMenu={(e) => e.preventDefault()}>FIRE</button>
+        <button type="button" className="inv-fire" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pull(true) }}
+          onPointerUp={() => pull(false)} onPointerCancel={() => pull(false)} onLostPointerCapture={() => pull(false)} onContextMenu={(e) => e.preventDefault()}>FIRE</button>
       )}
       {touch && !s.gameOver && (
         <button type="button" className="inv-melee" onPointerDown={() => window.dispatchEvent(new Event('o87:melee'))} onContextMenu={(e) => e.preventDefault()}>MELEE</button>
+      )}
+      {touch && !s.gameOver && s.grenades > 0 && (
+        <button type="button" className="inv-nade" onPointerDown={() => window.dispatchEvent(new Event('o87:grenade'))} onContextMenu={(e) => e.preventDefault()}>NADE {s.grenades}</button>
       )}
       {s.gameOver && (
         <div className="inv-gameover">
