@@ -40,11 +40,11 @@ function browse(t: number) {
   } catch { /* another origin: just look */ }
 }
 
-/** The tour always opens on Natural Beauty, then visits the rest in the order of the target rail. */
-const FIRST_STOP = 'Natural Beauty'
+/** The tour's order: Natural Beauty, Truegle, the client projects (Bo Wimbley first), the subscription services, then everything else in the order of the target rail. */
+const TOUR_FIRST = ['Natural Beauty', 'Truegle', 'Bo Wimbley', 'AddieBear Realty', 'NW Siding', 'Willamette Valley Outfitters', 'Optimo Prim3', 'GenieList', "Clip'd", 'Aura']
 const tourOrder = () => {
-  const all = WORKS.map((_, i) => i), f = WORKS.findIndex((w) => w.title === FIRST_STOP)
-  return f < 0 ? all : [f, ...all.filter((i) => i !== f)]
+  const lead = TOUR_FIRST.map((t) => WORKS.findIndex((w) => w.title === t)).filter((i) => i >= 0)
+  return [...lead, ...WORKS.map((_, i) => i).filter((i) => !lead.includes(i))]
 }
 
 /** Each project carries a small helper (o87-tour-agent.js). Browsers will not let this page scroll or click inside another
@@ -92,9 +92,9 @@ export async function startTour() {
   document.addEventListener('keydown', stop, true)
   try {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
-    // establishing shot: back to the very start of the scene, the camera tipping up to the sky for a held beat, then the long push-in
+    // back to the very start of the scene, a short beat on the logo, then the long push-in
     if (window.scrollY > 4) jumpToY(0)
-    await dwell(1800)
+    await dwell(1200)
     if (abort) return
     await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 3) * 1000)])   // the push-in, then a beat to settle
     entry.tour = false
