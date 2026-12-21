@@ -133,12 +133,22 @@
     await sleep(1200, id)                        // rest on the last screen
   }
 
+  /* pages that move on a scroll *gesture* rather than scrolling (a gated, step-by-step site): send a run of wheel ticks, like a visitor's thumb */
+  async function wheelTicks(id, o) {
+    var n = o.n || 4, every = o.every || 600
+    for (var k = 0; k < n && id === run; k++) {
+      window.dispatchEvent(new WheelEvent('wheel', { deltaY: o.delta || 120, bubbles: true, cancelable: true }))
+      await sleep(every, id)
+    }
+  }
+
   async function walk(id) {
     var cfg = window.O87_TOUR || {}
     var steps = cfg.steps && cfg.steps.length ? cfg.steps : [{ wait: 1200 }, { scroll: true }]
     for (var i = 0; i < steps.length && id === run; i++) {
       var s = steps[i]
       if (s.click) await press(s.click, id, s)
+      if (s.wheel) await wheelTicks(id, typeof s.wheel === 'object' ? s.wheel : {})
       if (s.scroll) await scrollAll(id, typeof s.scroll === 'object' ? s.scroll : {})
       if (s.wait) await sleep(s.wait, id)
       say('progress', { at: i + 1, of: steps.length })

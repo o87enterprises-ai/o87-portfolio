@@ -6,12 +6,13 @@ import { engage, leaveSite, pick, returnToBridge } from './flight'
 /** How much slower the tour's lock-on and jump run than normal: a slow, cinematic push-in. */
 const TOUR_PACE = 2.4
 /** The opening camera push-in (logo, under the saucer, into the cockpit). It used to take 1.1 s: now half the speed, on a smooth ramp. */
-const PUSH_IN_S = 2.2
-import { glideToId, scrollToId } from './scroll'
+const PUSH_IN_S = 7.5
+import { glideToId, jumpToY, restartScene } from './scroll'
+import { entry } from './entry'
 import { getState } from './store'
 
 /** Auto tour: from the bridge, visit every project that can be framed, look round it briefly, come back, go to the next. */
-let running = false, abort = false
+let running = false, abort = false, leaving = false
 const subs = new Set<() => void>()
 const emit = () => subs.forEach((f) => f())
 export const touring = () => running
@@ -82,16 +83,21 @@ export async function startTourWhenReady() {
 }
 
 /** Tells a page that framed the portfolio (the business card) that the tour has ended. */
-const tellParent = (type: string) => { try { if (window.parent !== window) window.parent.postMessage({ source: 'o87-portfolio', type }, location.origin) } catch { /* not ours */ } }
+const tellParent = (type: string, extra: object = {}) => { try { if (window.parent !== window) window.parent.postMessage({ source: 'o87-portfolio', type, ...extra }, location.origin) } catch { /* not ours */ } }
 
 export async function startTour() {
   if (running) return
-  running = true; abort = false; pace.k = TOUR_PACE; emit(); tellParent('tour-start')
-  const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') stopTour() }
+  running = true; abort = false; leaving = false; pace.k = TOUR_PACE; entry.tour = true; document.documentElement.classList.add('touring'); emit(); tellParent('tour-start')
+  const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') exitTour() }
   document.addEventListener('keydown', stop, true)
   try {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
+    // establishing shot: back to the very start of the scene, the camera tipping up to the sky for a held beat, then the long push-in
+    if (window.scrollY > 4) jumpToY(0)
+    await dwell(1800)
+    if (abort) return
     await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 3) * 1000)])   // the push-in, then a beat to settle
+    entry.tour = false
     await wait(700)
     for (const i of tourOrder()) {
       if (abort) break
@@ -113,8 +119,14 @@ export async function startTour() {
   } finally {
     document.removeEventListener('keydown', stop, true)
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
-    running = false; abort = false; pace.k = 1; emit(); tellParent('tour-end')
+    const out = leaving
+    running = false; abort = false; leaving = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()
+    // the X: the tour ends and the visitor lands in the original site, opening scene, every button back, the game and walk mode a tap away
+    if (out) { document.documentElement.classList.add('card-free'); restartScene() }
+    tellParent('tour-end', { exit: out })
   }
 }
 
 export function stopTour() { abort = true }
+/** The tour's X: stop, then hand the visitor the normal site. */
+export function exitTour() { if (!running) return; leaving = true; abort = true }

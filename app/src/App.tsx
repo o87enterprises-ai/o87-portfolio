@@ -8,7 +8,7 @@ import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
 import { MusicPlayer } from './components/Hud/MusicPlayer'
 import { TourButton } from './components/Hud/TourButton'
-import { startTourWhenReady } from './lib/tour'
+import { exitTour, startTourWhenReady } from './lib/tour'
 import { TeleportVeil } from './components/Hud/TeleportVeil'
 import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
@@ -56,11 +56,17 @@ export default function App() {
   const phase = useStore((s) => s.phase)
   const idx = useStore((s) => s.idx)
   const root = useRef<HTMLElement | null>(null)
+  // framed by the business card (same address, /card/): the card's Tour button sits over the scene, so the site's own buttons stay out of the way until the visitor chooses to explore
+  useEffect(() => {
+    try { if (window.parent !== window && /^\/card(\/|$)/.test(window.parent.location.pathname)) document.documentElement.classList.add('in-card') } catch { /* not framed by the card */ }
+  }, [])
   // the business card (same address, /card/) frames this site and starts the tour from its Tour button
   useEffect(() => {
     const on = (e: MessageEvent) => {
-      if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'o87-card' || e.data.type !== 'tour') return
-      void startTourWhenReady()
+      if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'o87-card') return
+      if (e.data.type === 'tour') void startTourWhenReady()
+      else if (e.data.type === 'tour-stop') exitTour()
+      else if (e.data.type === 'chrome') document.documentElement.classList.toggle('card-free', !!e.data.show)   // the card's "explore it yourself": bring the buttons back
     }
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
