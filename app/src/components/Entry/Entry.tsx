@@ -49,7 +49,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
   const { camera, size } = useThree()
   const cam = camera as THREE.PerspectiveCamera
   const aspect = size.width / size.height
-  const look = useRef({ tx: 0, ty: 0, x: 0, y: 0, p: 0, first: true }).current
+  const look = useRef({ tx: 0, ty: 0, x: 0, y: 0, p: 0, tilt: 0, first: true }).current
 
   const path = useMemo(() => {
     const W = m.maxX - m.minX                                               // width of the logo in studs
@@ -201,6 +201,10 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     pos.y = Math.max(pos.y, terrain(pos.x, pos.z) + 2.5)
     cam.position.copy(pos); cam.lookAt(tgt)
     cam.rotateY(-look.x * 0.5); cam.rotateX(-look.y * 0.3)
+    // the tour's opening shot: the gimbal starts pointed up at the sky and, as the camera pushes forward, slowly pulls down onto the logo and the ship
+    look.tilt += ((entry.tour ? 1 : 0) - look.tilt) * (1 - Math.exp(-Math.min(dt, 0.1) * 1.1))
+    const skyUp = 0.78 * look.tilt * (1 - smoothstep(0.0, 0.42, p))
+    if (skyUp > 0.0005) cam.rotateX(skyUp)
     const t = state.clock.elapsedTime
     cam.rotateZ(Math.sin(t * 0.4) * 0.004); cam.rotateY(Math.sin(t * 0.27) * 0.004)
     const fov = THREE.MathUtils.lerp(path.fov0, 64, smoothstep(0.1, 0.5, p)) - 4 * smoothstep(0.6, 0.9, p) + 14 * path.tall * smoothstep(0.42, 0.52, p) * (1 - smoothstep(0.64, 0.72, p)) + 14 * path.tall * smoothstep(0.75, 0.95, p)

@@ -669,3 +669,16 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
 /* invasion: hit flash, grenade button */
 .inv-hurt { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,0,0,.35), rgba(200,0,0,.85)); }
 .inv-nade { position: absolute; right: max(30px, calc(env(safe-area-inset-right) + 30px)); bottom: max(224px, calc(env(safe-area-inset-bottom) + 214px)); width: 70px; height: 70px; border-radius: 50%; border: 3px solid #fff; background: rgba(230,120,10,.85); color: #fff; font: 700 12px/1 var(--mono); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Calm screen: while the business card's Tour button sits over the site, and during the tour itself, the site's own buttons and HUD
+   are hidden so the visitor sees one thing at a time. A visitor who goes straight to the site (or taps "explore it yourself" on the card) keeps every button. */
+html.in-card:not(.card-free) .nav,html.in-card:not(.card-free) .music,html.in-card:not(.card-free) .tourbtn,
+html.in-card:not(.card-free) .entry__offer,html.in-card:not(.card-free) .entry__skip,html.in-card:not(.card-free) .entry__nav,html.in-card:not(.card-free) .entry__hint,
+html.touring .nav,html.touring .music,html.touring .tourbtn,html.touring .entry__offer,html.touring .entry__skip,html.touring .entry__nav,html.touring .entry__hint,
+html.touring .viewer__bar .btn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+/* the buttons of the target display go for the tour; its read-out stays while a project is being chosen, then the whole display clears the moment one is selected */
+html.touring .rail,html.touring .step,html.touring .engage,html.touring .tape,html.touring .deck__foot{visibility:hidden!important;pointer-events:none!important}
+html.touring .hud:not(.hud--idle),html.touring .deck:not(.deck--idle){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
+/* the tour's one control: an X in the corner that ends the tour and opens the full site (opening scene, game, walk mode) */
+.tourx{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:9995;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(8,6,20,.55);color:#fff;font:400 20px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);display:grid;place-items:center;padding:0}
+.tourx:hover,.tourx:focus-visible{background:rgba(255,255,255,.2);outline:none}
