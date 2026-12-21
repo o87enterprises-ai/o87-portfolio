@@ -31,9 +31,29 @@ main{flex:1;width:100%;max-width:820px;margin:0 auto;padding:12px 14px 34px;text
 .scene.full{position:fixed;inset:0;height:100dvh;aspect-ratio:auto;z-index:50}
 .scene.full .btn{display:flex;position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1;background:rgba(5,7,10,.85);min-height:38px;white-space:nowrap}
 @media (max-width:600px){.scene{aspect-ratio:3/4}}
+/* the screen over the live site: a large Tour button that starts the guided flight */
+.tourgate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;
+  background:radial-gradient(closest-side at 50% 50%,rgba(5,7,10,.2),rgba(5,7,10,.72));transition:opacity .6s}
+.tourgate.gone{opacity:0;pointer-events:none}
+.tourgo{display:inline-flex;align-items:center;gap:14px;border:0;border-radius:999px;padding:clamp(16px,4vw,24px) clamp(28px,8vw,56px);cursor:pointer;
+  font-size:clamp(20px,5.4vw,32px);font-weight:800;letter-spacing:.4em;text-indent:.4em;color:#06121c;background:linear-gradient(90deg,#35e6ff,#b58cff);
+  box-shadow:0 0 0 0 rgba(53,230,255,.55),0 10px 40px rgba(0,0,0,.5);animation:tourpulse 2.4s ease-out infinite}
+.tourgo svg{width:.9em;height:.9em;fill:currentColor;flex:none}
+.tourgo:hover,.tourgo:focus-visible{outline:none;filter:brightness(1.12)}
+.tourgate small{font-size:clamp(11px,2.8vw,14px);color:#d6def5;letter-spacing:.28em}
+.tourfree{background:none;border:0;color:#aab3cc;font:inherit;font-size:13px;letter-spacing:.04em;text-transform:none;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:8px}
+.tourfree:hover,.tourfree:focus-visible{color:#fff;outline:none}
+.scene.full .btn{z-index:4}
+.preview .tourgate{display:none}
+@keyframes tourpulse{70%{box-shadow:0 0 0 26px rgba(53,230,255,0),0 10px 40px rgba(0,0,0,.5)}100%{box-shadow:0 0 0 0 rgba(53,230,255,0),0 10px 40px rgba(0,0,0,.5)}}
+@media (prefers-reduced-motion:reduce){.tourgo{animation:none}.tourgate{transition:none}}
 .body{padding:20px 18px 22px}
 h1{font-size:34px;line-height:1.1}
 .sub{color:#aab3cc;margin-top:4px}
+/* names are written the way they are spelled: Odin, o87 Enterprises */
+.body h1,.body .sub{text-transform:none}
+.body h1{letter-spacing:.03em}
+.body .sub{letter-spacing:.06em;font-weight:600}
 .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(150,170,255,.28);background:#151a27;color:inherit;font-size:15px;line-height:1.2;cursor:pointer}
 .btn:hover,.btn:focus-visible{border-color:#35e6ff;outline:none}
 .go{width:100%;margin-top:18px;border:0;letter-spacing:.3em;background:linear-gradient(90deg,#35e6ff,#b58cff);color:#06121c;font-size:17px;font-weight:800}
@@ -71,6 +91,11 @@ h1{font-size:34px;line-height:1.1}
     <div class="scene">
       <img src="exterior.jpg" width="1600" height="1000" alt="The o87 opening scene: the brick logo above a parked starship">
       <button type="button" class="btn">✕ Back to card</button>
+      <div class="tourgate" id="tourgate">
+        <button type="button" class="tourgo" id="tourgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Tour</span></button>
+        <small>Fly through every project</small>
+        <button type="button" class="tourfree" id="tourfree">or explore it yourself</button>
+      </div>
     </div>
     <div class="body">
       <h1>Odin</h1>
@@ -155,6 +180,25 @@ function full(on) { scene.classList.toggle('full', on); document.body.style.over
 document.querySelector('.go').onclick = function () { full(true) }
 scene.querySelector('.btn').onclick = function () { full(false) }
 addEventListener('keydown', function (e) { if (e.key === 'Escape') full(false) })
+
+// the Tour button over the live site: it asks the portfolio inside the frame to begin its guided flight.
+// The portfolio may still be starting up, so the ask is repeated until it answers.
+var gate = document.getElementById('tourgate'), askTimer = 0
+function askTour() {
+  var tries = 0
+  clearInterval(askTimer)
+  askTimer = setInterval(function () {
+    if (++tries > 24 || !frame || !frame.contentWindow) { clearInterval(askTimer); return }
+    frame.contentWindow.postMessage({ source: 'o87-card', type: 'tour' }, location.origin)
+  }, 500)
+}
+document.getElementById('tourgo').onclick = function () { gate.classList.add('gone'); askTour() }
+document.getElementById('tourfree').onclick = function () { gate.classList.add('gone') }
+addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || e.data.source !== 'o87-portfolio') return
+  if (e.data.type === 'tour-start') clearInterval(askTimer)
+  if (e.data.type === 'tour-end') { gate.querySelector('.tourgo span').textContent = 'Tour again'; gate.classList.remove('gone') }
+})
 </script>
 </body>
 </html>
