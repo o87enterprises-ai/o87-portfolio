@@ -120,8 +120,9 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
       b.visible = s > 0.01; b.scale.setScalar(Math.max(s, 0.001))
     })
     posts.current?.children.forEach((p, i) => { const s = shrink(i + 0.5); p.visible = s > 0.01; p.scale.setScalar(Math.max(s, 0.001)) })
-    pics.forEach((m, i) => { m.opacity = i === idx ? 1 - wv : 1 })
-    frameM.opacity = 1 - wv
+    // Once the front picture starts clearing it must stop writing depth, and once clear it must not draw at all: an invisible plane still hides the sky and warp behind it (the card cutout).
+    pics.forEach((m, i) => { const f = i === idx && wv > 0; m.opacity = i === idx ? 1 - wv : 1; m.depthWrite = !f; m.visible = !(f && wv > 0.99) })
+    frameM.opacity = 1 - wv; frameM.depthWrite = wv === 0; frameM.visible = wv < 0.99
   })
 
   const handlePull = () => {
