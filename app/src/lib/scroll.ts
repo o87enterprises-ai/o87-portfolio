@@ -47,6 +47,21 @@ export function scrollToId(id: string) {
   if (lenis) lenis.scrollTo(el, { duration: prefersReduced() ? 0 : 1.1, immediate: prefersReduced() })
   else el.scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth' })
 }
+/** A slow camera move to a section, as a promise that resolves when it has landed.
+ *  The opening scene's camera rides the page scroll, so this is also the push-in. The easing is a gimbal ramp: it leaves
+ *  at a crawl, reaches its top speed mid-way and settles in, with no hard start. Frame-rate independent (it follows the clock). */
+export const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2
+export function glideToId(id: string, seconds: number, easing: (t: number) => number = easeInOutSine): Promise<void> {
+  const el = document.getElementById(id)
+  if (!el) return Promise.resolve()
+  if (el.closest('[data-gate]')) {
+    document.querySelectorAll('[data-gate]').forEach((g) => g.removeAttribute('hidden'))
+    lenis?.resize()
+  }
+  const quick = prefersReduced()
+  if (!lenis) { el.scrollIntoView({ behavior: quick ? 'auto' : 'smooth' }); return new Promise((r) => setTimeout(r, quick ? 0 : seconds * 1000)) }
+  return new Promise((done) => { lenis!.scrollTo(el, { duration: quick ? 0 : seconds, easing, immediate: quick, force: true, onComplete: () => done() }) })
+}
 /** The header logo: rewind the whole opening scene and start again at the logo. */
 export function restartScene() {
   // walk mode locks page scrolling: leave it first (Esc is what the scene listens for), then rewind once it has let go

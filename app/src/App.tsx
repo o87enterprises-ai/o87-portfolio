@@ -8,6 +8,7 @@ import { FloatingNav } from './components/Nav/FloatingNav'
 import { AllProjects } from './components/Sections/AllProjects'
 import { MusicPlayer } from './components/Hud/MusicPlayer'
 import { TourButton } from './components/Hud/TourButton'
+import { startTourWhenReady } from './lib/tour'
 import { TeleportVeil } from './components/Hud/TeleportVeil'
 import { Prim3Offer } from './components/Sections/Prim3Offer'
 import { Scene } from './components/Viewport/Scene'
@@ -55,6 +56,15 @@ export default function App() {
   const phase = useStore((s) => s.phase)
   const idx = useStore((s) => s.idx)
   const root = useRef<HTMLElement | null>(null)
+  // the business card (same address, /card/) frames this site and starts the tour from its Tour button
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'o87-card' || e.data.type !== 'tour') return
+      void startTourWhenReady()
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
   useEffect(() => { document.body.dataset.phase = phase }, [phase])
   // back from a site that was opened in this tab (fresh load, or restored from the back/forward cache)
   useEffect(() => {

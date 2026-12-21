@@ -5,7 +5,9 @@ import { engage, leaveSite, pick, returnToBridge } from './flight'
 
 /** How much slower the tour's lock-on and jump run than normal: a slow, cinematic push-in. */
 const TOUR_PACE = 2.4
-import { scrollToId } from './scroll'
+/** The opening camera push-in (logo, under the saucer, into the cockpit). It used to take 1.1 s: now half the speed, on a smooth ramp. */
+const PUSH_IN_S = 2.2
+import { glideToId, scrollToId } from './scroll'
 import { getState } from './store'
 
 /** Auto tour: from the bridge, visit every project that can be framed, look round it briefly, come back, go to the next. */
@@ -37,15 +39,62 @@ function browse(t: number) {
   } catch { /* another origin: just look */ }
 }
 
+/** The tour always opens on Natural Beauty, then visits the rest in the order of the target rail. */
+const FIRST_STOP = 'Natural Beauty'
+const tourOrder = () => {
+  const all = WORKS.map((_, i) => i), f = WORKS.findIndex((w) => w.title === FIRST_STOP)
+  return f < 0 ? all : [f, ...all.filter((i) => i !== f)]
+}
+
+/** Each project carries a small helper (o87-tour-agent.js). Browsers will not let this page scroll or click inside another
+ *  site's frame, so the helper does it from within on our command: it scrolls the whole page, lets every animation play and
+ *  presses the buttons that carry the story on. Resolves true when the helper took the project and finished, false when
+ *  the project has no helper (the caller then falls back to a short look). */
+const MSG = 'o87-tour'
+async function drive(maxMs = 180000): Promise<boolean> {
+  const win = (document.querySelector('.viewer iframe') as HTMLIFrameElement | null)?.contentWindow
+  if (!win) return false
+  let answered = false, finished = false
+  const on = (e: MessageEvent) => {
+    if (e.source !== win || e.data?.source !== MSG) return
+    answered = true
+    if (e.data.type === 'done') finished = true
+  }
+  window.addEventListener('message', on)
+  try {
+    // the project may still be loading: ask until its helper answers (up to 6 s)
+    for (let t = 0; t < 6000 && !answered && !abort; t += 400) { win.postMessage({ source: MSG, type: 'start' }, '*'); await wait(400) }
+    if (!answered) return false
+    for (let t = 0; t < maxMs && !finished && !abort; t += 200) await wait(200)
+    if (!finished) win.postMessage({ source: MSG, type: 'stop' }, '*')
+    return true
+  } finally { window.removeEventListener('message', on) }
+}
+
+/** Starts the tour once the opening scene has drawn its first frame (or at once when there is no opening scene). */
+export async function startTourWhenReady() {
+  for (let t = 0; t < 20000; t += 200) {
+    const boot = document.querySelector('.entry__boot'), entry = document.querySelector('.entry')
+    if (!entry || boot?.classList.contains('off') || (t > 4000 && !boot)) break
+    await wait(200)
+  }
+  void startTour()
+}
+
+/** Tells a page that framed the portfolio (the business card) that the tour has ended. */
+const tellParent = (type: string) => { try { if (window.parent !== window) window.parent.postMessage({ source: 'o87-portfolio', type }, location.origin) } catch { /* not ours */ } }
+
 export async function startTour() {
   if (running) return
-  running = true; abort = false; pace.k = TOUR_PACE; emit()
+  running = true; abort = false; pace.k = TOUR_PACE; emit(); tellParent('tour-start')
   const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') stopTour() }
   document.addEventListener('keydown', stop, true)
   try {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
-    scrollToId('bridge'); await wait(1600)
-    for (let i = 0; i < WORKS.length && !abort; i++) {
+    await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 3) * 1000)])   // the push-in, then a beat to settle
+    await wait(700)
+    for (const i of tourOrder()) {
+      if (abort) break
       const w = WORKS[i]
       if (w.offer || w.off || w.embed === false) continue                     // those leave the page or have nothing to show
       if (!(await until(() => getState().phase === 'idle'))) break
@@ -56,7 +105,7 @@ export async function startTour() {
       if (abort || getState().idx !== i || cur.offer || cur.off || cur.embed === false) continue   // never launch something that would leave the page
       engage()
       if (!(await until(() => getState().phase === 'inside', 30000))) break
-      await dwell(6500, browse)
+      if (!(await drive())) await dwell(6500, browse)
       if (abort) break
       leaveSite(); await wait(900)
       returnToBridge(); await dwell(1500)
@@ -64,7 +113,7 @@ export async function startTour() {
   } finally {
     document.removeEventListener('keydown', stop, true)
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
-    running = false; abort = false; pace.k = 1; emit()
+    running = false; abort = false; pace.k = 1; emit(); tellParent('tour-end')
   }
 }
 
