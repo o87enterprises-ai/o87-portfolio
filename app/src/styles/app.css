@@ -689,3 +689,8 @@ html.touring .hud:not(.hud--idle),html.touring .deck:not(.deck--idle){opacity:0!
 .tourctl button:disabled{opacity:.35;cursor:default}
 .tourctl__v{min-width:3.4em;text-align:center;font:400 12px/1 var(--mono);letter-spacing:.06em;color:rgba(255,255,255,.9)}
 .tourctl__sep{width:1px;height:18px;background:rgba(255,255,255,.3)}
+.tourctl .tourctl__back{background:rgba(108,247,255,.9);color:#02121a;font-weight:700}
+.tourctl .tourctl__back:hover:not(:disabled),.tourctl .tourctl__back:focus-visible{background:#fff}
+/* full-screen toggle for the open project, bottom right, clear of the tour bar */
+.viewer__fs{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:9994;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(8,6,20,.6);color:#fff;font:400 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
+.viewer__fs:hover,.viewer__fs:focus-visible{background:rgba(255,255,255,.2);outline:none}

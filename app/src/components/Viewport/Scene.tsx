@@ -1,5 +1,5 @@
 import { Canvas, invalidate, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { COLORS, FOV, PLOT_MS, WARP_FOV, WARP_MS, isMobile, isModest, pace } from '../../config'
 import { WARP_COLORS, engage, flight, pick } from '../../lib/flight'
@@ -9,7 +9,7 @@ import { starPointFrag, starPointVert, streakFrag, streakVert } from '../../shad
 import { tunnelFrag, tunnelVert } from '../../shaders/wormhole'
 import { nebulaFrag, nebulaVert } from '../../shaders/nebula'
 import { hallFrag, worldVert } from '../../shaders/entry'
-import { buildHull } from '../Entry/Models'
+import { Ground, Sky, buildHull } from '../Entry/Models'
 import { BrickHull } from '../Entry/Bricks'
 import { BlackHole } from '../Entry/SkyBricks'
 import { FLOOR_Y, PAL, SAUCER } from '../Entry/world'
@@ -107,7 +107,7 @@ function Wormhole({ u }: { u: U }) {
 }
 
 /** The camera stands in the hall where the fly-in left it; runs the warp curve and opens the walls. */
-function Flight({ u, reduced, open, eng, win, fade }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number }; fade: { value: number } }) {
+function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number }; fade: { value: number }; ext: { value: number } }) {
   const { camera, gl, size, invalidate: inv } = useThree()
   const cam = camera as THREE.PerspectiveCamera
   const push = useRef(0), c4 = useMemo(() => new THREE.Vector3(), [])
@@ -149,6 +149,8 @@ function Flight({ u, reduced, open, eng, win, fade }: { u: U; reduced: boolean; 
     flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash; u.uGrow.value = grow
     const ease = (v: { value: number }, to: number) => { v.value = reduced ? 0 : s.phase === 'plotting' ? to : s.phase === 'idle' ? Math.max(0, v.value - dt * 1.5) : 1 }
     ease(eng, sstep(0.05, 0.55, p)); ease(open, sstep(0.35, 0.9, p)); ease(win, sstep(0.7, 1, p))
+    // what the opening walls show: the land the saucer stands on, seen out of its rear. The jump then pulls the view into the wormhole and the land is gone.
+    ext.value = reduced ? 0 : s.phase === 'plotting' ? (open.value > 0.02 ? 1 : 0) : s.phase === 'warping' ? 1 - sstep(0.3, 0.55, Math.min(1, t / (WARP_MS * pace.k))) : 0
     // the rest of the ship crumbles away as the jump stretches the view
     fade.value = reduced ? 0 : s.phase === 'warping' ? sstep(0.05, 0.6, Math.min(1, t / (WARP_MS * pace.k))) : s.phase === 'inside' || s.phase === 'arrived' ? 1 : s.phase === 'idle' ? Math.max(0, fade.value - dt * 1.5) : 0
     cam.position.copy(pose.pos); cam.position.z -= push.current * 62; cam.lookAt(pose.look)
@@ -207,6 +209,20 @@ function Walls({ u, open, fade, low }: { u: U; open: { value: number }; fade: { 
   )
 }
 
+/** The land and sky behind the saucer, as the opening scene shows them: seen out of the ship's rear when the walls open (the hall looks towards -z, away from the ramp and the logo). */
+function Exterior({ ext, low }: { ext: { value: number }; low: boolean }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame(() => { if (g.current) g.current.visible = ext.value > 0.01 })
+  return <group ref={g} visible={false}><Sky /><Ground low={low} /></group>
+}
+
+/** Deep space (nebula, galaxies, planets): switched off while the exterior is shown. */
+function Space({ ext, children }: { ext: { value: number }; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame(() => { if (g.current) g.current.visible = ext.value < 0.5 })
+  return <group ref={g}>{children}</group>
+}
+
 /** Drops to the light renderer when frames stay slower than ~24fps. */
 function Watchdog({ onSlow }: { onSlow: () => void }) {
   const acc = useRef({ n: 0, t: 0 })
@@ -221,7 +237,7 @@ function Watchdog({ onSlow }: { onSlow: () => void }) {
 
 function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onSlow: () => void }) {
   const u = useUniforms()
-  const open = useMemo(() => ({ value: 0 }), []), eng = useMemo(() => ({ value: 0 }), []), win = useMemo(() => ({ value: 0 }), []), fade = useMemo(() => ({ value: 0 }), [])
+  const ext = useMemo(() => ({ value: 0 }), []), open = useMemo(() => ({ value: 0 }), []), eng =useMemo(() => ({ value: 0 }), []), win = useMemo(() => ({ value: 0 }), []), fade = useMemo(() => ({ value: 0 }), [])
   const mob = isMobile(), modest = isModest()
   const count = mob || low ? 700 : modest ? 1100 : 1900
   // a click on a viewport: the front one engages; another one is turned to the front first
@@ -232,14 +248,14 @@ function Content({ low, reduced, onSlow }: { low: boolean; reduced: boolean; onS
   }
   return (
     <>
-      <Flight u={u} reduced={reduced} open={open} eng={eng} win={win} fade={fade} />
+      <Flight u={u} reduced={reduced} open={open} eng={eng} win={win} fade={fade} ext={ext} />
       <Walls u={u} open={open} fade={fade} low={mob || low} />
       <Hall u={u} low={mob || low} eng={eng} win={win} fade={fade} onPick={choose} />
       {!low ? <Watchdog onSlow={onSlow} /> : null}
-      <Nebula u={u} octaves={mob || low ? 2 : 4} />
+      <Space ext={ext}><Nebula u={u} octaves={mob || low ? 2 : 4} /></Space>
+      <Exterior ext={ext} low={mob || low} />
       <Wormhole u={u} />
-      <Galaxies u={u} />
-      <Planets u={u} octaves={mob || low ? 2 : 3} />
+      <Space ext={ext}><Galaxies u={u} /><Planets u={u} octaves={mob || low ? 2 : 3} /></Space>
       <Stars u={u} count={count} />
       {!reduced ? <Traffic u={u} /> : null}
       <Tunnel u={u} />
