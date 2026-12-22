@@ -135,6 +135,7 @@ function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: bool
     }
     // Lock-on: every viewport but the front one vanishes, the walls open to space, the front picture clears to a window.
     // Jump: the camera drifts towards that window; the warp starts inside it and widens until it is the whole view.
+    if (flight.snap) { flight.snap = false; push.current = 0; eng.value = 0; open.value = 0; win.value = 0; fade.value = 0; ext.value = 0 }   // a skip: straight back to the bridge at rest, no half-finished transition
     const t = now - flight.phaseAt
     let warp = 0, flash = 0, grow = 0, look = 0                       // look: the roller-coaster glances of the auto tour
     const p = Math.min(1, t / (PLOT_MS * pace.k))
