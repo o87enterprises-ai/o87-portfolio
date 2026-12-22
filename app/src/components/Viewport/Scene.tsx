@@ -29,7 +29,7 @@ const WHITE = new THREE.Color(1, 1, 1)
 
 /** Shared uniforms, updated once per frame. */
 function useUniforms() {
-  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0.3, 0.3) }, uGrow: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) },
+  return useMemo(() => ({ uTime: { value: 0 }, uWarp: { value: 0 }, uFlash: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0.3, 0.3) }, uGrow: { value: 0 }, uHole: { value: new THREE.Vector2(0.5, 0.5) }, uPull: { value: 0 }, uPx: { value: 1 }, uFwd: { value: new THREE.Vector3(0, 0, -1) },
     uColA: { value: new THREE.Color() }, uColB: { value: new THREE.Color() }, uColC: { value: new THREE.Color() } }), [])
 }
 type U = ReturnType<typeof useUniforms>
@@ -96,11 +96,12 @@ function Tunnel({ u }: { u: U }) {
 }
 
 /** The black hole, seen through the front viewport once it clears; when the jump starts the ship dives into it and the tunnel opens inside. */
+const holeAt = (grow: number, out: THREE.Vector3) => { const e = (Math.min(1, grow / 3)) ** 2; return out.set(0, 80 - 30 * e, THREE.MathUtils.lerp(-1250, -420, e)) }
 function Wormhole({ u }: { u: U }) {
   const g = useRef<THREE.Group>(null)
   useFrame(() => {
     const k = Math.min(1, u.uGrow.value / 3), e = k * k
-    g.current?.position.set(0, 80 - 30 * e, THREE.MathUtils.lerp(-1250, -420, e))
+    if (g.current) holeAt(u.uGrow.value, g.current.position)
     g.current?.scale.setScalar(THREE.MathUtils.lerp(0.95, 3, e))
   })
   return <group ref={g}><BlackHole /></group>
@@ -110,7 +111,7 @@ function Wormhole({ u }: { u: U }) {
 function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: boolean; open: { value: number }; eng: { value: number }; win: { value: number }; fade: { value: number }; ext: { value: number } }) {
   const { camera, gl, size, invalidate: inv } = useThree()
   const cam = camera as THREE.PerspectiveCamera
-  const push = useRef(0), c4 = useMemo(() => new THREE.Vector3(), [])
+  const push = useRef(0), lock = useRef(0), c4 = useMemo(() => new THREE.Vector3(), []), hv = useMemo(() => new THREE.Vector3(), []), hn = useMemo(() => new THREE.Vector3(), []), dl = useMemo(() => new THREE.Vector3(), []), dh = useMemo(() => new THREE.Vector3(), [])
   const idx = useStore((s) => s.idx)
   const phase = useStore((s) => s.phase)
   const shownColor = useRef(-1)
@@ -135,18 +136,21 @@ function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: bool
     }
     // Lock-on: every viewport but the front one vanishes, the walls open to space, the front picture clears to a window.
     // Jump: the camera drifts towards that window; the warp starts inside it and widens until it is the whole view.
-    if (flight.snap) { flight.snap = false; push.current = 0; eng.value = 0; open.value = 0; win.value = 0; fade.value = 0; ext.value = 0 }   // a skip: straight back to the bridge at rest, no half-finished transition
+    if (flight.snap) { flight.snap = false; push.current = 0; lock.current = 0; eng.value = 0; open.value = 0; win.value = 0; fade.value = 0; ext.value = 0 }   // a skip: straight back to the bridge at rest, no half-finished transition
     const t = now - flight.phaseAt
-    let warp = 0, flash = 0, grow = 0, look = 0                       // look: the roller-coaster glances of the auto tour
+    let warp = 0, flash = 0, grow = 0, look = 0, pull = 0, lk = 0                       // look: the roller-coaster glances of the auto tour
     const p = Math.min(1, t / (PLOT_MS * pace.k))
     if (pace.k > 1 && s.phase === 'plotting') look = sstep(0, 0.2, p)
     if (s.phase === 'warping') {
       const k = Math.min(1, t / (WARP_MS * pace.k))
       if (pace.k > 1) look = 1 - sstep(0.6, 0.97, k)
       warp = sstep(0, 0.4, k) * (1 - sstep(0.94, 1, k) * 0.2); flash = sstep(0.86, 1, k); grow = 3 * sstep(0.3, 0.88, k); push.current = sstep(0, 0.9, k)
+      pull = sstep(0.04, 0.82, k); lk = sstep(0, 0.4, k)               // the black hole takes hold: the view locks on to it, then it drags everything in
     } else if (s.phase === 'plotting' && !reduced) { warp = 0.06 * sstep(0.6, 1, p); push.current = 0 }
     else if (s.phase === 'inside' || s.phase === 'arrived') { grow = 3; push.current = 1 }
     else push.current = Math.max(0, push.current - dt * 1.2)
+    lock.current = reduced ? 0 : s.phase === 'warping' ? lk : s.phase === 'inside' || s.phase === 'arrived' ? 1 : Math.max(0, lock.current - dt * 1.5)
+    u.uPull.value = reduced ? 0 : pull
     flight.warp = warp; u.uWarp.value = warp; u.uFlash.value = flash; u.uGrow.value = grow
     const ease = (v: { value: number }, to: number) => { v.value = reduced ? 0 : s.phase === 'plotting' ? to : s.phase === 'idle' ? Math.max(0, v.value - dt * 1.5) : 1 }
     ease(eng, sstep(0.05, 0.55, p)); ease(open, sstep(0.35, 0.9, p)); ease(win, sstep(0.7, 1, p))
@@ -154,7 +158,11 @@ function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: bool
     ext.value = reduced ? 0 : s.phase === 'plotting' ? (open.value > 0.02 ? 1 : 0) : s.phase === 'warping' ? 1 - sstep(0.3, 0.55, Math.min(1, t / (WARP_MS * pace.k))) : 0
     // the rest of the ship crumbles away as the jump stretches the view
     fade.value = reduced ? 0 : s.phase === 'warping' ? sstep(0.05, 0.6, Math.min(1, t / (WARP_MS * pace.k))) : s.phase === 'inside' || s.phase === 'arrived' ? 1 : s.phase === 'idle' ? Math.max(0, fade.value - dt * 1.5) : 0
-    cam.position.copy(pose.pos); cam.position.z -= push.current * 62; cam.lookAt(pose.look)
+    cam.position.copy(pose.pos); cam.position.z -= push.current * 62
+    // lock-on: the view swings round until the black hole sits dead centre, so the tunnel opens exactly on it
+    holeAt(grow, hv)
+    dl.copy(pose.look).sub(cam.position).normalize(); dh.copy(hv).sub(cam.position).normalize()
+    cam.lookAt(c4.copy(cam.position).addScaledVector(dl.lerp(dh, 0.9 * lock.current).normalize(), 100))
     if (!reduced) {                                                  // bridge sway, mouse look, jump shake
       const sw = state.clock.elapsedTime
       cam.rotateX(Math.sin(sw * 0.31) * 0.004 - mouse.y * 0.05 + (Math.random() - 0.5) * 0.012 * warp)
@@ -173,12 +181,15 @@ function Flight({ u, reduced, open, eng, win, fade, ext }: { u: U; reduced: bool
 
     // Where the front viewport is on screen: the warp mask follows it, and so do the lock brackets.
     cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert()
+    hn.copy(hv).project(cam); u.uHole.value.set(hn.x * 0.5 + 0.5, hn.y * 0.5 + 0.5)
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9
     for (let k = 0; k < 4; k++) {
       c4.set(k & 1 ? BAY.w / 2 : -BAY.w / 2, FLOOR_Y + BAY.y + (k & 2 ? BAY.h / 2 : -BAY.h / 2), SAUCER.cz - BAY.r).project(cam)
       x0 = Math.min(x0, c4.x); x1 = Math.max(x1, c4.x); y0 = Math.min(y0, c4.y); y1 = Math.max(y1, c4.y)
     }
-    u.uWin.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * 0.97, (y1 - y0) / 2 * 0.97)
+    // the warp's mouth starts as the picture window and, as the lock tightens, closes down onto the black hole and opens from there
+    const L = lock.current, mix = THREE.MathUtils.lerp
+    u.uWin.value.set(mix((x0 + x1) / 2, hn.x, L), mix((y0 + y1) / 2, hn.y, L), mix((x1 - x0) / 2 * 0.97, 0.05, L), mix((y1 - y0) / 2 * 0.97, 0.05 * size.width / size.height, L))
     const rt = flight.reticle, host = rt?.offsetParent as HTMLElement | null
     if (rt && host) {
       const cr = gl.domElement.getBoundingClientRect(), hr = host.getBoundingClientRect()

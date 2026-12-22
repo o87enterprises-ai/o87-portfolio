@@ -9,7 +9,7 @@ const TOUR_PACE = 2.4
 const PUSH_IN_S = 7.5
 /** The visitor's « / » choices: how fast the tour plays (1 = the cinematic default). It scales the lock-on and jump, the pauses, and the project's own story. */
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2]
-import { glideToId, jumpToY, restartScene } from './scroll'
+import { glideToId, jumpToY, landOn, restartScene } from './scroll'
 import { entry } from './entry'
 import { getState } from './store'
 
@@ -126,7 +126,8 @@ export async function startTour() {
     if (window.scrollY > 4) jumpToY(0)
     await dwell(1200)
     if (abort) return
-    await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 3) * 1000)])   // the push-in, then a beat to settle
+    await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 0.6) * 1000)])   // the push-in, then a beat to settle
+    landOn('bridge')                                                 // however it ended, the camera is on the bridge before the first lock-on
     entry.tour = false
     await wait(700)
     const order = tourOrder().filter((i) => { const w = WORKS[i]; return !(w.offer || w.off || w.embed === false) })   // those leave the page or have nothing to show
