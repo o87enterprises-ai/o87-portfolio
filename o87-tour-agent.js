@@ -18,6 +18,7 @@
  *       { scroll: true },                        // scroll the whole page (options: { speed, dwell, scroller, wheel })
  *     ]
  *   }
+ * The portfolio's tour can speed the story up or slow it down (its « / » buttons): every pause, the dot's travel and the scroll pace follow.
  * `click` takes a CSS selector. The first visible match is pressed; the helper waits up to 8 s for it to appear.
  */
 (function () {
@@ -30,6 +31,7 @@
   var parentWin = window.parent
   var run = 0            // the id of the walk that is allowed to continue; bumping it stops the others
   var running = false
+  var rate = 1           // how fast the portfolio's tour wants the story told: 1 is normal, 2 twice as fast
   var ghost = null
 
   function say(type, extra) {
@@ -42,7 +44,7 @@
   /* a sleep that ends early when the walk is stopped */
   function sleep(ms, id) {
     return new Promise(function (resolve) {
-      var end = performance.now() + ms
+      var end = performance.now() + ms / rate
       ;(function tick() {
         if (id !== run || performance.now() >= end) return resolve()
         setTimeout(tick, Math.min(100, Math.max(0, end - performance.now())))
@@ -74,7 +76,7 @@
         'transform:translate(' + innerWidth / 2 + 'px,' + innerHeight + 'px);opacity:0;transition:transform .7s cubic-bezier(.45,0,.2,1),opacity .3s'
       document.documentElement.appendChild(ghost)
     }
-    ghost.style.transitionDuration = ms + 'ms,300ms'
+    ghost.style.transitionDuration = ms / rate + 'ms,300ms'
     ghost.style.opacity = '1'
     ghost.style.transform = 'translate(' + x + 'px,' + y + 'px)'
   }
@@ -121,7 +123,7 @@
       var now = performance.now(), dt = Math.min(0.05, (now - last) / 1000)
       last = now
       ramp = Math.min(1, ramp + dt / 1.4)       // leave at a crawl, like a gimbal easing in
-      var step = speed * ease(ramp) * dt
+      var step = speed * rate * ease(ramp) * dt
       y = Math.min(max, y + step)
       if (o.wheel) window.dispatchEvent(new WheelEvent('wheel', { deltaY: step, bubbles: true, cancelable: true }))
       else el.scrollTo({ top: y, behavior: 'instant' })
@@ -159,6 +161,7 @@
 
   window.addEventListener('message', function (e) {
     if (e.source !== parentWin || !trusted(e.origin) || !e.data || e.data.source !== 'o87-tour') return
+    if (typeof e.data.k === 'number' && e.data.k >= 0.25 && e.data.k <= 4) rate = e.data.k
     if (e.data.type === 'start') {
       if (!running) { running = true; var id = ++run; say('started'); walk(id) }
       else say('started')
