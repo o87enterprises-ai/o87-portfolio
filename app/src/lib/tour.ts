@@ -19,11 +19,13 @@ let running = false, abort = false, leaving = false
 let skipDir = 0
 /** True once the first project is being visited: before that (the push-in) there is nothing to skip to. */
 let ready = false
+/** The visitor pressed Explore: the project's story is paused and the site is theirs until they press Back to tour. */
+let exploring = false
 let level = 2
-let view = { ready, level }
+let view = { ready, level, exploring }
 const subs = new Set<() => void>()
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
-const emit = () => { view = { ready, level }; subs.forEach((f) => f()) }
+const emit = () => { view = { ready, level, exploring }; subs.forEach((f) => f()) }
 export const touring = () => running
 export const useTouring = () => useSyncExternalStore(subscribe, touring, touring)
 export const useTourControls = () => useSyncExternalStore(subscribe, () => view, () => view)
@@ -88,9 +90,9 @@ async function drive(maxMs = 180000): Promise<boolean> {
   window.addEventListener('message', on)
   try {
     // the project may still be loading: ask until its helper answers (up to 6 s)
-    for (let t = 0; t < 6000 && !answered && !halted(); t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
+    for (let t = 0; t < 6000 && !answered && !halted() && !exploring; t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
     if (!answered) return false
-    for (let t = 0; t < maxMs && !finished && !halted(); t += 200) await wait(200)
+    for (let t = 0; t < maxMs && !finished && !halted() && !exploring; t += 200) await wait(200)
     if (!finished) win.postMessage({ source: MSG, type: 'stop' }, '*')
     return true
   } finally { window.removeEventListener('message', on) }
@@ -113,7 +115,7 @@ export async function startTour() {
   if (running) return
   running = true; abort = false; leaving = false; skipDir = 0; ready = false; pace.k = TOUR_PACE / speed(); entry.tour = true; document.documentElement.classList.add('touring'); emit(); tellParent('tour-start')
   const keys = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') exitTour()
+    if (e.key === 'Escape') { if (exploring) resumeTour(); else exitTour() }
     else if (e.key === 'ArrowRight' && ready) { e.preventDefault(); skipTour(1) }
     else if (e.key === 'ArrowLeft' && ready) { e.preventDefault(); skipTour(-1) }
   }
@@ -133,6 +135,7 @@ export async function startTour() {
     while (pos < order.length && !abort) {
       const i = order[pos]
       let done = false
+      if (exploring) { exploring = false; emit() }
       run: {
         if (!quick && !(await until(() => getState().phase === 'idle'))) break run
         // the scroll handler also sets the chosen project from the page position: keep choosing until the two agree
@@ -145,6 +148,8 @@ export async function startTour() {
         engage()
         if (!(await until(() => getState().phase === 'inside', 30000))) break run
         if (!(await drive())) await dwell(6500 / speed(), makeBrowse())
+        // the visitor has the site until they press Back to tour; the story is told to stand still, and again every half second in case the helper was still loading
+        for (let n = 0; exploring && !halted(); n++) { if (n % 3 === 0) projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*'); await wait(200) }
         if (halted()) break run
         leaveSite(); await wait(900 / speed())
         returnToBridge(); await dwell(1500 / speed())
@@ -166,7 +171,7 @@ export async function startTour() {
     document.removeEventListener('keydown', keys, true)
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     const out = leaving
-    running = false; abort = false; leaving = false; skipDir = 0; ready = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()
+    running = false; abort = false; leaving = false; skipDir = 0; ready = false; exploring = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()
     // the X: the tour ends and the visitor lands in the original site, opening scene, every button back, the game and walk mode a tap away
     if (out) { document.documentElement.classList.add('card-free'); restartScene() }
     tellParent('tour-end', { exit: out })
@@ -176,6 +181,14 @@ export async function startTour() {
 export function stopTour() { abort = true }
 /** The tour's X: stop, then hand the visitor the normal site. */
 export function exitTour() { if (!running) return; leaving = true; abort = true }
+/** Explore: pause the project's story and hand the open site to the visitor. */
+export function exploreSite() {
+  if (!running || !ready || exploring || getState().phase !== 'inside') return
+  exploring = true; emit()
+  projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*')
+}
+/** Back to tour: the visitor is done exploring, so the tour leaves the site, returns to the bridge and goes on to the next project. */
+export function resumeTour() { if (exploring) { exploring = false; emit() } }
 /** Jump to the next (1) or previous (-1) project at once. */
 export function skipTour(dir: 1 | -1) { if (running && ready) skipDir += dir }
 /** « / »: slower (-1) or faster (1). Takes effect on the open project at once, and on the jump to the next. */

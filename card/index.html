@@ -179,7 +179,7 @@ if (location.search !== '?preview') {
   frame.src = '../'; frame.title = 'o87 live site'; frame.allow = 'fullscreen; autoplay'
   scene.appendChild(frame)
 }
-function full(on) { scene.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : '' }
+function full(on) { scene.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; if (typeof tell === 'function') tell('full-state', { on: on }) }
 document.querySelector('.go').onclick = function () { full(true) }
 scene.querySelector('.btn').onclick = function () { full(false) }
 addEventListener('keydown', function (e) { if (e.key === 'Escape') full(false) })
@@ -202,6 +202,7 @@ document.getElementById('tourfree').onclick = function () { gate.classList.add('
 stopBtn.onclick = function () { tell('tour-stop') }
 addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || e.data.source !== 'o87-portfolio') return
+  if (e.data.type === 'fullscreen') full(!!e.data.on)   // the Full screen button inside the portfolio's project viewer
   if (e.data.type === 'tour-start') { clearInterval(askTimer); stopBtn.hidden = false }
   if (e.data.type === 'tour-end') {
     stopBtn.hidden = true
