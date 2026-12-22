@@ -141,6 +141,7 @@ export async function startTour() {
         // the scroll handler also sets the chosen project from the page position: keep choosing until the two agree
         for (let k = 0; k < 8 && !halted() && getState().idx !== i; k++) { pick(i); await wait(250) }
         if (!quick) await dwell(1100 / speed())
+        else await dwell(500 / speed())      // a skip: the bridge settles first, centred on the new project
         if (halted()) break run
         const cur = WORKS[getState().idx]
         if (getState().idx !== i || cur.offer || cur.off || cur.embed === false) { done = true; break run }   // never launch something that would leave the page
@@ -160,7 +161,7 @@ export async function startTour() {
         // a skip: drop whatever is in progress (lock-on, jump or the open site) and go straight to the neighbour, without the bridge in between
         pos = Math.max(0, pos + skipDir); skipDir = 0
         projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*')
-        if (getState().phase !== 'idle') returnToBridge()
+        returnToBridge(true)
         quick = true
         continue
       }

@@ -12,6 +12,7 @@ export const flight = {
   phaseAt: 0,              // performance.now() when the current phase began
   reticle: null as HTMLElement | null,   // DOM brackets that follow the target on screen
   visible: true,
+  snap: false,             // set to drop every transition at once: the next frame is the bridge at rest
   warpColor: 4,            // index into WARP_COLORS: the tunnel's colour for the current launch
 }
 
@@ -165,8 +166,9 @@ export async function jumpFromWalk(i: number, covered: () => void) {
 }
 
 /** Back to the bridge from the card. */
-export function returnToBridge() {
+export function returnToBridge(snap = false) {
   clear()
+  if (snap) flight.snap = true
   flight.warp = 0
   go('idle')
   syncScroll(getState().idx)   // keep the scroll position on the project just visited
