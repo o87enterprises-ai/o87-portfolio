@@ -682,3 +682,10 @@ html.touring .hud:not(.hud--idle),html.touring .deck:not(.deck--idle){opacity:0!
 /* the tour's one control: an X in the corner that ends the tour and opens the full site (opening scene, game, walk mode) */
 .tourx{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:9995;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(8,6,20,.55);color:#fff;font:400 20px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);display:grid;place-items:center;padding:0}
 .tourx:hover,.tourx:focus-visible{background:rgba(255,255,255,.2);outline:none}
+/* skip back / forward and slower / faster, bottom centre, over whatever is on screen */
+.tourctl{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9995;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(8,6,20,.6);backdrop-filter:blur(6px)}
+.tourctl button{min-width:36px;height:34px;padding:0 12px;border:0;border-radius:999px;background:none;color:#fff;font:400 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.tourctl button:hover:not(:disabled),.tourctl button:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.tourctl button:disabled{opacity:.35;cursor:default}
+.tourctl__v{min-width:3.4em;text-align:center;font:400 12px/1 var(--mono);letter-spacing:.06em;color:rgba(255,255,255,.9)}
+.tourctl__sep{width:1px;height:18px;background:rgba(255,255,255,.3)}

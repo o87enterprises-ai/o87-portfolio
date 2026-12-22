@@ -7,37 +7,61 @@ import { engage, leaveSite, pick, returnToBridge } from './flight'
 const TOUR_PACE = 2.4
 /** The opening camera push-in (logo, under the saucer, into the cockpit). It used to take 1.1 s: now half the speed, on a smooth ramp. */
 const PUSH_IN_S = 7.5
+/** The visitor's « / » choices: how fast the tour plays (1 = the cinematic default). It scales the lock-on and jump, the pauses, and the project's own story. */
+const SPEEDS = [0.5, 0.75, 1, 1.5, 2]
 import { glideToId, jumpToY, restartScene } from './scroll'
 import { entry } from './entry'
 import { getState } from './store'
 
 /** Auto tour: from the bridge, visit every project that can be framed, look round it briefly, come back, go to the next. */
 let running = false, abort = false, leaving = false
+/** Pending skips (+1 next, -1 previous). Every wait in the tour ends early while one is pending. */
+let skipDir = 0
+/** True once the first project is being visited: before that (the push-in) there is nothing to skip to. */
+let ready = false
+let level = 2
+let view = { ready, level }
 const subs = new Set<() => void>()
-const emit = () => subs.forEach((f) => f())
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+const emit = () => { view = { ready, level }; subs.forEach((f) => f()) }
 export const touring = () => running
-export const useTouring = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, touring, touring)
+export const useTouring = () => useSyncExternalStore(subscribe, touring, touring)
+export const useTourControls = () => useSyncExternalStore(subscribe, () => view, () => view)
+export const SPEED_LEVELS = SPEEDS
+const speed = () => SPEEDS[level]
+const halted = () => abort || skipDir !== 0
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-/** Resolves true when `ok()` turns true, false if the tour is stopped or it takes longer than `ms`. */
+/** Resolves true when `ok()` turns true, false if the tour is stopped or skipped, or it takes longer than `ms`. */
 async function until(ok: () => boolean, ms = 12000) {
-  for (let t = 0; t < ms && !abort; t += 100) { if (ok()) return true; await wait(100) }
-  return !abort && ok()
+  for (let t = 0; t < ms && !halted(); t += 100) { if (ok()) return true; await wait(100) }
+  return !halted() && ok()
 }
-/** Sleeps in short steps so Stop is felt at once. */
+/** Sleeps in short steps so Stop and Skip are felt at once. */
 async function dwell(ms: number, every?: (t: number) => void) {
-  for (let t = 0; t < ms && !abort; t += 250) { every?.(t); await wait(250) }
+  for (let t = 0; t < ms && !halted(); t += 250) { every?.(t); await wait(250) }
 }
 
+/** The project in the frame (its helper script is what listens to us). */
+const projectWindow = () => (document.querySelector('.viewer iframe') as HTMLIFrameElement | null)?.contentWindow ?? null
+
 /** Scroll the open project down and back up. Only possible when the site is on our own origin: browsers do not let a page drive another site's frame. */
-function browse(t: number) {
-  const f = document.querySelector('.viewer iframe') as HTMLIFrameElement | null
-  try {
-    const w = f?.contentWindow
-    if (!w) return
-    if (t === 1000 || t === 2250 || t === 3500) w.scrollBy({ top: Math.round(w.innerHeight * 0.7), behavior: 'smooth' })
-    if (t === 4750) w.scrollTo({ top: 0, behavior: 'smooth' })
-  } catch { /* another origin: just look */ }
+function makeBrowse() {
+  const fired = new Set<number>()
+  return (t: number) => {
+    const f = document.querySelector('.viewer iframe') as HTMLIFrameElement | null
+    try {
+      const w = f?.contentWindow
+      if (!w) return
+      const u = t * speed()                                              // faster tour: the same look-round, sooner
+      for (const mark of [1000, 2250, 3500, 4750]) {
+        if (u < mark || fired.has(mark)) continue
+        fired.add(mark)
+        if (mark === 4750) w.scrollTo({ top: 0, behavior: 'smooth' })
+        else w.scrollBy({ top: Math.round(w.innerHeight * 0.7), behavior: 'smooth' })
+      }
+    } catch { /* another origin: just look */ }
+  }
 }
 
 /** The tour's order: Natural Beauty, Truegle, the client projects (Bo Wimbley first), the subscription services, then everything else in the order of the target rail. */
@@ -53,7 +77,7 @@ const tourOrder = () => {
  *  the project has no helper (the caller then falls back to a short look). */
 const MSG = 'o87-tour'
 async function drive(maxMs = 180000): Promise<boolean> {
-  const win = (document.querySelector('.viewer iframe') as HTMLIFrameElement | null)?.contentWindow
+  const win = projectWindow()
   if (!win) return false
   let answered = false, finished = false
   const on = (e: MessageEvent) => {
@@ -64,9 +88,9 @@ async function drive(maxMs = 180000): Promise<boolean> {
   window.addEventListener('message', on)
   try {
     // the project may still be loading: ask until its helper answers (up to 6 s)
-    for (let t = 0; t < 6000 && !answered && !abort; t += 400) { win.postMessage({ source: MSG, type: 'start' }, '*'); await wait(400) }
+    for (let t = 0; t < 6000 && !answered && !halted(); t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
     if (!answered) return false
-    for (let t = 0; t < maxMs && !finished && !abort; t += 200) await wait(200)
+    for (let t = 0; t < maxMs && !finished && !halted(); t += 200) await wait(200)
     if (!finished) win.postMessage({ source: MSG, type: 'stop' }, '*')
     return true
   } finally { window.removeEventListener('message', on) }
@@ -87,9 +111,13 @@ const tellParent = (type: string, extra: object = {}) => { try { if (window.pare
 
 export async function startTour() {
   if (running) return
-  running = true; abort = false; leaving = false; pace.k = TOUR_PACE; entry.tour = true; document.documentElement.classList.add('touring'); emit(); tellParent('tour-start')
-  const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') exitTour() }
-  document.addEventListener('keydown', stop, true)
+  running = true; abort = false; leaving = false; skipDir = 0; ready = false; pace.k = TOUR_PACE / speed(); entry.tour = true; document.documentElement.classList.add('touring'); emit(); tellParent('tour-start')
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') exitTour()
+    else if (e.key === 'ArrowRight' && ready) { e.preventDefault(); skipTour(1) }
+    else if (e.key === 'ArrowLeft' && ready) { e.preventDefault(); skipTour(-1) }
+  }
+  document.addEventListener('keydown', keys, true)
   try {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     // back to the very start of the scene, a short beat on the logo, then the long push-in
@@ -99,28 +127,46 @@ export async function startTour() {
     await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 3) * 1000)])   // the push-in, then a beat to settle
     entry.tour = false
     await wait(700)
-    for (const i of tourOrder()) {
+    const order = tourOrder().filter((i) => { const w = WORKS[i]; return !(w.offer || w.off || w.embed === false) })   // those leave the page or have nothing to show
+    ready = true; emit()
+    let pos = 0, quick = false      // quick: arriving by a skip, so no beat on the bridge
+    while (pos < order.length && !abort) {
+      const i = order[pos]
+      let done = false
+      run: {
+        if (!quick && !(await until(() => getState().phase === 'idle'))) break run
+        // the scroll handler also sets the chosen project from the page position: keep choosing until the two agree
+        for (let k = 0; k < 8 && !halted() && getState().idx !== i; k++) { pick(i); await wait(250) }
+        if (!quick) await dwell(1100 / speed())
+        if (halted()) break run
+        const cur = WORKS[getState().idx]
+        if (getState().idx !== i || cur.offer || cur.off || cur.embed === false) { done = true; break run }   // never launch something that would leave the page
+        pace.k = TOUR_PACE / speed()
+        engage()
+        if (!(await until(() => getState().phase === 'inside', 30000))) break run
+        if (!(await drive())) await dwell(6500 / speed(), makeBrowse())
+        if (halted()) break run
+        leaveSite(); await wait(900 / speed())
+        returnToBridge(); await dwell(1500 / speed())
+        done = !halted()
+      }
       if (abort) break
-      const w = WORKS[i]
-      if (w.offer || w.off || w.embed === false) continue                     // those leave the page or have nothing to show
-      if (!(await until(() => getState().phase === 'idle'))) break
-      // the scroll handler also sets the chosen project from the page position: keep choosing until the two agree
-      for (let k = 0; k < 8 && !abort && getState().idx !== i; k++) { pick(i); await wait(250) }
-      await dwell(1100)
-      const cur = WORKS[getState().idx]
-      if (abort || getState().idx !== i || cur.offer || cur.off || cur.embed === false) continue   // never launch something that would leave the page
-      engage()
-      if (!(await until(() => getState().phase === 'inside', 30000))) break
-      if (!(await drive())) await dwell(6500, browse)
-      if (abort) break
-      leaveSite(); await wait(900)
-      returnToBridge(); await dwell(1500)
+      if (skipDir !== 0) {
+        // a skip: drop whatever is in progress (lock-on, jump or the open site) and go straight to the neighbour, without the bridge in between
+        pos = Math.max(0, pos + skipDir); skipDir = 0
+        projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*')
+        if (getState().phase !== 'idle') returnToBridge()
+        quick = true
+        continue
+      }
+      if (!done) break                                                        // stalled: end the tour
+      quick = false; pos++
     }
   } finally {
-    document.removeEventListener('keydown', stop, true)
+    document.removeEventListener('keydown', keys, true)
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     const out = leaving
-    running = false; abort = false; leaving = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()
+    running = false; abort = false; leaving = false; skipDir = 0; ready = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()
     // the X: the tour ends and the visitor lands in the original site, opening scene, every button back, the game and walk mode a tap away
     if (out) { document.documentElement.classList.add('card-free'); restartScene() }
     tellParent('tour-end', { exit: out })
@@ -130,3 +176,12 @@ export async function startTour() {
 export function stopTour() { abort = true }
 /** The tour's X: stop, then hand the visitor the normal site. */
 export function exitTour() { if (!running) return; leaving = true; abort = true }
+/** Jump to the next (1) or previous (-1) project at once. */
+export function skipTour(dir: 1 | -1) { if (running && ready) skipDir += dir }
+/** « / »: slower (-1) or faster (1). Takes effect on the open project at once, and on the jump to the next. */
+export function setTourSpeed(dir: 1 | -1) {
+  const n = Math.min(SPEEDS.length - 1, Math.max(0, level + dir))
+  if (n === level) return
+  level = n; emit()
+  projectWindow()?.postMessage({ source: MSG, type: 'speed', k: speed() }, '*')
+}
