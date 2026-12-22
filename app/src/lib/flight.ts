@@ -50,7 +50,7 @@ function syncScroll(i: number) {
 }
 export function cycle(dir: 1 | -1, keepScroll = false) {
   const s = getState()
-  if (s.phase !== 'idle') return
+  if (s.phase !== 'idle' || document.documentElement.classList.contains('touring')) return   // the tour chooses the project: a stray swipe or arrow key must not
   const n = WORKS.length
   const i = (s.idx + dir + n) % n
   setState({ idx: i, touched: true })

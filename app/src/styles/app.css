@@ -694,3 +694,6 @@ html.touring .hud:not(.hud--idle),html.touring .deck:not(.deck--idle){opacity:0!
 /* full-screen toggle for the open project, bottom right, clear of the tour bar */
 .viewer__fs{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:9994;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(8,6,20,.6);color:#fff;font:400 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
 .viewer__fs:hover,.viewer__fs:focus-visible{background:rgba(255,255,255,.2);outline:none}
+/* the tour owns the camera: the visitor's own scrolling must not cut its glide short */
+html.touring{overflow:hidden}
+@media (max-width:720px){.tourctl button{white-space:nowrap;padding:0 8px;letter-spacing:.04em}html.touring .viewer__fs{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}}

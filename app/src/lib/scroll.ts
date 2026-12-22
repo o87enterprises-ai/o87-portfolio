@@ -62,6 +62,11 @@ export function glideToId(id: string, seconds: number, easing: (t: number) => nu
   if (!lenis) { el.scrollIntoView({ behavior: quick ? 'auto' : 'smooth' }); return new Promise((r) => setTimeout(r, quick ? 0 : seconds * 1000)) }
   return new Promise((done) => { lenis!.scrollTo(el, { duration: quick ? 0 : seconds, easing, immediate: quick, force: true, onComplete: () => done() }) })
 }
+/** Puts the page exactly on a section if a gesture cut a glide short (the opening scene's camera rides the page scroll, so a camera stopped half way would stall the tour). */
+export function landOn(id: string) {
+  const el = document.getElementById(id)
+  if (el && Math.abs(el.getBoundingClientRect().top) > 6) { lenis?.scrollTo(el, { immediate: true, force: true }); window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top) }
+}
 /** The header logo: rewind the whole opening scene and start again at the logo. */
 export function restartScene() {
   // walk mode locks page scrolling: leave it first (Esc is what the scene listens for), then rewind once it has let go
