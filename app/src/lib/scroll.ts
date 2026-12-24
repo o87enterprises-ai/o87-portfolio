@@ -71,7 +71,7 @@ export function landOn(id: string) {
 export function restartScene() {
   // walk mode locks page scrolling: leave it first (Esc is what the scene listens for), then rewind once it has let go
   const walking = document.documentElement.style.overflow === 'hidden'
-  if (walking) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  if (walking) window.dispatchEvent(new Event('o87:exitwalk'))
   const run = () => {
     const screens = window.scrollY / Math.max(1, window.innerHeight)
     if (lenis && !prefersReduced() && screens > 0.05) lenis.scrollTo(0, { duration: Math.min(2.6, 0.8 + screens * 0.3), force: true })

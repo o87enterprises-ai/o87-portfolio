@@ -17,8 +17,7 @@ import { InvasionHud } from './components/Hud/InvasionHud'
 import { InvasionOverlay } from './components/Hud/InvasionOverlay'
 import { WORKS } from './data/works'
 import { cycle, engage, flight, leaveSite, resumeFromSite } from './lib/flight'
-import { resetInvasion } from './lib/invasion'
-import { gatesHidden, hideGates, jumpToY, scrollToId } from './lib/scroll'
+import { gatesHidden, hideGates, scrollToId } from './lib/scroll'
 import { getState, setState, useStore } from './lib/store'
 
 /** Swipe, side-scroll and arrow keys change target; Enter jumps. Vertical gestures still scroll the page. */
@@ -86,16 +85,6 @@ export default function App() {
     return () => io.disconnect()
   }, [stage])
   useHelm(stage)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || getState().phase !== 'invasion') return
-      resetInvasion()
-      setState({ phase: 'idle' })
-      jumpToY(0)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
   // at the hard stop, more downward scrolling keeps the projects turning; keep pushing and the Free Web Marketplace button twitches
   useEffect(() => {
     let last = 0, pushes = 0, y0 = 0, off = 0

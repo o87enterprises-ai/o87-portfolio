@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { FLOOR_Y, SAUCER } from '../Entry/world'
+import { entry } from '../../lib/entry'
 import { useInvasionVersion, getInvasion, tick, shoot, melee, throwGrenade, setPlayer, startInvasion, alienY, BLAST, FUSE_MS } from '../../lib/invasion'
 import { Alien } from './Alien'
 import { Pickup } from './Pickup'
@@ -25,6 +26,7 @@ export function Invasion() {
   const nades = useRef<THREE.Group>(null)
 
   useFrame((_, dt) => {
+    if (entry.paused) return
     const t = trigger.current, now = performance.now()
     if (t.down && now - t.last >= (now < getInvasion().autoUntil ? 90 : 220)) { t.last = now; t.fire() }
     const thrown = getInvasion().thrown
@@ -53,6 +55,7 @@ export function Invasion() {
 
   useEffect(() => {
     const fire = () => {
+      if (entry.paused) return
       camera.getWorldDirection(dirVec)
       const hit = shoot([camera.position.x, camera.position.y, camera.position.z], [dirVec.x, dirVec.y, dirVec.z])
       if (!tracer.current || !flash.current || !burst.current) return
@@ -63,7 +66,7 @@ export function Invasion() {
       shot.current = { at: performance.now(), hit: hit !== null }
     }
     const swing = () => {
-      if (performance.now() - swung.current < 400) return
+      if (entry.paused || performance.now() - swung.current < 400) return
       swung.current = performance.now()
       camera.getWorldDirection(dirVec)
       melee(dirVec.x, dirVec.z)
@@ -79,18 +82,19 @@ export function Invasion() {
       press()
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.target instanceof HTMLInputElement) return
+      if (entry.paused || e.code !== 'Space' || e.target instanceof HTMLInputElement) return
       e.preventDefault()                                    // never presses a focused button or scrolls
       if (!e.repeat) press()
     }
     const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') release() }
     const lob = () => {
+      if (entry.paused) return
       camera.getWorldDirection(dirVec)
       throwGrenade([camera.position.x, camera.position.y, camera.position.z], [dirVec.x, dirVec.y, dirVec.z])
     }
     const onNade = (e: KeyboardEvent) => { if (e.code === 'KeyG' && !e.repeat && !(e.target instanceof HTMLInputElement)) lob() }
     const listen: [string, EventListener][] = [
-      ['mousedown', onClick as EventListener], ['mouseup', release], ['blur', release],
+      ['mousedown', onClick as EventListener], ['mouseup', release], ['blur', release], ['o87:pause', release],
       ['keydown', onKey as EventListener], ['keyup', onKeyUp as EventListener], ['keydown', onNade as EventListener],
       ['o87:trigger', ((e: CustomEvent<boolean>) => (e.detail ? press : release)()) as EventListener], ['o87:grenade', lob],
     ]
