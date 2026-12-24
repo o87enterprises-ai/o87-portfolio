@@ -90,7 +90,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
       g.visible = getState().phase !== 'invasion'     // the fight: every card goes, leaving the hall open
       if (spinRef.current) {
         const sp = spinRef.current
-        sp.t = Math.min(1, sp.t + dt / 3.5)
+        sp.t = Math.min(1, sp.t + (entry.paused ? 0 : dt) / 3.5)
         const e = 1 - Math.pow(1 - sp.t, 3)
         g.rotation.y = sp.start + (sp.target - sp.start) * e
         hallRing.rot = g.rotation.y
@@ -126,7 +126,7 @@ export function Hall({ u, low, eng, win, onPick, dissolve, fade }: { u: { uTime:
   })
 
   const handlePull = () => {
-    if (!entry.nav || getState().phase !== 'idle' || spinRef.current) return    // the game only starts from walk mode (Play)
+    if (!entry.nav || entry.paused || getState().phase !== 'idle' || spinRef.current) return    // the game only starts from walk mode (Play)
     const g = ring.current
     if (!g) return
     const start = g.rotation.y

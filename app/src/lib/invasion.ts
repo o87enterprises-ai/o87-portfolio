@@ -113,6 +113,14 @@ export function resetInvasion() {
   bump()
 }
 
+/** After a pause, move every clock-time on by how long it lasted, so power-ups, drops and grenades pick up where they were. */
+export function shiftTimers(ms: number) {
+  state.shotAt += ms; state.hitAt += ms; state.nukeAt += ms; state.headAt += ms; state.hurtAt += ms
+  state.instaUntil += ms; state.autoUntil += ms
+  for (const d of state.drops) d.until += ms
+  for (const g of state.thrown) g.at += ms
+}
+
 export function setPlayer(x: number, z: number) { player.x = x; player.z = z }
 
 function kill(e: Enemy, mayDrop: boolean) {

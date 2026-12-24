@@ -3,11 +3,13 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry, navIn } from '../../lib/entry'
+import { FullScreenButton } from '../../lib/fullscreen'
+import { PauseMenu } from './PauseMenu'
 import { NavPad } from './NavPad'
 import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
-import { scrollToId } from '../../lib/scroll'
-import { getInvasion, resetInvasion } from '../../lib/invasion'
+import { jumpToY, scrollToId } from '../../lib/scroll'
+import { getInvasion, resetInvasion, shiftTimers } from '../../lib/invasion'
 import { getState, setState } from '../../lib/store'
 import { hallPose } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
@@ -90,19 +92,20 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
   const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>(), lock: null as null | { t: number; p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Quaternion; q1: THREE.Quaternion; sent: boolean } }).current
   useEffect(() => {
     const key = (e: KeyboardEvent, down: boolean) => {
-      if (!entry.nav) return
+      if (!entry.nav || entry.paused) return                                      // paused: the arrows belong to the slider
       const k = e.key.toLowerCase()
       if (down) fly.keys.add(k); else fly.keys.delete(k)
       if (k.startsWith('arrow') || k === ' ') e.preventDefault()
     }
     const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false)
     const mm = (e: MouseEvent) => {
-      if (!entry.nav) return                                                      // captured or not: moving the mouse looks, no drag
-      fly.yaw -= e.movementX * 0.0022; fly.pitch = clamp(fly.pitch - e.movementY * 0.0022, -1.2, 1.2)
+      if (!entry.nav || entry.paused) return                                      // captured or not: moving the mouse looks, no drag
+      const s = 0.0022 * entry.sens
+      fly.yaw -= e.movementX * s; fly.pitch = clamp(fly.pitch - e.movementY * s, -1.2, 1.2)
     }
     const blur = () => fly.keys.clear()
-    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('mousemove', mm); window.addEventListener('blur', blur)
-    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm); window.removeEventListener('blur', blur) }
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('mousemove', mm); window.addEventListener('blur', blur); window.addEventListener('o87:pause', blur)
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm); window.removeEventListener('blur', blur); window.removeEventListener('o87:pause', blur) }
   }, [fly])
 
   useEffect(() => {
@@ -137,6 +140,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
         fly.y = cam.position.y; fly.vy = 70; fly.air = true; fly.kick = 0; fly.in = false        // pushes off from exactly where the viewer is looking, then falls to the ground
         if (import.meta.env.DEV) (window as unknown as { __fly: unknown }).__fly = fly
       }
+      if (entry.paused) return
       if (entry.locking >= 0) {                                                    // a card was touched: glide up to it and look straight into it, then the page takes over with the warp
         if (!fly.lock) {
           const c = bayPoint(entry.locking), d = new THREE.Vector3(-c.x, 0, SAUCER.cz - c.z).normalize()   // from the bay in towards the middle of the hall
@@ -153,8 +157,8 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
       const K = (k: string) => (fly.keys.has(k) ? 1 : 0)
       let f = K('w') + K('arrowup') - K('s') - K('arrowdown') + navIn.mz, s = K('d') - K('a') + navIn.mx
       const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag }
-      fly.yaw += (K('q') + K('arrowleft') - K('e') - K('arrowright')) * 1.7 * dt - navIn.lx * 2 * dt
-      fly.pitch = clamp(fly.pitch + navIn.ly * 1.4 * dt, -1.2, 1.2)
+      fly.yaw += (K('q') + K('arrowleft') - K('e') - K('arrowright')) * 1.7 * dt - navIn.lx * 2 * entry.sens * dt
+      fly.pitch = clamp(fly.pitch + navIn.ly * 1.4 * entry.sens * dt, -1.2, 1.2)
       const v = ROAM.speed * (fly.keys.has('shift') ? 2.2 : 1) * Math.min(dt, 0.1)
       fly.x += (-Math.sin(fly.yaw) * f + Math.cos(fly.yaw) * s) * v
       fly.z += (-Math.cos(fly.yaw) * f - Math.sin(fly.yaw) * s) * v
@@ -244,6 +248,7 @@ export function Entry() {
   const [shown, setShown] = useState(false)
   const [low, setLow] = useState(false)
   const [nav, setNav] = useState(false)
+  const [paused, setPaused] = useState(false)
   const sec = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), navBtn = useRef<HTMLButtonElement>(null)
   const u = useMemo(() => ({ uTime: { value: 0 } }), [])
   const mob = isMobile(), modest = isModest()
@@ -269,39 +274,61 @@ export function Entry() {
     const r = el.getBoundingClientRect(), range = r.height - (el.firstElementChild as HTMLElement).offsetHeight
     return range > 0 ? clamp(-r.top / range, 0, 1) : 0
   }
-  // walk mode: the page stops scrolling, the mouse is captured (Esc gives it back and leaves), and the scene is always drawn at full rate
+  // the pause freezes the walker and the game; nothing to pause once you are defeated or flying into a card
+  const pause = () => {
+    if (entry.locking >= 0 || getInvasion().gameOver) return
+    setPaused(true)
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  useEffect(() => {
+    if (!paused) return
+    const at = performance.now()
+    entry.paused = true; navIn.mx = navIn.mz = navIn.lx = navIn.ly = 0
+    window.dispatchEvent(new Event('o87:pause'))                                  // drops held keys and the trigger
+    return () => { entry.paused = false; shiftTimers(performance.now() - at) }
+  }, [paused])
+  const capture = () => {
+    if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } }
+  }
+  const resume = () => { setPaused(false); capture() }
+  const leave = () => {
+    const playing = getState().phase === 'invasion'
+    setNav(false)
+    if (playing) jumpToY(0)
+  }
+  // walk mode: the page stops scrolling, the mouse is captured (Esc gives it back and pauses), and the scene is always drawn at full rate
   useEffect(() => {
     entry.nav = nav
     if (!nav) { navIn.mx = navIn.mz = navIn.lx = navIn.ly = 0; return }
     const root = document.documentElement, was = root.style.overflow
     root.style.overflow = 'hidden'
-    // Esc (which also gives the mouse back) leaves walk mode
-    const lock = () => { if (!document.pointerLockElement && entry.locking < 0 && !getInvasion().gameOver) setNav(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setNav(false) }
+    // Esc (which also gives the mouse back, sending no keydown) or P pauses; pressed again, it resumes
+    const lock = () => { if (!document.pointerLockElement) pause() }
+    const esc = (e: KeyboardEvent) => { if (e.repeat || (e.key !== 'Escape' && e.key.toLowerCase() !== 'p') || e.target instanceof HTMLInputElement && e.target.type !== 'range') return; if (entry.paused) resume(); else pause() }
+    const out = () => setNav(false)
+    window.addEventListener('o87:exitwalk', out)
     // a touched project card: once the camera is up against it, the page flashes out and runs the warp
     entry.locking = -1
     entry.jump = (i) => { void jumpFromWalk(i, () => setNav(false)) }   // walk mode ends only once the flash has covered the screen
     document.addEventListener('pointerlockchange', lock); window.addEventListener('keydown', esc)
     // the browser can refuse the capture (e.g. right after an Esc): a click on the scene asks again
     const relock = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || document.pointerLockElement || !(e.target instanceof HTMLCanvasElement)) return
+      if (entry.paused || e.pointerType !== 'mouse' || document.pointerLockElement || !(e.target instanceof HTMLCanvasElement)) return
       try { void Promise.resolve(e.target.requestPointerLock()).catch(() => {}) } catch { /* drag to look instead */ }
     }
     window.addEventListener('pointerdown', relock)
     return () => {
       window.removeEventListener('pointerdown', relock)
+      window.removeEventListener('o87:exitwalk', out); setPaused(false)
       root.style.overflow = was; entry.nav = false; entry.near = -1; entry.locking = -1
       document.removeEventListener('pointerlockchange', lock); window.removeEventListener('keydown', esc)
       if (document.pointerLockElement) document.exitPointerLock()
-      // any way out of walk mode ends the game (Esc with the mouse captured sends no keydown, so this is the only signal)
+      // any way out of walk mode ends the game
       resetInvasion()
       if (getState().phase === 'invasion') setState({ phase: 'idle' })
     }
   }, [nav])
-  const enterNav = () => {
-    if (!isCoarse()) { try { void Promise.resolve((sec.current?.querySelector('canvas') as HTMLCanvasElement | null)?.requestPointerLock?.()).catch(() => {}) } catch { /* drag to look instead */ } }
-    setNav(true)
-  }
+  const enterNav = () => { capture(); setNav(true) }
   const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get nav() { return navBtn.current } }), [])
   if (!on || !ok) return null
   const fx = !mob && !modest && !low
@@ -333,9 +360,11 @@ export function Entry() {
         </div>
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
-        <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? setNav(false) : enterNav())}>{nav ? '✕ Exit' : '🕹 Play'}</button>
-        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, F melee, G grenade, click a project on the wall · Esc exit'}</div> : null}
-        {nav && isCoarse() ? <NavPad /> : null}
+        <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? pause() : enterNav())}>{nav ? '❚❚ Pause' : '🕹 Play'}</button>
+        {nav ? null : <FullScreenButton className="entry__fs" />}
+        {paused ? <PauseMenu resume={resume} exit={leave} /> : null}
+        {nav ? <div className="entry__navhelp" aria-hidden="true">{isCoarse() ? 'left stick walk · right stick look · inside the ship, tap a project on the wall' : 'WASD walk · mouse look · shift run · inside the ship: red lever (L) starts the invasion, Space shoots, F melee, G grenade, click a project on the wall · Esc pause'}</div> : null}
+        {nav && !paused && isCoarse() ? <NavPad /> : null}
         {nav ? <LeverButton /> : null}
       </div>
     </section>

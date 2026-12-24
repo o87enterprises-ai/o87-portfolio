@@ -27,11 +27,11 @@ export function useFullScreen() {
   return full
 }
 
-export function FullScreenButton() {
+export function FullScreenButton({ className = 'viewer__fs' }: { className?: string }) {
   const full = useFullScreen()
   if (!canFullScreen()) return null
   return (
-    <button type="button" className="viewer__fs" onClick={toggleFullScreen} aria-label={full ? 'Exit full screen' : 'Expand to full screen'} title={full ? 'Exit full screen' : 'Full screen'}>
+    <button type="button" className={className} onClick={toggleFullScreen} aria-label={full ? 'Exit full screen' : 'Expand to full screen'} title={full ? 'Exit full screen' : 'Full screen'}>
       {full ? '⤡ Exit full screen' : '⤢ Full screen'}
     </button>
   )

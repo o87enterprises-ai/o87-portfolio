@@ -23,7 +23,7 @@ export function bayPoint(i: number, out = new THREE.Vector3()) {
 
 /** Touch bay i. */
 export function pressBay(i: number) {
-  if (entry.locking >= 0 || !entry.nav || getState().phase !== 'idle') return    // in the game a click is a shot, not a touch
+  if (entry.locking >= 0 || !entry.nav || entry.paused || getState().phase !== 'idle') return    // in the game a click is a shot, not a touch
   entry.locking = i
 }
 
