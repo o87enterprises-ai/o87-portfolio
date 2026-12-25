@@ -217,7 +217,6 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix() }
 
     const h = ui.hint; if (h) { h.style.opacity = String(1 - smoothstep(0, 0.04, p)); h.style.visibility = p > 0.04 ? 'hidden' : '' }
-    const n = ui.nav; if (n) { n.style.opacity = String(1 - smoothstep(0.02, 0.08, p)); n.style.pointerEvents = p > 0.06 ? 'none' : '' }
   })
   return null
 }
@@ -380,7 +379,7 @@ export function Entry() {
           </Canvas>
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
-        <TourGate ref={hint} ready={shown} />
+        <TourGate ref={hint} ready={shown} onGame={() => { capture(); window.dispatchEvent(new Event('o87:game')) }} />
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? pause() : enterNav())}>{nav ? '❚❚ Pause' : '🕹 Play'}</button>

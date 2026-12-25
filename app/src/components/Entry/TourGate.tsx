@@ -6,7 +6,7 @@ const COUNT = 5
 let spent = false
 
 /** The large Tour button on the opening scene. Visitors need not know how to scroll: left alone, the tour starts itself. */
-export const TourGate = forwardRef<HTMLDivElement, { ready: boolean }>(function TourGate({ ready }, ref) {
+export const TourGate = forwardRef<HTMLDivElement, { ready: boolean; onGame: () => void }>(function TourGate({ ready, onGame }, ref) {
   const touring = useTouring()
   const [left, setLeft] = useState<number | null>(null)
   useEffect(() => { if (touring) { spent = true; setLeft(null) } }, [touring])
@@ -16,7 +16,7 @@ export const TourGate = forwardRef<HTMLDivElement, { ready: boolean }>(function 
     setLeft(n)
     const stop = () => { spent = true; clearInterval(id); setLeft(null) }
     // scrolling, typing or pressing anything else means the visitor is driving
-    const press = (e: Event) => { if (e.target instanceof Element && e.target.closest('button,a') && !e.target.closest('.tourgo')) stop() }
+    const press = (e: Event) => { if (e.target instanceof Element && e.target.closest('button,a') && !e.target.closest('.tourgo:not(.gamego)')) stop() }
     const id = window.setInterval(() => {
       if (document.hidden) return
       if (--n > 0) return setLeft(n)
@@ -33,7 +33,8 @@ export const TourGate = forwardRef<HTMLDivElement, { ready: boolean }>(function 
       <button type="button" className="tourgo" onClick={() => void startTour()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg><span>Tour</span>
       </button>
-      {left === null ? <small>Fly through every project</small> : (
+      <button type="button" className="tourgo gamego" onClick={onGame}><span>Game</span></button>
+      {left === null ? <small>{matchMedia('(pointer:coarse)').matches ? 'or swipe up to explore' : 'or scroll to explore'}</small> : (
         <>
           <small aria-live="off">Starting in {left}</small>
           <button type="button" className="entry__tourstay">or explore it yourself</button>
