@@ -13,7 +13,7 @@ import { Invasion } from './Invasion'
 
 const cz = SAUCER.cz
 /** The invasion lever: inside the ship, right of the way in. */
-const LEVER = { x: 16, z: cz + 34 }
+export const LEVER = { x: 16, z: cz + 34 }
 const TEAL = new THREE.Color('#4df0ff')
 const hex = (h: string, s = 1) => new THREE.Color(h).multiplyScalar(s)
 

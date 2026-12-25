@@ -12,7 +12,7 @@ import { HallTouch, bayPoint } from './HallTouch'
 import { jumpToY, scrollToId } from '../../lib/scroll'
 import { getInvasion, resetInvasion, shiftTimers } from '../../lib/invasion'
 import { getState, setState } from '../../lib/store'
-import { hallPose } from '../Hall/Hall'
+import { hallPose, LEVER } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
 import { Tagline } from './Tagline'
@@ -134,6 +134,11 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     u.uTime.value = state.clock.elapsedTime
 
     if (entry.nav) {
+      if (entry.game) {                                                            // straight into the game: beside the pulled lever, facing the first wave
+        entry.game = false
+        Object.assign(fly, { on: true, in: true, air: false, x: LEVER.x, y: FLOOR_Y + ROAM.eye, z: LEVER.z + 12, vy: 0, kick: 0, yaw: Math.PI, pitch: 0 })
+        cam.fov = 62; cam.updateProjectionMatrix()
+      }
       if (!fly.on) {                                                               // start from wherever the fly-in camera stands, looking where it looks
         cam.getWorldDirection(ahead)
         fly.yaw = Math.atan2(-ahead.x, -ahead.z); fly.pitch = Math.asin(clamp(ahead.y, -1, 1))
@@ -330,6 +335,28 @@ export function Entry() {
     }
   }, [nav])
   const enterNav = () => { capture(); setNav(true) }
+  // the business card's Game button: skip the walk and the lever. The card asks again until the scene is ready.
+  const fromCard = useRef(false)
+  useEffect(() => {
+    const play = () => {
+      if (!shown || getState().phase !== 'idle' || document.documentElement.classList.contains('touring')) return
+      jumpToY(0)
+      fromCard.current = entry.game = true
+      document.documentElement.classList.add('card-free')                          // the card hid the site's buttons; the game needs its own
+      if (nav) setState({ phase: 'invasion' }); else setNav(true)
+      window.parent.postMessage({ source: 'o87-portfolio', type: 'game-start' }, location.origin)
+    }
+    window.addEventListener('o87:game', play)
+    return () => window.removeEventListener('o87:game', play)
+  }, [shown, nav])
+  useEffect(() => {
+    if (!nav) return
+    if (entry.game) setState({ phase: 'invasion' })
+    return () => {
+      entry.game = false
+      if (fromCard.current) { fromCard.current = false; window.parent.postMessage({ source: 'o87-portfolio', type: 'game-end' }, location.origin) }
+    }
+  }, [nav])
   const ui = useMemo<Ui>(() => ({ get hint() { return hint.current }, get nav() { return navBtn.current } }), [])
   if (!on || !ok) return null
   const fx = !mob && !modest && !low

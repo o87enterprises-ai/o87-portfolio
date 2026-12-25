@@ -719,3 +719,5 @@ html.in-card:not(.card-free) .entry__fs,html.touring .entry__fs{display:none}
 /* narrow screens: the Tour button clears the corner buttons, and the small Tour button waits until it has gone */
 @media (max-width:720px){.entry .entry__tour{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 156px)}.entry .entry__offer{bottom:max(44svh,calc(env(safe-area-inset-bottom) + 320px))}}
 body:has(.entry__tour:not([style*="hidden"])) .tourbtn:not(.tourbtn--on){display:none}
+/* the game has its own key list: the walk help would sit under it */
+body[data-phase="invasion"] .entry__navhelp{display:none}
