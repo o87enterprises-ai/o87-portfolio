@@ -65,6 +65,8 @@ export default function App() {
       if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'o87-card') return
       if (e.data.type === 'tour') void startTourWhenReady()
       else if (e.data.type === 'tour-stop') exitTour()
+      else if (e.data.type === 'game') window.dispatchEvent(new Event('o87:game'))
+      else if (e.data.type === 'game-stop') window.dispatchEvent(new Event('o87:exitwalk'))
       else if (e.data.type === 'chrome') document.documentElement.classList.toggle('card-free', !!e.data.show)   // the card's "explore it yourself": bring the buttons back
     }
     window.addEventListener('message', on)
