@@ -183,7 +183,7 @@ if (location.search !== '?preview') {
 }
 function full(on) { scene.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; if (typeof tell === 'function') tell('full-state', { on: on }) }
 document.querySelector('.go').onclick = function () { full(true) }
-scene.querySelector('.btn').onclick = function () { full(false) }
+scene.querySelector('.btn').onclick = function () { clearInterval(gameTimer); gameLabel.textContent = 'Game'; if (gameOn) tell('game-stop'); full(false) }   // leaving a game ends it
 addEventListener('keydown', function (e) { if (e.key === 'Escape') full(false) })
 
 // the Tour button over the live site: it asks the portfolio inside the frame to begin its guided flight.
@@ -199,7 +199,7 @@ function askTour() {
 }
 document.getElementById('tourgo').onclick = function () { clearInterval(gameTimer); gameLabel.textContent = 'Game'; gate.classList.add('gone'); askTour() }
 // the Game button: full page, straight into the fight. The card stays up, reading "Loading", until the site says it has started.
-var gameBtn = document.getElementById('gamego'), gameLabel = gameBtn.querySelector('span'), gameTimer = 0
+var gameBtn = document.getElementById('gamego'), gameLabel = gameBtn.querySelector('span'), gameTimer = 0, gameOn = false
 gameBtn.onclick = function () {
   var tries = 0
   clearInterval(askTimer); clearInterval(gameTimer)
@@ -216,8 +216,8 @@ document.getElementById('tourfree').onclick = function () { gate.classList.add('
 stopBtn.onclick = function () { tell('tour-stop') }
 addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || e.data.source !== 'o87-portfolio') return
-  if (e.data.type === 'game-start') { clearInterval(gameTimer); gameLabel.textContent = 'Game'; gate.classList.add('gone'); full(true); frame.focus() }
-  if (e.data.type === 'game-end') { full(false); gate.classList.remove('gone'); tell('chrome', { show: false }) }
+  if (e.data.type === 'game-start') { gameOn = true; clearInterval(gameTimer); gameLabel.textContent = 'Game'; gate.classList.add('gone'); full(true); frame.focus() }
+  if (e.data.type === 'game-end') { gameOn = false; full(false); gate.classList.remove('gone'); tell('chrome', { show: false }) }
   if (e.data.type === 'fullscreen') full(!!e.data.on)   // the Full screen button inside the portfolio's project viewer
   if (e.data.type === 'tour-start') { clearInterval(askTimer); stopBtn.hidden = false }
   if (e.data.type === 'tour-end') {
