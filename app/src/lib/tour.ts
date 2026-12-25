@@ -3,10 +3,12 @@ import { WORKS } from '../data/works'
 import { pace } from '../config'
 import { engage, leaveSite, pick, returnToBridge } from './flight'
 
-/** How much slower the tour's lock-on and jump run than normal: a slow, cinematic push-in. */
-const TOUR_PACE = 2.4
-/** The opening camera push-in (logo, under the saucer, into the cockpit). It used to take 1.1 s: now half the speed, on a smooth ramp. */
-const PUSH_IN_S = 7.5
+/** How much slower the tour's lock-on and jump run than normal. Just above 1 keeps the look-round during them (the scene checks pace > 1). */
+const TOUR_PACE = 1.15
+/** The longest one project stays on screen. */
+const PREVIEW_MS = 10000
+/** The opening camera push-in (logo, under the saucer, into the cockpit), on a smooth ramp. */
+const PUSH_IN_S = 4
 /** The visitor's « / » choices: how fast the tour plays (1 = the cinematic default). It scales the lock-on and jump, the pauses, and the project's own story. */
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2]
 import { glideToId, jumpToY, landOn, restartScene } from './scroll'
@@ -78,10 +80,11 @@ const tourOrder = () => {
  *  presses the buttons that carry the story on. Resolves true when the helper took the project and finished, false when
  *  the project has no helper (the caller then falls back to a short look). */
 const MSG = 'o87-tour'
-async function drive(maxMs = 180000): Promise<boolean> {
+async function drive(maxMs: number): Promise<boolean> {
   const win = projectWindow()
   if (!win) return false
   let answered = false, finished = false
+  const end = Date.now() + maxMs
   const on = (e: MessageEvent) => {
     if (e.source !== win || e.data?.source !== MSG) return
     answered = true
@@ -89,10 +92,10 @@ async function drive(maxMs = 180000): Promise<boolean> {
   }
   window.addEventListener('message', on)
   try {
-    // the project may still be loading: ask until its helper answers (up to 6 s)
-    for (let t = 0; t < 6000 && !answered && !halted() && !exploring; t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
+    // the project may still be loading: ask until its helper answers (up to 3.5 s, counted in the preview's time)
+    for (let t = 0; t < 3500 && !answered && !halted() && !exploring; t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
     if (!answered) return false
-    for (let t = 0; t < maxMs && !finished && !halted() && !exploring; t += 200) await wait(200)
+    while (Date.now() < end && !finished && !halted() && !exploring) await wait(200)
     if (!finished) win.postMessage({ source: MSG, type: 'stop' }, '*')
     return true
   } finally { window.removeEventListener('message', on) }
@@ -124,12 +127,12 @@ export async function startTour() {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     // back to the very start of the scene, a short beat on the logo, then the long push-in
     if (window.scrollY > 4) jumpToY(0)
-    await dwell(1200)
+    await dwell(300)
     if (abort) return
     await Promise.race([glideToId('bridge', PUSH_IN_S), until(() => false, (PUSH_IN_S + 0.6) * 1000)])   // the push-in, then a beat to settle
     landOn('bridge')                                                 // however it ended, the camera is on the bridge before the first lock-on
     entry.tour = false
-    await wait(700)
+    await wait(200)
     const order = tourOrder().filter((i) => { const w = WORKS[i]; return !(w.offer || w.off || w.embed === false) })   // those leave the page or have nothing to show
     ready = true; emit()
     let pos = 0, quick = false      // quick: arriving by a skip, so no beat on the bridge
@@ -141,20 +144,19 @@ export async function startTour() {
         if (!quick && !(await until(() => getState().phase === 'idle'))) break run
         // the scroll handler also sets the chosen project from the page position: keep choosing until the two agree
         for (let k = 0; k < 8 && !halted() && getState().idx !== i; k++) { pick(i); await wait(250) }
-        if (!quick) await dwell(1100 / speed())
-        else await dwell(500 / speed())      // a skip: the bridge settles first, centred on the new project
+        await dwell(300 / speed())           // the bridge settles first, centred on the new project
         if (halted()) break run
         const cur = WORKS[getState().idx]
         if (getState().idx !== i || cur.offer || cur.off || cur.embed === false) { done = true; break run }   // never launch something that would leave the page
         pace.k = TOUR_PACE / speed()
         engage()
         if (!(await until(() => getState().phase === 'inside', 30000))) break run
-        if (!(await drive())) await dwell(6500 / speed(), makeBrowse())
+        if (!(await drive(PREVIEW_MS / speed()))) await dwell(6500 / speed(), makeBrowse())
         // the visitor has the site until they press Back to tour; the story is told to stand still, and again every half second in case the helper was still loading
         for (let n = 0; exploring && !halted(); n++) { if (n % 3 === 0) projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*'); await wait(200) }
         if (halted()) break run
-        leaveSite(); await wait(900 / speed())
-        returnToBridge(); await dwell(1500 / speed())
+        leaveSite(); await wait(200)
+        returnToBridge(true); await dwell(300 / speed())
         done = !halted()
       }
       if (abort) break

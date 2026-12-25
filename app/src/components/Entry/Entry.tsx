@@ -5,6 +5,7 @@ import { isCoarse, isMobile, isModest, prefersReduced } from '../../config'
 import { entry, navIn } from '../../lib/entry'
 import { FullScreenButton } from '../../lib/fullscreen'
 import { PauseMenu } from './PauseMenu'
+import { TourGate } from './TourGate'
 import { NavPad } from './NavPad'
 import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
@@ -210,7 +211,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
     const fov = THREE.MathUtils.lerp(path.fov0, 64, smoothstep(0.1, 0.5, p)) - 4 * smoothstep(0.6, 0.9, p) + 14 * path.tall * smoothstep(0.42, 0.52, p) * (1 - smoothstep(0.64, 0.72, p)) + 14 * path.tall * smoothstep(0.75, 0.95, p)
     if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix() }
 
-    const h = ui.hint; if (h) h.style.opacity = String(1 - smoothstep(0, 0.04, p))
+    const h = ui.hint; if (h) { h.style.opacity = String(1 - smoothstep(0, 0.04, p)); h.style.visibility = p > 0.04 ? 'hidden' : '' }
     const n = ui.nav; if (n) { n.style.opacity = String(1 - smoothstep(0.02, 0.08, p)); n.style.pointerEvents = p > 0.06 ? 'none' : '' }
   })
   return null
@@ -352,12 +353,7 @@ export function Entry() {
           </Canvas>
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
-        <div className="entry__hint" ref={hint} aria-hidden="true">
-          <span>{isCoarse() ? 'Swipe' : 'Scroll'}</span>
-          <svg viewBox="0 0 24 24"><path d={isCoarse() ? 'M12 20V5m-7 7 7-7 7 7' : 'M12 4v15m-7-7 7 7 7-7'} /></svg>
-          <em>Look</em>
-          <svg className="entry__dpad" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /><path d="m10.5 7 1.5-1.8L13.5 7m0 10-1.5 1.8-1.5-1.8M7 10.5 5.2 12 7 13.5m10-3 1.8 1.5-1.8 1.5" /></svg>
-        </div>
+        <TourGate ref={hint} ready={shown} />
         <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
         <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? pause() : enterNav())}>{nav ? '❚❚ Pause' : '🕹 Play'}</button>
