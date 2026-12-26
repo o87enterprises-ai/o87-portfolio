@@ -21,14 +21,14 @@ export function Invasion() {
   const tracer = useRef<THREE.Mesh>(null), flash = useRef<THREE.Mesh>(null), burst = useRef<THREE.Mesh>(null)
   const shot = useRef({ at: -1e9, hit: false })
 
-  // the trigger: one shot on press, more while held, and much faster with the automatic weapon
-  const trigger = useRef({ down: false, last: 0, fire: () => {} })
+  // the gun fires by itself the whole time, much faster with the automatic weapon
+  const trigger = useRef({ last: 0, fire: () => {} })
   const nades = useRef<THREE.Group>(null)
 
   useFrame((_, dt) => {
     if (entry.paused) return
     const t = trigger.current, now = performance.now()
-    if (t.down && now - t.last >= (now < getInvasion().autoUntil ? 90 : 220)) { t.last = now; t.fire() }
+    if (!getInvasion().gameOver && now - t.last >= (now < getInvasion().autoUntil ? 60 : 220)) { t.last = now; t.fire() }
     const thrown = getInvasion().thrown
     nades.current?.children.forEach((m, i) => {
       const g = thrown[i]
@@ -75,18 +75,9 @@ export function Invasion() {
     window.addEventListener('keydown', onMelee); window.addEventListener('o87:melee', swing)
     const t = trigger.current
     t.fire = fire
-    const press = () => { t.down = true; if (performance.now() - t.last >= 90) { t.last = performance.now(); fire() } }
-    const release = () => { t.down = false }
-    const onClick = (e: MouseEvent) => {
-      if (e.button !== 0 || (e.target instanceof Element && e.target.closest('button,a'))) return
-      press()
+    const onKey = (e: KeyboardEvent) => {   // Space fires nothing now, but must still not press a focused button or scroll
+      if (!entry.paused && e.code === 'Space' && !(e.target instanceof HTMLInputElement)) e.preventDefault()
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (entry.paused || e.code !== 'Space' || e.target instanceof HTMLInputElement) return
-      e.preventDefault()                                    // never presses a focused button or scrolls
-      if (!e.repeat) press()
-    }
-    const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') release() }
     const lob = () => {
       if (entry.paused) return
       camera.getWorldDirection(dirVec)
@@ -94,12 +85,10 @@ export function Invasion() {
     }
     const onNade = (e: KeyboardEvent) => { if (e.code === 'KeyG' && !e.repeat && !(e.target instanceof HTMLInputElement)) lob() }
     const listen: [string, EventListener][] = [
-      ['mousedown', onClick as EventListener], ['mouseup', release], ['blur', release], ['o87:pause', release],
-      ['keydown', onKey as EventListener], ['keyup', onKeyUp as EventListener], ['keydown', onNade as EventListener],
-      ['o87:trigger', ((e: CustomEvent<boolean>) => (e.detail ? press : release)()) as EventListener], ['o87:grenade', lob],
+      ['keydown', onKey as EventListener], ['keydown', onNade as EventListener], ['o87:grenade', lob],
     ]
     listen.forEach(([n, f]) => window.addEventListener(n, f))
-    return () => { window.removeEventListener('keydown', onMelee); window.removeEventListener('o87:melee', swing); listen.forEach(([n, f]) => window.removeEventListener(n, f)); t.down = false }
+    return () => { window.removeEventListener('keydown', onMelee); window.removeEventListener('o87:melee', swing); listen.forEach(([n, f]) => window.removeEventListener(n, f)) }
   }, [camera, dirVec])
 
   return (

@@ -30,7 +30,7 @@ export const WORKS: Work[] = [
     blurb: 'A texting coach for dating. Upload a screenshot of a chat and get a read on her interest, a coaching tip and replies worth sending.' },
   { n: '004', tag: 'Circuits', title: 'OpenCircuitry', url: 'https://virtual-electronics-lab.pages.dev', img: 'previews/opencircuitry.jpg', st: 'live', sec: 0,
     blurb: 'A virtual electronics lab. Build circuits on a 3D breadboard, watch them simulate live, and follow a guided build with a coach.' },
-  { n: '022', tag: 'Real Estate AI', title: 'GenieList', url: 'https://genielist-demo.o87enterprises.workers.dev', img: 'previews/genielist.jpg', st: 'dev', sec: 0,
+  { n: '022', tag: 'Real Estate AI', title: 'GenieList', url: 'https://genielist-epk.o87enterprises.workers.dev', img: 'previews/genielist.jpg', st: 'dev', sec: 0,
     blurb: 'Turns a listing\'s photos and floor plan into an interactive 3D tour, with a site, leads, ads and mail for agents in one place.' },
   { n: '023', tag: 'SEO / AEO / GEO', title: 'Optimo Prim3', url: 'https://optimo-prim3.o87enterprises.workers.dev', img: 'previews/optimo-prim3.jpg', st: 'live', sec: 0,
     blurb: 'A dashboard that tracks how customers find your business, in search engines and in AI answers.' },

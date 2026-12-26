@@ -19,7 +19,6 @@ export function InvasionHud() {
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [])
-  const pull = (down: boolean) => window.dispatchEvent(new CustomEvent('o87:trigger', { detail: down }))
   const touch = isCoarse()
   const s = getInvasion()
   const now = performance.now()
@@ -46,12 +45,8 @@ export function InvasionHud() {
         <span>LEVEL {s.level}</span>
         <span>KILLS {s.kills}</span>
         {s.grenades > 0 && <span>GRENADES {s.grenades}</span>}
-        {touch ? null : <span>SPACE FIRE · F MELEE · G GRENADE</span>}
+        {touch ? null : <span>F MELEE · G GRENADE</span>}
       </div>
-      {touch && !s.gameOver && (
-        <button type="button" className="inv-fire" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pull(true) }}
-          onPointerUp={() => pull(false)} onPointerCancel={() => pull(false)} onLostPointerCapture={() => pull(false)} onContextMenu={(e) => e.preventDefault()}>FIRE</button>
-      )}
       {touch && !s.gameOver && (
         <button type="button" className="inv-melee" onPointerDown={() => window.dispatchEvent(new Event('o87:melee'))} onContextMenu={(e) => e.preventDefault()}>MELEE</button>
       )}
