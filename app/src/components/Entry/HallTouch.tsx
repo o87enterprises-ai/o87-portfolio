@@ -21,9 +21,12 @@ export function bayPoint(i: number, out = new THREE.Vector3()) {
   return out.set(BAY.r * Math.sin(a), FLOOR_Y + BAY.y, cz + BAY.r * Math.cos(a))
 }
 
+/** Whether the walker is up on the deck: from underneath, the wall is not there to touch. */
+let aboard = false
+
 /** Touch bay i. */
 export function pressBay(i: number) {
-  if (entry.locking >= 0 || !entry.nav || entry.paused || getState().phase !== 'idle') return    // in the game a click is a shot, not a touch
+  if (!aboard || entry.locking >= 0 || !entry.nav || entry.paused || getState().phase !== 'idle') return    // in the game a click is a shot, not a touch
   entry.locking = i
 }
 
@@ -42,13 +45,14 @@ export function HallTouch() {
 
   useFrame(({ clock }) => {
     const m = aim.current
+    aboard = camera.position.y > FLOOR_Y
     if (!m) return
     if (entry.locking >= 0) { entry.near = entry.locking }
     else if (!entry.nav || getState().phase === 'invasion') entry.near = -1
     else {
       camera.getWorldDirection(fwd)
       let best = -1, bd = SEE
-      const inside = Math.hypot(camera.position.x, camera.position.z - cz) < 99
+      const inside = aboard && Math.hypot(camera.position.x, camera.position.z - cz) < 99
       if (inside) for (let i = 0; i < N; i++) {
         bayPoint(i, p); to.copy(p).sub(camera.position)
         const d = to.length(); if (d > REACH) continue

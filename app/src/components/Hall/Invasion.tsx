@@ -39,7 +39,7 @@ export function Invasion() {
       m.position.set(g.from[0] + (g.x - g.from[0]) * k, g.from[1] + (floor - g.from[1]) * k + Math.sin(k * Math.PI) * 9, g.from[2] + (g.z - g.from[2]) * k)
       m.scale.setScalar(age < FUSE_MS ? 0.7 : BLAST * Math.min(1, 0.3 + (age - FUSE_MS) / 300))
     })
-    setPlayer(camera.position.x, camera.position.z)
+    setPlayer(camera.position.x, camera.position.y, camera.position.z)
     tick(Math.min(dt, 0.1))
     const since = performance.now() - swung.current
     if (swipe.current) {
