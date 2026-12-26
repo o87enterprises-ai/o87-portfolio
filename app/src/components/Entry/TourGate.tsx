@@ -34,12 +34,9 @@ export const TourGate = forwardRef<HTMLDivElement, { ready: boolean; onGame: () 
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg><span>Tour</span>
       </button>
       <button type="button" className="tourgo gamego" onClick={onGame}><span>Game</span></button>
-      {left === null ? <small>{matchMedia('(pointer:coarse)').matches ? 'or swipe up to explore' : 'or scroll to explore'}</small> : (
-        <>
-          <small aria-live="off">Starting in {left}</small>
-          <button type="button" className="entry__tourstay">or explore it yourself</button>
-        </>
-      )}
+      <small aria-live="off">{left !== null ? `Starting in ${left}` : matchMedia('(pointer:coarse)').matches ? 'or swipe up to explore' : 'or scroll to explore'}</small>
+      {/* kept in place when hidden: if it left, the buttons would drop under the finger and a press on Game would miss */}
+      <button type="button" className="entry__tourstay" style={left === null ? { visibility: 'hidden' } : undefined}>or explore it yourself</button>
     </div>
   )
 })
