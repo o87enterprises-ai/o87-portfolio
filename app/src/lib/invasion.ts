@@ -9,6 +9,7 @@ export type Enemy = {
   kind: EnemyKind
   x: number
   z: number
+  y: number             // feet: on the deck or on the ground under the ship
   hp: number
   speed: number
   hitRadius: number
@@ -16,7 +17,7 @@ export type Enemy = {
   cd: number
 }
 
-export type Drop = { id: number; type: 'nuke' | 'insta' | 'auto' | 'grenade'; x: number; z: number; until: number }
+export type Drop = { id: number; type: 'nuke' | 'insta' | 'auto' | 'grenade'; x: number; y: number; z: number; until: number }
 
 export type InvasionState = {
   level: number
@@ -52,14 +53,17 @@ export const livesFor = (level: number) => level < 3 ? level : 3 + Math.floor(le
 /** How much bigger than the model an alien is: about the player's own height. */
 export const ALIEN_SIZE = 6
 export const KIND_SCALE: Record<EnemyKind, number> = { grunt: 1, runner: 0.85, brute: 1.4 }
-/** The deck inside the ship, the desert outside, and a climb between the two. */
+/** Eye height above the feet, as the walker in Entry has it. */
+const EYE = 9
+/** The floor at a point, on the player's level: under the ship it is the ground; from the deck, the deck, the desert, and a climb between. */
 export const alienY = (x: number, z: number) => {
+  if (!player.up) return terrain(x, z)
   const out = smoothstep(SAUCER.R, SAUCER.R + 20, Math.hypot(x, z - CZ))
   return FLOOR_Y + (terrain(x, z) - FLOOR_Y) * out
 }
 
 let nextId = 1
-const player = { x: 0, z: 0 }
+const player = { x: 0, z: 0, feet: FLOOR_Y, up: true }
 
 function makeEnemy(level: number, frontOnly: boolean): Enemy {
   const roll = Math.random()
@@ -72,7 +76,7 @@ function makeEnemy(level: number, frontOnly: boolean): Enemy {
   const x = Math.sin(angle) * r, z = CZ + Math.cos(angle) * r
   return {
     id: nextId++,
-    kind, x, z, hp: level,
+    kind, x, z, y: terrain(x, z), hp: level,
     speed: base + (level - 1) * 1.8,
     hitRadius: 0.55 * ALIEN_SIZE * KIND_SCALE[kind],
     alive: true, cd: 0,
@@ -121,14 +125,14 @@ export function shiftTimers(ms: number) {
   for (const g of state.thrown) g.at += ms
 }
 
-export function setPlayer(x: number, z: number) { player.x = x; player.z = z }
+export function setPlayer(x: number, eyeY: number, z: number) { player.x = x; player.z = z; player.up = eyeY > FLOOR_Y; player.feet = eyeY - EYE }
 
 function kill(e: Enemy, mayDrop: boolean) {
   e.alive = false
   state.kills += 1
   sfx.kill()
   if (mayDrop && Math.random() < DROP_CHANCE) {
-    state.drops.push({ id: nextId++, type: (['nuke', 'insta', 'auto', 'grenade'] as const)[Math.floor(Math.random() * 4)], x: e.x, z: e.z, until: performance.now() + DROP_MS })
+    state.drops.push({ id: nextId++, type: (['nuke', 'insta', 'auto', 'grenade'] as const)[Math.floor(Math.random() * 4)], x: e.x, y: e.y, z: e.z, until: performance.now() + DROP_MS })
     sfx.drop()
   }
   bump()
@@ -147,7 +151,7 @@ function collect() {
   const before = state.drops.length
   state.drops = state.drops.filter((d) => {
     if (now > d.until) return false
-    if (Math.hypot(player.x - d.x, player.z - d.z) > PICKUP_RANGE) return true
+    if (Math.hypot(player.x - d.x, player.z - d.z) > PICKUP_RANGE || Math.abs(player.feet - d.y) > 12) return true
     sfx.pickup()
     if (d.type === 'insta') state.instaUntil = now + INSTA_MS
     else if (d.type === 'auto') state.autoUntil = now + AUTO_MS
@@ -193,17 +197,23 @@ export function tick(dt: number) {
   explode()
   for (const e of state.enemies) {
     if (!e.alive) continue
-    const dx = player.x - e.x
-    const dz = player.z - e.z
-    const dist = Math.hypot(dx, dz) || 1
-    if (dist > ATTACK_RANGE) {
+    let dx = player.x - e.x
+    let dz = player.z - e.z
+    let dist = Math.hypot(dx, dz) || 1
+    // an alien under the ship cannot come up through the hull: it runs out past the rim first, then climbs
+    const fromC = Math.hypot(e.x, e.z - CZ) || 1
+    const under = player.up && e.y < FLOOR_Y - 6 && fromC < SAUCER.R
+    if (under) { dx = (e.x / fromC) * 99; dz = ((e.z - CZ) / fromC) * 99; dist = 99 }
+    const floor = under ? terrain(e.x, e.z) : alienY(e.x, e.z)
+    e.y += Math.max(-60 * dt, Math.min(60 * dt, floor - e.y))
+    if (dist > ATTACK_RANGE || Math.abs(player.feet - e.y) > 8) {
       e.cd = 0
-      const step = Math.min(dist - ATTACK_RANGE, e.speed * dt)
+      const step = Math.max(0, Math.min(dist - ATTACK_RANGE, e.speed * dt))
       let nx = e.x + (dx / dist) * step
       let nz = e.z + (dz / dist) * step
       const rx = nx, rz = nz - CZ
       const rr = Math.hypot(rx, rz)
-      if (rr < 16) {                       // the power rod
+      if (rr < 16 && e.y > FLOOR_Y - 6) {  // the power rod, up on the deck
         nx = (rx / rr) * 16
         nz = CZ + (rz / rr) * 16
       }
@@ -245,7 +255,7 @@ export function shoot(origin: [number, number, number], dir: [number, number, nu
     const wide = Math.hypot(origin[0] + dir[0] * t - e.x, origin[2] + dir[2] * t - e.z)
     if (wide > e.hitRadius) continue
     const size = ALIEN_SIZE * KIND_SCALE[e.kind]
-    const up = origin[1] + dir[1] * t - alienY(e.x, e.z)
+    const up = origin[1] + dir[1] * t - e.y
     if (up < -1 || up > 1.8 * size) continue
     hitDist = t; hit = e
     head = wide < 0.3 * size && up > 1.05 * size && up < 1.5 * size
@@ -266,7 +276,7 @@ export function melee(dirX: number, dirZ: number) {
   for (const e of state.enemies) {
     if (!e.alive) continue
     const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz)
-    if (d > best || (dx * dirX + dz * dirZ) / (d * flat || 1) < 0.4) continue
+    if (d > best || Math.abs(player.feet - e.y) > 12 || (dx * dirX + dz * dirZ) / (d * flat || 1) < 0.4) continue
     best = d; hit = e
   }
   if (hit) damage(hit, 0.5)

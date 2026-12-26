@@ -5,9 +5,9 @@ import * as THREE from 'three'
 
 export const LOGO_Z = 26                                // the logo stands this far in front of the ramp's foot, so the way up is clear
 export const BASE = 40                                 // how high the logo floats above the ground
-export const SAUCER = { cz: -172, R: 135, G: 16 }       // centre z, hull radius, height of the underside on its landing gear
+export const SAUCER = { cz: -172, R: 135, G: 30 }       // centre z, hull radius, height of the underside on its landing gear (high enough to run under)
 export const FLOOR_Y = SAUCER.G + 9.5                   // the floor inside the ship, level with the door sill
-export const RAMP = { sillZ: -37, footZ: -8 }           // the ramp runs from the door sill down to the ground
+export const RAMP = { sillZ: -37, footZ: 7 }           // the ramp runs from the door sill down to the ground
 export const rampY = (z: number) => 0.4 + (FLOOR_Y - 0.4) * Math.min(1, Math.max(0, (RAMP.footZ - z) / (RAMP.footZ - RAMP.sillZ)))
 export const PILOT = { z: -27, s: 1.15 }                          // where the pilot stands on the ramp
 

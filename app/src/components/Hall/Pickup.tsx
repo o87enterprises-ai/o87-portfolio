@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as THREE from 'three'
-import { alienY, type Drop } from '../../lib/invasion'
+import { type Drop } from '../../lib/invasion'
 
 /** A dropped power-up, spinning where the alien fell: green nuke, gold instant kill, cyan automatic weapon, orange grenades. Walk into it. */
 export function Pickup({ drop }: { drop: Drop }) {
@@ -9,7 +9,7 @@ export function Pickup({ drop }: { drop: Drop }) {
   useFrame(({ clock }) => {
     const g = ref.current
     if (!g) return
-    g.position.set(drop.x, alienY(drop.x, drop.z) + 5 + Math.sin(clock.elapsedTime * 3), drop.z)
+    g.position.set(drop.x, drop.y + 5 + Math.sin(clock.elapsedTime * 3), drop.z)
     g.rotation.y = clock.elapsedTime * 2
     g.visible = drop.until - performance.now() > 5000 || Math.floor(clock.elapsedTime * 6) % 2 === 0     // blinks before it goes
   })

@@ -90,7 +90,7 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
   }, [m, aspect])
 
   // walk mode: WASD / arrows + mouse (or the touch sticks), kept inside the roam circle and out of the saucer and the logo
-  const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>(), lock: null as null | { t: number; p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Quaternion; q1: THREE.Quaternion; sent: boolean } }).current
+  const fly = useRef({ on: false, in: false, x: 0, y: 0, z: 0, vy: 0, air: true, ramp: false, bob: 0, mv: 0, kick: 0, yaw: 0, pitch: 0, keys: new Set<string>(), lock: null as null | { t: number; p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Quaternion; q1: THREE.Quaternion; sent: boolean } }).current
   useEffect(() => {
     const key = (e: KeyboardEvent, down: boolean) => {
       if (!entry.nav || entry.paused) return                                      // paused: the arrows belong to the slider
@@ -174,19 +174,20 @@ function Rig({ gate, m, getP, ui, u, ready }: { gate: THREE.Vector3; m: Mosaic; 
         if (inside ? d > r : d < r) { fly.x = cx + (dx / d) * r; fly.z = cz + (dz / d) * r }
       }
       push(ROAM.cx, ROAM.cz, ROAM.r, true)
-      // the saucer: solid from outside except through the doorway; once aboard, the hall's ring wall and the power rod are solid
+      // the saucer stands high on its gear: on the ground you run under it; aboard (up the ramp), the hall's ring wall and the power rod are solid
       const cz = SAUCER.cz, R = SAUCER.R, dd = Math.hypot(fly.x, fly.z - cz), gap = Math.abs(fly.x) < 11 && fly.z > cz
       const open = getState().phase === 'invasion'
-      if (!open && dd > R - 4 && dd < R + 3 && !(Math.abs(fly.x) < 12 && fly.z > cz)) push(0, cz, fly.in ? R - 4 : R + 3, false)
-      else if ((dd < R - 4 && (!open || fly.y > FLOOR_Y)) || (dd < R + 3 && gap)) fly.in = true
       if (dd >= R + 3) fly.in = false
+      else if (fly.y > FLOOR_Y) fly.in = true                                       // eyes above the deck: up the ramp, not underneath
       if (fly.in) {
         if (!open) { if (!gap || dd < 98) push(0, cz, 97, true); else fly.x = clamp(fly.x, -11, 11) }
         push(0, cz, 8, false)
       }
-      const onRamp = Math.abs(fly.x) < 13 && fly.z < RAMP.footZ && fly.z > RAMP.sillZ
+      // you get on the ramp where it is near your feet (its foot), and stay on it however steeply it climbs
+      const onRamp = fly.ramp = Math.abs(fly.x) < 13 && fly.z < RAMP.footZ && fly.z > RAMP.sillZ && !fly.in && (fly.ramp || fly.y - ROAM.eye > rampY(fly.z) - 5)
       const floor = fly.in ? FLOOR_Y : onRamp ? rampY(fly.z) : terrain(fly.x, fly.z)
       const gy = floor + ROAM.eye, d = Math.min(dt, 0.05)
+      if (fly.y - gy > 6) fly.air = true                                           // stepped off the deck or the ramp
       if (fly.air) {                                                               // falling: gravity, then a heavy landing
         fly.vy -= 140 * d; fly.y += fly.vy * d
         if (fly.y <= gy) { fly.kick = Math.min(5, -fly.vy * 0.04); fly.y = gy; fly.vy = 0; fly.air = false }

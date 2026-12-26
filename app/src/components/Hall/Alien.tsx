@@ -1,13 +1,13 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ALIEN_SIZE, KIND_SCALE, alienY, type Enemy } from '../../lib/invasion'
+import { ALIEN_SIZE, KIND_SCALE, type Enemy } from '../../lib/invasion'
 
 export function Alien({ enemy }: { enemy: Enemy }) {
   const group = useRef<THREE.Group>(null!)
   useFrame((state) => {
     if (!group.current) return
-    group.current.position.set(enemy.x, alienY(enemy.x, enemy.z), enemy.z)
+    group.current.position.set(enemy.x, enemy.y, enemy.z)
     group.current.rotation.y = Math.atan2(state.camera.position.x - enemy.x, state.camera.position.z - enemy.z)
     group.current.visible = enemy.alive
   })
