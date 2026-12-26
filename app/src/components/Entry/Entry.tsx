@@ -7,9 +7,9 @@ import { FullScreenButton } from '../../lib/fullscreen'
 import { PauseMenu } from './PauseMenu'
 import { TourGate } from './TourGate'
 import { NavPad } from './NavPad'
-import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
+import { jumpFromWalk } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
-import { jumpToY, scrollToId } from '../../lib/scroll'
+import { jumpToY } from '../../lib/scroll'
 import { getInvasion, resetInvasion, shiftTimers } from '../../lib/invasion'
 import { getState, setState } from '../../lib/store'
 import { hallPose, LEVER } from '../Hall/Hall'
@@ -265,6 +265,11 @@ export function Entry() {
     buildMosaic().then((r) => { if (!dead) setM(r) }).catch(() => { if (!dead) { setOk(false); entry.present = false } })
     return () => { dead = true; entry.present = false }
   }, [on])
+  // the corner Tour button stays away while the opening scene is on screen
+  useEffect(() => {
+    document.documentElement.classList.toggle('on-entry', on && ok && live)
+    return () => document.documentElement.classList.remove('on-entry')
+  }, [on, ok, live])
   useEffect(() => {
     const el = sec.current
     if (!el || !('IntersectionObserver' in window)) return
@@ -380,8 +385,6 @@ export function Entry() {
         ) : null}
         <div className={'entry__boot' + (shown ? ' off' : '')} aria-hidden="true" />
         <TourGate ref={hint} ready={shown} onGame={() => { capture(); window.dispatchEvent(new Event('o87:game')) }} />
-        <button type="button" className="entry__offer" onClick={() => void teleportToOffer()}>Claim free offer!</button>
-        <button type="button" className="entry__skip" onClick={() => scrollToId('bridge')}>Skip ▸</button>
         <button type="button" className="entry__nav" ref={navBtn} onClick={() => (nav ? pause() : enterNav())}>{nav ? '❚❚ Pause' : '🕹 Play'}</button>
         {nav ? null : <FullScreenButton className="entry__fs" />}
         {paused ? <PauseMenu resume={resume} exit={leave} /> : null}

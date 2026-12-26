@@ -304,17 +304,10 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 .entry__pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;touch-action:pan-y;background:#150a2e;-webkit-tap-highlight-color:transparent}
 .entry canvas{display:block;outline:none;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 /* what sits at the bottom stays above the address bar while it is showing */
-.entry__tour,.entry__skip{margin-bottom:calc(100lvh - 100dvh)}
+.entry__tour{margin-bottom:calc(100lvh - 100dvh)}
 .entry__boot{position:absolute;inset:0;background:#150a2e;pointer-events:none;transition:opacity .9s ease}
 .entry__boot.off{opacity:0}
 .entry__fade{position:absolute;inset:0;pointer-events:none;opacity:0;background:#000}
-.entry__skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(20,8,40,.45);
-  color:#fff;font:400 17px var(--mono);letter-spacing:.1em;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.entry__skip:hover,.entry__skip:focus-visible{background:rgba(255,255,255,.18);outline:none}
-.entry__offer{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;padding:9px 16px;border-radius:999px;border:1px solid rgba(77,255,157,.7);background:rgba(2,20,31,.6);
-  color:#4dff9d;font:600 15px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px rgba(77,255,157,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.entry__offer{left:50%;right:auto;bottom:max(30svh,calc(env(safe-area-inset-bottom) + 190px));transform:translateX(-50%);white-space:nowrap}
-.entry__offer:hover,.entry__offer:focus-visible{background:rgba(77,255,157,.2);color:#fff;outline:none}
 .entry__pin{transition:opacity .85s ease,transform .85s ease,filter .85s ease}
 .entry--leaving .entry__pin{opacity:0;transform:scale(1.12);filter:blur(6px);pointer-events:none}
 .music{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(96px + env(safe-area-inset-top));z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
@@ -328,9 +321,6 @@ body[data-phase="plotting"] .down,body[data-phase="warping"] .down,body[data-pha
 .music:not(.music--open) .music__frame{opacity:0;transform:scale(.6);pointer-events:none;position:absolute;left:0;top:50px}
 body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.music--on .music__btn{animation:none}}
-.entry__offer{transition:opacity .55s ease,transform .55s ease,filter .55s ease}
-.entry__offer--gone{opacity:0;filter:blur(6px);pointer-events:none}
-.entry__offer--gone{transform:translateX(-50%) scale(.6)}
 /* transporter: a cone of light comes down over the sign, the sign twinkles out, and the cone draws back up */
 .beam{position:fixed;z-index:9990;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .beam--on{opacity:1}
@@ -503,7 +493,7 @@ body[data-phase="plotting"] .music,body[data-phase="warping"] .music{opacity:0;p
 /* walk mode */
 .entry__nav{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 52px);z-index:3;padding:9px 16px;border-radius:999px;border:1px solid rgba(138,107,255,.8);background:rgba(20,8,40,.55);color:#fff;font:400 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;margin-bottom:calc(100lvh - 100dvh);transition:opacity .3s ease}
 .entry__nav:hover,.entry__nav:focus-visible{background:rgba(138,107,255,.3);outline:none}
-.entry--nav .entry__tour,.entry--nav .entry__skip,.entry--nav .entry__offer{display:none}
+.entry--nav .entry__tour,.entry--nav .entry__offer{display:none}
 .entry--nav .entry__nav{top:max(84px,env(safe-area-inset-top));bottom:auto;right:max(14px,env(safe-area-inset-right));margin:0;opacity:1!important}
 .entry__navhelp{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;padding:7px 14px;border-radius:999px;background:rgba(10,4,24,.55);color:#fff;font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none;white-space:nowrap;opacity:.85}
 .navpad{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -666,8 +656,8 @@ body:has(.entry--nav) .tourbtn{bottom:auto;top:max(12px,env(safe-area-inset-top)
 /* Calm screen: while the business card's Tour button sits over the site, and during the tour itself, the site's own buttons and HUD
    are hidden so the visitor sees one thing at a time. A visitor who goes straight to the site (or taps "explore it yourself" on the card) keeps every button. */
 html.in-card:not(.card-free) .nav,html.in-card:not(.card-free) .music,html.in-card:not(.card-free) .tourbtn,
-html.in-card:not(.card-free) .entry__offer,html.in-card:not(.card-free) .entry__skip,html.in-card:not(.card-free) .entry__nav,html.in-card:not(.card-free) .entry__tour,
-html.touring .nav,html.touring .music,html.touring .tourbtn,html.touring .entry__offer,html.touring .entry__skip,html.touring .entry__nav,html.touring .entry__tour,
+html.in-card:not(.card-free) .entry__offer,html.in-card:not(.card-free) .entry__nav,html.in-card:not(.card-free) .entry__tour,
+html.touring .nav,html.touring .music,html.touring .tourbtn,html.touring .entry__offer,html.touring .entry__nav,html.touring .entry__tour,
 html.touring .viewer__bar .btn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 /* the buttons of the target display go for the tour; its read-out stays while a project is being chosen, then the whole display clears the moment one is selected */
 html.touring .rail,html.touring .step,html.touring .engage,html.touring .tape,html.touring .deck__foot{visibility:hidden!important;pointer-events:none!important}
@@ -707,20 +697,18 @@ html.in-card:not(.card-free) .entry__fs,html.touring .entry__fs{display:none}
 .pause button:hover,.pause button:focus-visible{background:rgba(108,247,255,.22);outline:none}
 
 /* the large Tour button, bottom centre of the opening scene */
-.entry__tour{position:absolute;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;white-space:nowrap;font-family:var(--mono);color:#fff;text-shadow:0 0 8px rgba(20,0,40,.95)}
-.tourgo{display:inline-flex;align-items:center;gap:14px;border:0;border-radius:999px;padding:clamp(16px,4vw,22px) clamp(32px,8vw,54px);cursor:pointer;font:700 clamp(24px,5.4vw,34px)/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;color:#06121c;background:linear-gradient(90deg,#35e6ff,#b58cff);animation:tourpulse 2.4s ease-out infinite}
+.entry__tour{position:absolute;left:50%;bottom:max(9svh,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:18px;white-space:nowrap;font-family:var(--mono);color:#fff;text-shadow:0 0 8px rgba(20,0,40,.95)}
+.tourgo{display:inline-flex;align-items:center;justify-content:center;gap:14px;border:0;border-radius:999px;padding:clamp(16px,4vw,22px) clamp(32px,8vw,54px);cursor:pointer;font:700 clamp(24px,6.4vw,34px)/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#06121c;background:#ffd93d;animation:tourpulse 2.4s ease-out infinite}
 .tourgo svg{width:.9em;height:.9em;fill:currentColor}
 .tourgo:hover,.tourgo:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .entry__tour small{font-size:16px;letter-spacing:.16em;text-transform:uppercase}
-.entry__tourstay{background:none;border:0;color:#d6def5;font:400 15px/1 var(--mono);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px}
-@keyframes tourpulse{0%{box-shadow:0 0 0 0 rgba(53,230,255,.55)}70%,100%{box-shadow:0 0 0 24px rgba(53,230,255,0)}}
+@keyframes tourpulse{0%{box-shadow:0 0 0 0 rgba(255,217,61,.55)}70%,100%{box-shadow:0 0 0 24px rgba(255,217,61,0)}}
 @media (prefers-reduced-motion:reduce){.tourgo{animation:none}}
-/* narrow screens: the Tour button clears the corner buttons, and the small Tour button waits until it has gone */
-@media (max-width:720px){.entry .entry__tour{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 156px)}.entry .entry__offer{bottom:max(44svh,calc(env(safe-area-inset-bottom) + 320px))}}
-body:has(.entry__tour:not([style*="hidden"])) .tourbtn:not(.tourbtn--on){display:none}
 /* the game has its own key list: the walk help would sit under it */
 body[data-phase="invasion"] .entry__navhelp{display:none}
-/* Game sits under Tour, outlined, as on the business card */
-.tourgo.gamego{color:#fff;background:rgba(5,7,10,.75);border:2px solid #35e6ff;animation:none;padding-block:12px;font-size:clamp(19px,4vw,24px)}
-.entry .entry__offer{bottom:max(36svh,calc(env(safe-area-inset-bottom) + 260px))}
+/* Free offer (green), Tour (yellow), Game (red): one size, and nothing else on screen until the overlay is put away */
+.tourgo.offergo{background:#4dff9d;animation:none}
+.tourgo.offergo.entry__offer--beam{animation:signtwinkle 1.7s linear .6s forwards}
+.tourgo.gamego{color:#fff;background:#d6202f;animation:none}
+html.intro-gate .nav,html.intro-gate .music,html.intro-gate .entry__nav,html.intro-gate .entry__fs,html.on-entry .tourbtn:not(.tourbtn--on){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 @media (max-width:720px){.entry .entry__offer{bottom:max(50svh,calc(env(safe-area-inset-bottom) + 390px))}}
