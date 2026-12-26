@@ -15,6 +15,7 @@
  *     steps: [
  *       { wait: 3000 },                          // let an opening animation play
  *       { click: '#enter', wait: 5000 },         // press a button, then let what it starts play
+ *       { run: async (t) => {} },                // custom moves: t.press, t.sleep, t.alive, t.dot, t.pulse, t.hide
  *       { scroll: true },                        // scroll the whole page (options: { speed, dwell, scroller, wheel })
  *     ]
  *   }
@@ -151,6 +152,13 @@
       var s = steps[i]
       if (s.click) await press(s.click, id, s)
       if (s.wheel) await wheelTicks(id, typeof s.wheel === 'object' ? s.wheel : {})
+      // a site's own choreography, for what a selector cannot reach (3D scenes, games): it is handed the helper's tools
+      if (s.run) await s.run({
+        sleep: function (ms) { return sleep(ms, id) },
+        alive: function () { return id === run },
+        press: function (sel) { return press(sel, id) },
+        dot: moveGhost, pulse: pulse, hide: hideGhost
+      })
       if (s.scroll) await scrollAll(id, typeof s.scroll === 'object' ? s.scroll : {})
       if (s.wait) await sleep(s.wait, id)
       say('progress', { at: i + 1, of: steps.length })

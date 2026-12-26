@@ -68,8 +68,8 @@ function makeBrowse() {
   }
 }
 
-/** The tour's order: Natural Beauty, Truegle, the client projects (Bo Wimbley first), the subscription services, then everything else in the order of the target rail. */
-const TOUR_FIRST = ['Natural Beauty', 'Truegle', 'Bo Wimbley', 'AddieBear Realty', 'NW Siding', 'Willamette Valley Outfitters', 'Optimo Prim3', 'GenieList', "Clip'd", 'Aura']
+/** The tour's order: Natural Beauty, Crowd Control, Truegle, the client projects (Bo Wimbley first), the subscription services, then everything else in the order of the target rail. */
+const TOUR_FIRST = ['Natural Beauty', 'Crowd Control', 'Truegle', 'Bo Wimbley', 'AddieBear Realty', 'NW Siding', 'Willamette Valley Outfitters', 'Optimo Prim3', 'GenieList', "Clip'd", 'Aura']
 const tourOrder = () => {
   const lead = TOUR_FIRST.map((t) => WORKS.findIndex((w) => w.title === t)).filter((i) => i >= 0)
   return [...lead, ...WORKS.map((_, i) => i).filter((i) => !lead.includes(i))]
@@ -86,7 +86,7 @@ async function drive(maxMs: number): Promise<boolean> {
   let answered = false, finished = false
   const end = Date.now() + maxMs
   const on = (e: MessageEvent) => {
-    if (e.source !== win || e.data?.source !== MSG) return
+    if (e.source !== win || e.data?.source !== MSG || e.data.type === 'hello') return   // hello only says it has loaded: it has not heard 'start' yet
     answered = true
     if (e.data.type === 'done') finished = true
   }
@@ -151,7 +151,7 @@ export async function startTour() {
         pace.k = TOUR_PACE / speed()
         engage()
         if (!(await until(() => getState().phase === 'inside', 30000))) break run
-        if (!(await drive(PREVIEW_MS / speed()))) await dwell(6500 / speed(), makeBrowse())
+        if (!(await drive((cur.tourMs ?? PREVIEW_MS) / speed()))) await dwell(6500 / speed(), makeBrowse())
         // the visitor has the site until they press Back to tour; the story is told to stand still, and again every half second in case the helper was still loading
         for (let n = 0; exploring && !halted(); n++) { if (n % 3 === 0) projectWindow()?.postMessage({ source: MSG, type: 'stop' }, '*'); await wait(200) }
         if (halted()) break run

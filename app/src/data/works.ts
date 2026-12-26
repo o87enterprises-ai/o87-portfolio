@@ -10,6 +10,7 @@ export type Work = {
   embed?: boolean       // false = the site refuses framing (X-Frame-Options): opens in a new tab on the first click
   off?: boolean         // preview URL currently returns 404
   offer?: boolean       // the free web marketplace offer: the jump lands on the sign-up form, not a site
+  tourMs?: number       // the tour's cap for a project with its own choreography (the default is shorter)
 }
 
 export const SECTIONS = [
@@ -23,8 +24,8 @@ export const WORKS: Work[] = [
     blurb: 'We design and host your web marketplace at no cost. Jump in and claim it.' },
   { n: '001', tag: 'Surf Engine', title: 'Truegle', url: 'https://truegle.info', img: 'previews/truegle.jpg', st: 'live', embed: false, sec: 0,
     blurb: 'A privacy-first search engine built as an alternative to the search monopoly. No ads, no cookies, no tracking.' },
-  { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://naturalbeauty-preview.o87enterprises.workers.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 0,
-    blurb: 'A scroll-driven 3D skincare landing page: a real-time Three.js beauty tub opens to reveal products and glowing ingredient molecules.' },
+  { n: '021', tag: '3D Shop', title: 'Natural Beauty', url: 'https://nb-shop.pages.dev', img: 'previews/naturalbeauty.jpg', st: 'dev', sec: 0, tourMs: 26000,
+    blurb: 'A 3D skincare shop: walk up to the shelves, pick up a product, turn it over and add it to your bag.' },
   { n: '026', tag: 'Dating Coach', title: 'Munch', url: 'https://munch-1a7.pages.dev', img: 'previews/munch.jpg', st: 'live', embed: false, sec: 0,
     blurb: 'A texting coach for dating. Upload a screenshot of a chat and get a read on her interest, a coaching tip and replies worth sending.' },
   { n: '004', tag: 'Circuits', title: 'OpenCircuitry', url: 'https://virtual-electronics-lab.pages.dev', img: 'previews/opencircuitry.jpg', st: 'live', sec: 0,
@@ -39,6 +40,8 @@ export const WORKS: Work[] = [
     blurb: 'A live camera filter that lights up the people on screen with whatever music is playing: bass runs deep, mids carry color, highs turn light.' },
   { n: '015', tag: 'Standup Comedy', title: 'Bo Wimbley', url: 'https://bo-wimbley.pages.dev', img: 'previews/bowimbley.jpg', st: 'live', sec: 1,
     blurb: 'The official website for standup comedian Bo Wimbley.' },
+  { n: '027', tag: 'Hardcore Band', title: 'Crowd Control', url: 'https://crowd-control-bfy.pages.dev', img: 'previews/crowdcontrol.jpg', st: 'live', sec: 1, tourMs: 26000,
+    blurb: 'The site for a Sacramento hardcore band: music, merch and shows, with a game hidden in the TV.' },
   { n: '016', tag: 'Real Estate', title: 'AddieBear Realty', url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live', sec: 1,
     blurb: 'A real-estate website for AddieBear Realty.' },
   { n: '017', tag: 'Home Services', title: 'NW Siding', url: 'https://nw-siding-demo.pages.dev', img: 'previews/nwsiding.jpg', st: 'live', sec: 1,
