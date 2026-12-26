@@ -41,9 +41,18 @@ async function until(ok: () => boolean, ms = 12000) {
   for (let t = 0; t < ms && !halted(); t += 100) { if (ok()) return true; await wait(100) }
   return !halted() && ok()
 }
+/** A visitor who touches the open project has it to themselves until they leave it alone this long. */
+const HOLD_MS = 5000
+let holdUntil = 0
+const held = () => Date.now() < holdUntil
+const hold = () => { holdUntil = Date.now() + HOLD_MS }
+
 /** Sleeps in short steps so Stop and Skip are felt at once. */
 async function dwell(ms: number, every?: (t: number) => void) {
-  for (let t = 0; t < ms && !halted(); t += 250) { every?.(t); await wait(250) }
+  for (let t = 0; t < ms && !halted(); ) {
+    if (held()) { await wait(250); continue }
+    every?.(t); await wait(250); t += 250
+  }
 }
 
 /** The project in the frame (its helper script is what listens to us). */
@@ -84,18 +93,19 @@ async function drive(maxMs: number): Promise<boolean> {
   const win = projectWindow()
   if (!win) return false
   let answered = false, finished = false
-  const end = Date.now() + maxMs
+  let end = Date.now() + maxMs
   const on = (e: MessageEvent) => {
     if (e.source !== win || e.data?.source !== MSG || e.data.type === 'hello') return   // hello only says it has loaded: it has not heard 'start' yet
     answered = true
     if (e.data.type === 'done') finished = true
+    if (e.data.type === 'touch') hold()
   }
   window.addEventListener('message', on)
   try {
     // the project may still be loading: ask until its helper answers (up to 3.5 s, counted in the preview's time)
     for (let t = 0; t < 3500 && !answered && !halted() && !exploring; t += 400) { win.postMessage({ source: MSG, type: 'start', k: speed() }, '*'); await wait(400) }
     if (!answered) return false
-    while (Date.now() < end && !finished && !halted() && !exploring) await wait(200)
+    while (Date.now() < end && !finished && !halted() && !exploring) { await wait(200); if (held()) end += 200 }   // time spent in the visitor's hands is not the tour's
     if (!finished) win.postMessage({ source: MSG, type: 'stop' }, '*')
     return true
   } finally { window.removeEventListener('message', on) }
@@ -114,6 +124,13 @@ export async function startTourWhenReady() {
 /** Tells a page that framed the portfolio (the business card) that the tour has ended. */
 const tellParent = (type: string, extra: object = {}) => { try { if (window.parent !== window) window.parent.postMessage({ source: 'o87-portfolio', type, ...extra }, location.origin) } catch { /* not ours */ } }
 
+/** Phones sleep while a visitor just watches: hold the screen awake for the tour. The browser drops the hold when the page is hidden, so ask again on return. */
+let awake: WakeLockSentinel | null = null
+function stayAwake() {
+  if (document.visibilityState !== 'visible') return
+  navigator.wakeLock?.request('screen').then((l) => { if (running) awake = l; else void l.release() }).catch(() => { /* refused, e.g. battery saver */ })
+}
+
 export async function startTour() {
   if (running) return
   running = true; abort = false; leaving = false; skipDir = 0; ready = false; pace.k = TOUR_PACE / speed(); entry.tour = true; document.documentElement.classList.add('touring'); emit(); tellParent('tour-start')
@@ -123,6 +140,15 @@ export async function startTour() {
     else if (e.key === 'ArrowLeft' && ready) { e.preventDefault(); skipTour(-1) }
   }
   document.addEventListener('keydown', keys, true)
+  stayAwake()
+  // A project without the helper cannot report a touch (another site's frame is private), but the first one moves focus into the frame.
+  const tapped = () => setTimeout(() => {
+    if (document.activeElement?.tagName !== 'IFRAME' || !document.activeElement.closest('.viewer')) return
+    hold()
+    setTimeout(() => { if (running && !exploring) window.focus() }, HOLD_MS)   // take focus back, so a later touch is noticed too
+  })
+  window.addEventListener('blur', tapped)
+  document.addEventListener('visibilitychange', stayAwake)
   try {
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     // back to the very start of the scene, a short beat on the logo, then the long push-in
@@ -149,6 +175,7 @@ export async function startTour() {
         const cur = WORKS[getState().idx]
         if (getState().idx !== i || cur.offer || cur.off || cur.embed === false) { done = true; break run }   // never launch something that would leave the page
         pace.k = TOUR_PACE / speed()
+        holdUntil = 0
         engage()
         if (!(await until(() => getState().phase === 'inside', 30000))) break run
         if (!(await drive((cur.tourMs ?? PREVIEW_MS) / speed()))) await dwell(6500 / speed(), makeBrowse())
@@ -173,6 +200,9 @@ export async function startTour() {
     }
   } finally {
     document.removeEventListener('keydown', keys, true)
+    window.removeEventListener('blur', tapped); holdUntil = 0
+    document.removeEventListener('visibilitychange', stayAwake)
+    void awake?.release(); awake = null
     if (getState().phase === 'inside' || getState().phase === 'arrived') { leaveSite(); returnToBridge() }
     const out = leaving
     running = false; abort = false; leaving = false; skipDir = 0; ready = false; exploring = false; pace.k = 1; entry.tour = false; document.documentElement.classList.remove('touring'); emit()

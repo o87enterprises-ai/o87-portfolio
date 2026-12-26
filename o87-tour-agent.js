@@ -15,7 +15,7 @@
  *     steps: [
  *       { wait: 3000 },                          // let an opening animation play
  *       { click: '#enter', wait: 5000 },         // press a button, then let what it starts play
- *       { run: async (t) => {} },                // custom moves: t.press, t.sleep, t.alive, t.dot, t.pulse, t.hide
+ *       { run: async (t) => {} },                // custom moves: t.press, t.sleep, t.alive, t.paused, t.now (a clock that stops while paused), t.dot, t.pulse, t.hide
  *       { scroll: true },                        // scroll the whole page (options: { speed, dwell, scroller, wheel })
  *     ]
  *   }
@@ -42,13 +42,37 @@
   var frame = function () { return new Promise(function (r) { requestAnimationFrame(r) }) }
   var ease = function (t) { return -(Math.cos(Math.PI * t) - 1) / 2 }
 
-  /* a sleep that ends early when the walk is stopped */
+  /* A visitor who touches the project takes over: the walk stands still until they have left it alone for HOLD ms.
+     now() is a clock that stops meanwhile, so every pause and movement picks up where it was. */
+  var HOLD = 5000, holdFrom = 0, holdUntil = 0, lost = 0, told = 0
+  function now() {
+    var t = performance.now()
+    if (holdFrom) {
+      if (t < holdUntil) return holdFrom - lost
+      lost += holdUntil - holdFrom; holdFrom = 0
+    }
+    return t - lost
+  }
+  function paused() { now(); return !!holdFrom }
+  ;['pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (!e.isTrusted || !running) return      // the walk's own presses are not the visitor
+      var t = performance.now()
+      now()
+      if (!holdFrom) holdFrom = t
+      holdUntil = t + HOLD
+      hideGhost()
+      if (t - told > 300) { told = t; say('touch') }
+    }, { capture: true, passive: true })
+  })
+
+  /* a sleep that ends early when the walk is stopped, and waits while the visitor has the page */
   function sleep(ms, id) {
     return new Promise(function (resolve) {
-      var end = performance.now() + ms / rate
+      var end = now() + ms / rate
       ;(function tick() {
-        if (id !== run || performance.now() >= end) return resolve()
-        setTimeout(tick, Math.min(100, Math.max(0, end - performance.now())))
+        if (id !== run || now() >= end) return resolve()
+        setTimeout(tick, paused() ? 100 : Math.min(100, Math.max(0, end - now())))
       })()
     })
   }
@@ -121,8 +145,9 @@
       var max = el.scrollHeight - el.clientHeight
       if (y >= max - 1) break
       await frame()
-      var now = performance.now(), dt = Math.min(0.05, (now - last) / 1000)
-      last = now
+      if (paused()) { y = el.scrollTop; ramp = 0; last = performance.now(); continue }   // and carry on from wherever they leave it
+      var t = performance.now(), dt = Math.min(0.05, (t - last) / 1000)
+      last = t
       ramp = Math.min(1, ramp + dt / 1.4)       // leave at a crawl, like a gimbal easing in
       var step = speed * rate * ease(ramp) * dt
       y = Math.min(max, y + step)
@@ -156,6 +181,7 @@
       if (s.run) await s.run({
         sleep: function (ms) { return sleep(ms, id) },
         alive: function () { return id === run },
+        paused: paused, now: now,
         press: function (sel) { return press(sel, id) },
         dot: moveGhost, pulse: pulse, hide: hideGhost
       })
@@ -174,7 +200,7 @@
       if (!running) { running = true; var id = ++run; say('started'); walk(id) }
       else say('started')
     } else if (e.data.type === 'stop') {
-      run++; running = false; hideGhost()
+      run++; running = false; holdFrom = 0; hideGhost()
     }
   })
   say('hello')
