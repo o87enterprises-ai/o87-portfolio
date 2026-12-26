@@ -50,21 +50,22 @@ function useHelm(stage: HTMLElement | null) {
   }, [stage])
 }
 
+// framed by the business card (same address, /card/): the card has its own buttons over the scene, so the site's stay out of the way.
+// Set before anything renders: the opening overlay reads it as it mounts.
+try { if (window.parent !== window && /^\/card(\/|$)/.test(window.parent.location.pathname)) document.documentElement.classList.add('in-card') } catch { /* not framed by the card */ }
+
 export default function App() {
   const [stage, setStage] = useState<HTMLElement | null>(null)
   const phase = useStore((s) => s.phase)
   const idx = useStore((s) => s.idx)
   const root = useRef<HTMLElement | null>(null)
-  // framed by the business card (same address, /card/): the card's Tour button sits over the scene, so the site's own buttons stay out of the way until the visitor chooses to explore
-  useEffect(() => {
-    try { if (window.parent !== window && /^\/card(\/|$)/.test(window.parent.location.pathname)) document.documentElement.classList.add('in-card') } catch { /* not framed by the card */ }
-  }, [])
   // the business card (same address, /card/) frames this site and starts the tour from its Tour button
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'o87-card') return
       if (e.data.type === 'tour') void startTourWhenReady()
       else if (e.data.type === 'tour-stop') exitTour()
+      else if (e.data.type === 'offer') window.dispatchEvent(new Event('o87:offer'))
       else if (e.data.type === 'game') window.dispatchEvent(new Event('o87:game'))
       else if (e.data.type === 'game-stop') window.dispatchEvent(new Event('o87:exitwalk'))
       else if (e.data.type === 'chrome') document.documentElement.classList.toggle('card-free', !!e.data.show)   // the card's "explore it yourself": bring the buttons back

@@ -7,7 +7,7 @@ import { FullScreenButton } from '../../lib/fullscreen'
 import { PauseMenu } from './PauseMenu'
 import { TourGate } from './TourGate'
 import { NavPad } from './NavPad'
-import { jumpFromWalk } from '../../lib/flight'
+import { jumpFromWalk, teleportToOffer } from '../../lib/flight'
 import { HallTouch, bayPoint } from './HallTouch'
 import { jumpToY } from '../../lib/scroll'
 import { getInvasion, resetInvasion, shiftTimers } from '../../lib/invasion'
@@ -342,6 +342,17 @@ export function Entry() {
     }
   }, [nav])
   const enterNav = () => { capture(); setNav(true) }
+  // the business card's Free offer button: asked until the scene is ready
+  useEffect(() => {
+    const offer = () => {
+      if (!shown || getState().phase !== 'idle' || document.documentElement.classList.contains('touring')) return
+      document.documentElement.classList.add('card-free')                          // the card hid the site's buttons; the sign-up needs them
+      window.parent.postMessage({ source: 'o87-portfolio', type: 'offer-start' }, location.origin)
+      void teleportToOffer()
+    }
+    window.addEventListener('o87:offer', offer)
+    return () => window.removeEventListener('o87:offer', offer)
+  }, [shown])
   // the business card's Game button: skip the walk and the lever. The card asks again until the scene is ready.
   const fromCard = useRef(false)
   useEffect(() => {
