@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { FLOOR_Y, SAUCER, smoothstep, terrain } from '../components/Entry/world'
+import { FLOOR_Y, SAUCER, irradiated, smoothstep, terrain } from '../components/Entry/world'
 import { sfx } from './sfx'
 
 export type EnemyKind = 'grunt' | 'runner' | 'brute'
@@ -32,6 +32,7 @@ export type InvasionState = {
   nukeAt: number
   headAt: number
   hurtAt: number
+  rad: number           // seconds of radiation soaked up towards the next lost hit
   autoUntil: number
   grenades: number
   thrown: Grenade[]
@@ -45,6 +46,8 @@ const MERCY_MS = 800          // after a hit you cannot be hit again for this lo
 export const MELEE_RANGE = 10
 const INSTA_MS = 15000, DROP_MS = 20000, DROP_CHANCE = 0.2, PICKUP_RANGE = 7
 const AUTO_MS = 30000
+/** Radiation: the visitor loses a hit every this many seconds in it; an alien this many of its hit points a second. */
+const RAD_SECONDS = 2, RAD_BURN = 0.7
 export const FUSE_MS = 900
 export const BLAST = 25
 const CZ = SAUCER.cz
@@ -93,7 +96,7 @@ function spawnWave(level: number): Enemy[] {
 
 const fresh = (enemies: Enemy[]): InvasionState => ({
   level: 1, health: 1, kills: 0, enemies, gameOver: false,
-  shotAt: 0, hitAt: 0, drops: [], instaUntil: 0, nukeAt: 0, headAt: 0, hurtAt: -1e9, autoUntil: 0, grenades: 0, thrown: [],
+  shotAt: 0, hitAt: 0, drops: [], instaUntil: 0, nukeAt: 0, headAt: 0, hurtAt: -1e9, rad: 0, autoUntil: 0, grenades: 0, thrown: [],
 })
 let state = fresh([])
 
@@ -191,12 +194,27 @@ function explode() {
   if (state.thrown.length !== before) bump()
 }
 
+/** Whether the visitor is standing in the radiation (on the ground: the deck is well above it). */
+export const exposed = () => !player.up && irradiated(player.x, player.z)
+
+function lose() {
+  state.hurtAt = performance.now()
+  state.health -= 1
+  sfx.hurt()
+  if (state.health <= 0) { state.health = 0; state.gameOver = true; sfx.death() }
+  bump()
+}
+
 export function tick(dt: number) {
   if (state.gameOver || state.enemies.length === 0) return
   collect()
   explode()
+  // soaked up in the radiation, slowly shed outside it, so hopping in and out does not reset it
+  state.rad = Math.max(0, state.rad + (exposed() ? dt : -dt))
+  if (state.rad >= RAD_SECONDS) { state.rad = 0; lose(); if (state.gameOver) return }
   for (const e of state.enemies) {
     if (!e.alive) continue
+    if (e.y < FLOOR_Y - 6 && irradiated(e.x, e.z)) { e.hp -= RAD_BURN * dt; if (e.hp <= 0) { kill(e, false); continue } }
     let dx = player.x - e.x
     let dz = player.z - e.z
     let dist = Math.hypot(dx, dz) || 1
@@ -223,11 +241,8 @@ export function tick(dt: number) {
       const now = performance.now()
       if (e.cd > 0 || now - state.hurtAt < MERCY_MS) continue
       e.cd = ATTACK_COOLDOWN
-      state.hurtAt = now
-      state.health -= 1
-      sfx.hurt()
-      if (state.health <= 0) { state.health = 0; state.gameOver = true; sfx.death(); bump(); return }
-      bump()
+      lose()
+      if (state.gameOver) return
     }
   }
   if (!state.enemies.some((e) => e.alive)) {

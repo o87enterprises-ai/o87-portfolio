@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isCoarse } from '../../config'
-import { getInvasion, livesFor, resetInvasion } from '../../lib/invasion'
+import { exposed, getInvasion, livesFor, resetInvasion } from '../../lib/invasion'
 import { restartScene } from '../../lib/scroll'
 import { Leaderboard } from './Leaderboard'
 import { setState } from '../../lib/store'
@@ -38,8 +38,8 @@ export function InvasionHud() {
       </div>
       {now - s.nukeAt < 500 && <div className="inv-nuke" style={{ opacity: 1 - (now - s.nukeAt) / 500 }} />}
       {now - s.hurtAt < 450 && <div className="inv-hurt" style={{ opacity: 1 - (now - s.hurtAt) / 450 }} />}
-      {!s.gameOver && (calls.length > 0 || now - s.headAt < 700) && (
-        <div className="inv-call">{calls.length > 0 ? calls.join(' · ') : 'HEADSHOT'}</div>
+      {!s.gameOver && (exposed() || calls.length > 0 || now - s.headAt < 700) && (
+        <div className="inv-call">{exposed() ? '☢ RADIATION' : calls.length > 0 ? calls.join(' · ') : 'HEADSHOT'}</div>
       )}
       <div className="inv-stats">
         <span>LEVEL {s.level}</span>

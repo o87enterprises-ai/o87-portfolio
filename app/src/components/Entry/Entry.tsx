@@ -15,6 +15,7 @@ import { getState, setState } from '../../lib/store'
 import { hallPose, LEVER } from '../Hall/Hall'
 import { Blob, Ground, Logo, Saucer, Sky } from './Models'
 import { SkyBricks } from './SkyBricks'
+import { Radiation } from './Radiation'
 import { Tagline } from './Tagline'
 import { buildMosaic, type Mosaic } from './mosaic'
 import { BASE, FLOOR_Y, LOGO_Z, PAL, PILOT, RAMP, SAUCER, rampY, smoothstep, terrain } from './world'
@@ -233,6 +234,7 @@ function Content({ m, low, fx, u, getP, ui, ready }: { m: Mosaic; low: boolean; 
       <Rig gate={gate} m={m} getP={getP} ui={ui} u={u} ready={ready} />
       <Sky />
       <SkyBricks />
+      <Radiation />
       <Ground low={low} />
       <Blob x={0} z={SAUCER.cz} w={SAUCER.R * 2.5} d={SAUCER.R * 2.5} amt={0.6} />
       <Blob x={9} z={LOGO_Z - 14} w={120} d={40} amt={0.4} />

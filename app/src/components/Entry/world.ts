@@ -11,6 +11,10 @@ export const RAMP = { sillZ: -37, footZ: 7 }           // the ramp runs from the
 export const rampY = (z: number) => 0.4 + (FLOOR_Y - 0.4) * Math.min(1, Math.max(0, (RAMP.footZ - z) / (RAMP.footZ - RAMP.sillZ)))
 export const PILOT = { z: -27, s: 1.15 }                          // where the pilot stands on the ramp
 
+/** The desert under the black hole's glare, behind the ship: anyone standing in it, visitor or zombie, loses health. */
+export const RADIATION = { x: -60, z: -365, r: 55 }
+export const irradiated = (x: number, z: number) => Math.hypot(x - RADIATION.x, z - RADIATION.z) < RADIATION.r
+
 /** Warm and cool colours of the world, all in one place so sky, fog and terrain agree. */
 export const PAL = {
   fog: '#2a1a55',
