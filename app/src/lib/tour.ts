@@ -77,12 +77,9 @@ function makeBrowse() {
   }
 }
 
-/** The tour's order: Natural Beauty, Crowd Control, Truegle, the client projects (Bo Wimbley first), the subscription services, then everything else in the order of the target rail. */
-const TOUR_FIRST = ['Natural Beauty', 'Crowd Control', 'Truegle', 'Bo Wimbley', 'AddieBear Realty', 'NW Siding', 'Willamette Valley Outfitters', 'Optimo Prim3', 'GenieList', "Clip'd", 'Aura']
-const tourOrder = () => {
-  const lead = TOUR_FIRST.map((t) => WORKS.findIndex((w) => w.title === t)).filter((i) => i >= 0)
-  return [...lead, ...WORKS.map((_, i) => i).filter((i) => !lead.includes(i))]
-}
+/** The tour visits these projects, in this order, and no others. One that refuses framing (embed: false) is shown on the bridge without being opened. */
+const TOUR = ['Crowd Control', 'Cheesy Fingers', 'Natural Beauty', 'Bo Wimbley', 'GenieList', 'Munch', 'Optimo Prim3', 'Truegle']
+const tourOrder = () => TOUR.map((t) => WORKS.findIndex((w) => w.title === t)).filter((i) => i >= 0)
 
 /** Each project carries a small helper (o87-tour-agent.js). Browsers will not let this page scroll or click inside another
  *  site's frame, so the helper does it from within on our command: it scrolls the whole page, lets every animation play and
@@ -159,7 +156,7 @@ export async function startTour() {
     landOn('bridge')                                                 // however it ended, the camera is on the bridge before the first lock-on
     entry.tour = false
     await wait(200)
-    const order = tourOrder().filter((i) => { const w = WORKS[i]; return !(w.offer || w.off || w.embed === false) })   // those leave the page or have nothing to show
+    const order = tourOrder().filter((i) => { const w = WORKS[i]; return !(w.offer || w.off) })   // those leave the page or have nothing to show
     ready = true; emit()
     let pos = 0, quick = false      // quick: arriving by a skip, so no beat on the bridge
     while (pos < order.length && !abort) {
@@ -173,7 +170,8 @@ export async function startTour() {
         await dwell(300 / speed())           // the bridge settles first, centred on the new project
         if (halted()) break run
         const cur = WORKS[getState().idx]
-        if (getState().idx !== i || cur.offer || cur.off || cur.embed === false) { done = true; break run }   // never launch something that would leave the page
+        if (getState().idx !== i || cur.offer || cur.off) { done = true; break run }
+        if (cur.embed === false) { await dwell(6500 / speed()); done = !halted(); break run }   // never launch something that would leave the page
         pace.k = TOUR_PACE / speed()
         holdUntil = 0
         engage()
