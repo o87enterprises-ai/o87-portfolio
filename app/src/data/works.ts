@@ -42,6 +42,8 @@ export const WORKS: Work[] = [
     blurb: 'The official website for standup comedian Bo Wimbley.' },
   { n: '027', tag: 'Hardcore Band', title: 'Crowd Control', url: 'https://crowd-control-bfy.pages.dev', img: 'previews/crowdcontrol.jpg', st: 'live', sec: 1, tourMs: 26000,
     blurb: 'The site for a Sacramento hardcore band: music, merch and shows, with a game hidden in the TV.' },
+  { n: '028', tag: 'Fingerboarding', title: 'Cheesy Fingers', url: 'https://cheesyfingers.pages.dev', img: 'previews/cheesyfingers.jpg', st: 'live', sec: 1,
+    blurb: 'Fingerboarding since 2003. Drop in and watch the clips.' },
   { n: '016', tag: 'Real Estate', title: 'AddieBear Realty', url: 'https://addiebearrealty.pages.dev', img: 'previews/addiebear.jpg', st: 'live', sec: 1,
     blurb: 'A real-estate website for AddieBear Realty.' },
   { n: '017', tag: 'Home Services', title: 'NW Siding', url: 'https://nw-siding-demo.pages.dev', img: 'previews/nwsiding.jpg', st: 'live', sec: 1,
